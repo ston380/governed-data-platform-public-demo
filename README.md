@@ -27,6 +27,8 @@ dlt · Amazon S3 · Apache Iceberg · AWS Glue · Amazon Athena · AWS Lake Form
 ## Beyond this demo
 This project is deliberately lean: a complete, automated and governed data platform that runs for about $1–2 a month in cloud costs. It shows how much a well-designed platform can deliver on a modest budget.
 
+To stay free, the demo refreshes Power BI by hand. In production, Athena would feed Power BI on a schedule through a managed data gateway. Where BI is central and many people query live data, a warehouse with a native Power BI connector, such as Snowflake, removes the gateway entirely.
+
 Westport Horizon LLC also delivers **enterprise-grade data platforms on Snowflake** and other leading cloud data platforms, for organisations that need greater scale, stricter security and compliance controls, and an operating model that fits their teams.
 
 Whatever your scope and budget, we're ready to build a robust data platform around your business needs, and to hand it over documented so your team can run it with confidence.

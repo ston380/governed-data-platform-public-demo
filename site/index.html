@@ -171,7 +171,7 @@
     <div class="eyebrow">The report</div>
     <h2>The result: a report people actually use</h2>
     <p class="lead">Overview and trends for the whole chain: revenue and margin in euros from sales in seven currencies, customer segments, and store and product performance, by day, week or month. Click around: it's the real report on synthetic data.</p>
-    <p class="lead"><b>A note on freshness:</b> the data platform refreshes every day, automatically. This published report doesn't: it is a snapshot refreshed and republished by hand, so it may be several days behind the latest data.</p>
+    <p class="lead" style="margin-top:12px"><b>A note on freshness:</b> the data platform refreshes every day, automatically. This published report doesn't: it is a snapshot refreshed and republished by hand, so it may be several days behind the latest data. In production, the report would refresh on a schedule (see below).</p>
     <div class="report">
       <iframe title="Westport Coffee sales report (Power BI)" src="https://app.powerbi.com/view?r=eyJrIjoiYTRjMzY5NjktMWI1OS00ZjgzLThhODMtYjRmNjE4MzFiMzIzIiwidCI6ImM5YTZlNGU3LTZjMTAtNDI2ZS1hMjc3LTY2MzNkNDk5ODY5NSJ9&amp;pageName=overview" allowfullscreen loading="lazy"></iframe>
       <div class="bar"><span>Power BI report on synthetic data: a snapshot refreshed by hand, so it may be several days old</span><a href="https://app.powerbi.com/view?r=eyJrIjoiYTRjMzY5NjktMWI1OS00ZjgzLThhODMtYjRmNjE4MzFiMzIzIiwidCI6ImM5YTZlNGU3LTZjMTAtNDI2ZS1hMjc3LTY2MzNkNDk5ODY5NSJ9&amp;pageName=overview" target="_blank" rel="noopener">Open full screen ↗</a></div>
@@ -201,6 +201,7 @@
       <div class="eyebrow" style="color:#ccfbf1">Beyond this demo</div>
       <h2>From a lean start to an enterprise platform</h2>
       <p>This demo is deliberately lean: a complete, governed platform for a dollar or two a month, built to show what a well-designed platform delivers on a modest budget.</p>
+      <p>To stay free, the demo refreshes Power BI by hand. In production, Athena would feed Power BI on a schedule through a managed data gateway. Where BI is central and many people query live data, a warehouse with a native Power BI connector, such as Snowflake, removes the gateway entirely.</p>
       <p>Westport Horizon LLC also delivers <b style="color:#fff">enterprise-grade data platforms on Snowflake</b> and other leading cloud data platforms, with the scale, security and compliance controls that larger organisations need.</p>
       <p>Whatever your scope and budget, we're ready to build a robust data platform around your business needs, governed from day one and handed over documented so your team can run it. Let's talk about your data.</p>
       <div class="ways">
