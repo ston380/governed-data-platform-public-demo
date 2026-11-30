@@ -1,0 +1,128 @@
+table fct_daily_store_weather
+	lineageTag: b7a94eec-1689-40cb-9fc7-504bc6ab7eeb
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 876e54ec-b4d3-478b-8729-b628ab7539d8
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_key
+		dataType: string
+		lineageTag: 43eb449f-48d0-4e2a-8867-194e28888abb
+		summarizeBy: none
+		sourceColumn: store_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column weather_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: c1b06ff4-06cc-4ac0-a645-0b5965bc86d9
+		summarizeBy: none
+		sourceColumn: weather_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column temp_min_c
+		dataType: double
+		lineageTag: 014cd41f-883c-4112-80d1-97e5a06487b3
+		summarizeBy: sum
+		sourceColumn: temp_min_c
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column temp_max_c
+		dataType: double
+		lineageTag: 37b06e12-90f9-405a-bba0-382d783ceca2
+		summarizeBy: sum
+		sourceColumn: temp_max_c
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column temp_mean_c
+		dataType: double
+		lineageTag: e1053422-9200-4456-9f57-1c62ef8a0b6f
+		summarizeBy: sum
+		sourceColumn: temp_mean_c
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column precipitation_mm
+		dataType: double
+		lineageTag: bc27331f-5b30-4e32-9148-4534dd7993e8
+		summarizeBy: sum
+		sourceColumn: precipitation_mm
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column temperature_band
+		dataType: string
+		lineageTag: 7defb148-4bb6-439d-9613-a563453df04f
+		summarizeBy: none
+		sourceColumn: temperature_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_rainy_day
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 2c6b1bf0-808d-463c-8801-65eb12187e9a
+		summarizeBy: none
+		sourceColumn: is_rainy_day
+
+		annotation SummarizationSetBy = Automatic
+
+	column completed_orders
+		dataType: int64
+		formatString: 0
+		lineageTag: 63d36f23-2a01-4da9-9b78-c7dd304fea7c
+		summarizeBy: sum
+		sourceColumn: completed_orders
+
+		annotation SummarizationSetBy = Automatic
+
+	column units_sold
+		dataType: int64
+		formatString: 0
+		lineageTag: 9427bc54-a137-422c-9160-87fc0a35cd33
+		summarizeBy: sum
+		sourceColumn: units_sold
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_revenue_eur
+		dataType: double
+		formatString: #,0.00 €
+		lineageTag: 38593634-f094-460a-9ab4-9870b33ea41a
+		summarizeBy: sum
+		sourceColumn: net_revenue_eur
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_daily_store_weather = m
+		mode: import
+		source =
+				let
+				  Source = AmazonAthena.Databases("sde-athena", null, []),
+				  #"Navigation 1" = Source{[Name = "AwsDataCatalog", Kind = "Database"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "sde_gold", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "fct_daily_store_weather", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,217 @@
+{
+  "name": "Westport Coffee Co.",
+  "dataColors": [
+    "#268bd2",
+    "#2aa198",
+    "#859900",
+    "#b58900",
+    "#cb4b16",
+    "#6c71c4",
+    "#d33682",
+    "#dc322f",
+    "#93a1a1",
+    "#657b83"
+  ],
+  "foreground": "#93a1a1",
+  "foregroundNeutralSecondary": "#839496",
+  "foregroundNeutralTertiary": "#586e75",
+  "background": "#002b36",
+  "backgroundLight": "#073642",
+  "backgroundNeutral": "#586e75",
+  "tableAccent": "#268bd2",
+  "hyperlink": "#2aa198",
+  "visitedHyperlink": "#6c71c4",
+  "good": "#859900",
+  "neutral": "#b58900",
+  "bad": "#dc322f",
+  "maximum": "#268bd2",
+  "center": "#073642",
+  "minimum": "#002b36",
+  "textClasses": {
+    "callout": {
+      "fontSize": 34,
+      "fontFace": "Arial Black",
+      "color": "#93a1a1"
+    },
+    "title": {
+      "fontSize": 13,
+      "fontFace": "Arial Black",
+      "color": "#93a1a1"
+    },
+    "header": {
+      "fontSize": 12,
+      "fontFace": "Arial Black",
+      "color": "#93a1a1"
+    },
+    "label": {
+      "fontSize": 10,
+      "fontFace": "Segoe UI",
+      "color": "#839496"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#073642"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#586e75"
+              }
+            },
+            "radius": 10
+          }
+        ],
+        "title": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#93a1a1"
+              }
+            },
+            "fontFamily": "Arial Black",
+            "italic": true
+          }
+        ],
+        "categoryAxis": [
+          {
+            "labelColor": {
+              "solid": {
+                "color": "#839496"
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": "#839496"
+              }
+            }
+          }
+        ],
+        "valueAxis": [
+          {
+            "labelColor": {
+              "solid": {
+                "color": "#839496"
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": "#839496"
+              }
+            },
+            "gridlineColor": {
+              "solid": {
+                "color": "#586e75"
+              }
+            }
+          }
+        ],
+        "legend": [
+          {
+            "labelColor": {
+              "solid": {
+                "color": "#839496"
+              }
+            }
+          }
+        ],
+        "labels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#93a1a1"
+              }
+            }
+          }
+        ],
+        "visualTooltip": [
+          {
+            "titleFontColor": {
+              "solid": {
+                "color": "#93a1a1"
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": "#93a1a1"
+              }
+            },
+            "background": {
+              "solid": {
+                "color": "#073642"
+              }
+            }
+          }
+        ],
+        "subTitle": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#002b36"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#002b36"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "items": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#839496"
+              }
+            },
+            "background": {
+              "solid": {
+                "color": "#073642"
+              }
+            }
+          }
+        ],
+        "header": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#93a1a1"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+table dim_product
+	lineageTag: 83da0124-39f4-457f-b6f8-906e2141a08c
+
+	column product_key
+		dataType: string
+		lineageTag: 79ebcb37-afe5-413e-82d4-11734c618ea2
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_id
+		dataType: string
+		lineageTag: a6fe39ea-51b6-424a-aad3-9c3b918c3d63
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_name
+		dataType: string
+		lineageTag: 8aabb382-78d9-4684-9174-4999d53af9ac
+		summarizeBy: none
+		sourceColumn: product_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column category
+		dataType: string
+		lineageTag: 19bb9163-b1c9-4668-ab5b-80ce0ba908c1
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_group
+		dataType: string
+		lineageTag: 372476ac-7490-41f6-af86-241da1a0f12e
+		summarizeBy: none
+		sourceColumn: product_group
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_list_price_eur
+		dataType: double
+		formatString: #,0.00 €
+		lineageTag: cb5682bf-bd57-44a3-b7d1-1ba541f51c4b
+		summarizeBy: none
+		sourceColumn: current_list_price_eur
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_unit_cost_eur
+		dataType: double
+		formatString: #,0.00 €
+		lineageTag: 4d8a0c4f-e085-4c0d-a082-7e51b685da2c
+		summarizeBy: none
+		sourceColumn: current_unit_cost_eur
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_price_version
+		dataType: int64
+		formatString: 0
+		lineageTag: e0a57e77-dcc5-4058-8ef9-0687610f2d0c
+		summarizeBy: none
+		sourceColumn: current_price_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_active
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: e9641230-c842-4d35-a07c-e48710c7449c
+		summarizeBy: none
+		sourceColumn: is_active
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+				  Source = AmazonAthena.Databases("sde-athena", null, []),
+				  #"Navigation 1" = Source{[Name = "AwsDataCatalog", Kind = "Database"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "sde_gold", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "dim_product", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

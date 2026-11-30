@@ -1,0 +1,32 @@
+name: sde
+version: "1.0.0"
+profile: sde
+config-version: 2
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+analysis-paths: ["analyses"]
+snapshot-paths: ["snapshots"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  # first day of dim_date (keep it on or before SDE_START_DATE used by ingestion)
+  dim_date_start: "2025-01-01"
+  dim_date_years_ahead: 1
+
+models:
+  sde:
+    +table_type: iceberg
+    +format: parquet
+    +write_compression: zstd
+    silver:
+      +schema: silver
+      +materialized: incremental
+      +incremental_strategy: merge
+      +on_schema_change: append_new_columns
+    gold:
+      +schema: gold
+      +materialized: table

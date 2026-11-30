@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple Data Environment · Technical Overview</title>
+<style>
+  /* Layout: fixed 1280×720 slides scaled to the window; same visual language as presentation.html */
+  :root {
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --ink-3: #64748b;
+    --line: #e2e8f0;
+    --panel: #f8fafc;
+    --paper: #ffffff;
+    --ground: #e7ebf0;
+    --accent: #0f766e;
+    --accent-soft: #ccfbf1;
+    --accent-ink: #134e4a;
+    --accent-2: #4338ca;
+    --bronze: #b4682f;
+    --bronze-soft: #fbeee3;
+    --silver: #64748b;
+    --silver-soft: #eef2f6;
+    --gold: #a37a00;
+    --gold-soft: #fdf5d8;
+    --aws: #c2410c;
+    --aws-soft: #fff1e8;
+    --gh: #1f2937;
+    --gh-soft: #f1f5f9;
+    --pc: #0369a1;
+    --pc-soft: #e0f2fe;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --bad: #b91c1c;
+    --bad-soft: #fee2e2;
+    --good: #15803d;
+    --good-soft: #dcfce7;
+    --font: "Segoe UI", "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font); color: var(--ink); background: var(--ground);
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+  }
+
+  /* ---------- deck frame ---------- */
+  .stage { position: fixed; inset: 0 0 52px 0; display: grid; place-items: center; }
+  .deck { width: 1280px; height: 720px; position: relative; transform-origin: center center; }
+  .slide {
+    position: absolute; inset: 0; width: 1280px; height: 720px; background: var(--paper);
+    padding: 44px 64px 46px; display: none; flex-direction: column;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .18); border-radius: 6px; overflow: hidden;
+  }
+  .slide.active { display: flex; }
+  .slide::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  }
+  .sfoot {
+    position: absolute; left: 64px; right: 64px; bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; color: var(--ink-3); letter-spacing: .01em;
+  }
+  .sfoot .co { font-weight: 700; color: var(--ink-2); }
+  .sfoot .sep { margin: 0 8px; color: #cbd5e1; }
+
+  .eyebrow { font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: 56px; line-height: 1.05; letter-spacing: -.02em; font-weight: 750; text-wrap: balance; }
+  h2 { font-size: 29px; line-height: 1.15; letter-spacing: -.01em; font-weight: 700; margin-top: 5px; text-wrap: balance; }
+  h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .lead { font-size: 16.5px; line-height: 1.5; color: var(--ink-2); }
+  .head { margin-bottom: 16px; }
+  .head .lead { margin-top: 6px; max-width: 1060px; font-size: 15px; }
+  .body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+  code, .m { font-family: var(--mono); font-size: .88em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--ink); white-space: nowrap; }
+  .small { font-size: 12.5px; color: var(--ink-3); line-height: 1.45; }
+
+  /* ---------- grids ---------- */
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .g2 > *, .g3 > *, .g4 > * { min-width: 0; }
+  .g-7-5 { display: grid; grid-template-columns: 7fr 5fr; gap: 22px; }
+  .g-5-7 { display: grid; grid-template-columns: 5fr 7fr; gap: 22px; }
+  .g-7-5 > *, .g-5-7 > * { min-width: 0; }
+
+  /* ---------- cards ---------- */
+  .card {
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 12px;
+    display: flex; flex-direction: column; background: var(--paper); position: relative;
+  }
+  .card::after {
+    content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 3px; border-radius: 0 0 3px 3px;
+    background: var(--c, var(--accent));
+  }
+  .card .role { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--c, var(--accent)); }
+  .card .tool { font-size: 17px; font-weight: 700; margin-top: 4px; line-height: 1.2; }
+  .card p { font-size: 13px; line-height: 1.45; color: var(--ink-2); margin-top: 6px; }
+  .card ul, .plain { list-style: none; margin-top: 6px; }
+  .card li, .plain li {
+    font-size: 13px; line-height: 1.42; color: var(--ink-2); padding: 3px 0 3px 14px; position: relative;
+  }
+  .card li::before, .plain li::before {
+    content: ""; position: absolute; left: 1px; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--accent));
+  }
+  .tags { margin-top: auto; padding-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { font-family: var(--mono); font-size: 10.5px; padding: 2px 6px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); }
+
+  .banner {
+    display: flex; align-items: center; gap: 12px; background: var(--accent-soft); color: var(--accent-ink);
+    border-radius: 10px; padding: 10px 16px; font-size: 14px; line-height: 1.45;
+  }
+  .banner.warn { background: var(--warn-soft); color: #78350f; }
+  .banner b { font-weight: 700; }
+
+  /* ---------- tables ---------- */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.38; }
+  .tbl th {
+    text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--ink-3); padding: 6px 8px; border-bottom: 2px solid var(--line); background: var(--panel);
+  }
+  .tbl td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
+  .tbl td:first-child { color: var(--ink); font-weight: 600; }
+  .tbl.tight td { padding: 4px 8px; }
+  .tbl code { font-size: 11px; white-space: normal; overflow-wrap: anywhere; }
+  .tbl .num { font-variant-numeric: tabular-nums; text-align: right; }
+
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+  .p-aws { background: var(--aws-soft); color: var(--aws); }
+  .p-gh { background: var(--gh-soft); color: var(--gh); border: 1px solid var(--line); }
+  .p-pc { background: var(--pc-soft); color: var(--pc); }
+  .p-ext { background: var(--silver-soft); color: var(--silver); }
+  .p-good { background: var(--good-soft); color: var(--good); }
+  .p-warn { background: var(--warn-soft); color: var(--warn); }
+  .p-bad { background: var(--bad-soft); color: var(--bad); }
+  .yes { color: var(--good); font-weight: 700; }
+  .no { color: #94a3b8; }
+  .rw { color: var(--accent-2); font-weight: 700; }
+
+  /* ---------- code blocks ---------- */
+  pre.code {
+    font-family: var(--mono); font-size: 11.8px; line-height: 1.5; background: #0f172a; color: #e2e8f0;
+    border-radius: 10px; padding: 12px 14px; overflow-x: auto; white-space: pre;
+  }
+  pre.code .c { color: #94a3b8; }
+  pre.code .k { color: #5eead4; }
+  pre.code .s { color: #fcd34d; }
+
+  /* ---------- svg diagrams ---------- */
+  svg text { font-family: var(--font); }
+  .bx { fill: var(--paper); stroke: #cbd5e1; stroke-width: 1.2; }
+  .t1 { font-size: 14px; font-weight: 700; fill: var(--ink); }
+  .t2 { font-size: 11.5px; fill: var(--ink-3); }
+  .t3 { font-size: 11px; font-weight: 700; letter-spacing: .1em; fill: var(--ink-3); }
+  .tm { font-family: var(--mono); font-size: 11.5px; fill: var(--ink); }
+  .tms { font-family: var(--mono); font-size: 10px; fill: var(--ink-3); }
+  .arrow { fill: none; stroke: #64748b; stroke-width: 1.6; }
+  .arrow.dash { stroke-dasharray: 5 4; stroke: #94a3b8; }
+
+  /* ---------- title slide ---------- */
+  .s1 { padding-top: 84px; }
+  .brand { position: absolute; top: 36px; left: 64px; right: 64px; display: flex; align-items: center; gap: 12px; }
+  .brand .name { font-size: 19px; font-weight: 700; color: var(--ink); }
+  .brand .name small { font-weight: 600; color: var(--ink-3); font-size: 19px; }
+  .s1-grid { display: grid; grid-template-columns: 1fr 420px; gap: 56px; align-items: center; flex: 1; }
+  .s1 h1 { margin-top: 14px; }
+  .s1 h1 span { color: var(--accent); }
+  .s1 .lead { margin-top: 20px; max-width: 640px; font-size: 18px; }
+  .aud { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .aud span { font-size: 13px; padding: 5px 11px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); }
+  .steps { display: flex; flex-direction: column; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; padding: 11px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+  .step .n { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 17px; color: #fff; }
+  .step b { display: block; font-size: 15.5px; }
+  .step span { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+  .step-link { height: 12px; margin-left: 37px; border-left: 2px dashed #cbd5e1; }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 26px; }
+  .stat { border-top: 3px solid var(--accent); padding-top: 9px; }
+  .stat .v { font-size: 27px; font-weight: 750; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; line-height: 1.35; }
+
+  /* ---------- agenda ---------- */
+  .agenda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: 1; }
+  .ag { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: var(--paper); }
+  .ag .part { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
+  .ag b { display: block; font-size: 18px; margin-top: 4px; }
+  .ag ol { margin-top: 10px; padding-left: 0; list-style: none; counter-reset: s var(--start); }
+  .ag li { counter-increment: s; font-size: 13.5px; color: var(--ink-2); padding: 4px 0 4px 34px; position: relative; border-top: 1px solid var(--line); }
+  .ag li::before { content: counter(s); position: absolute; left: 0; top: 4px; width: 24px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-3); font-weight: 700; font-size: 12.5px; }
+
+  /* ---------- layer strip ---------- */
+  .strip { display: grid; grid-template-columns: 1fr 18px 1fr 18px 1fr 18px 1fr 18px 1fr; align-items: stretch; }
+  .lay { border-radius: 12px; padding: 12px 13px; border: 1px solid var(--lc); background: var(--ls); min-width: 0; }
+  .lay .name { font-size: 16px; font-weight: 750; color: var(--lc); }
+  .lay .what { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-top: 2px; }
+  .lay p { font-size: 12.5px; line-height: 1.42; color: var(--ink-2); margin-top: 7px; }
+  .lay .by { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-top: 7px; }
+  .chev { display: grid; place-items: center; color: #94a3b8; font-size: 18px; }
+
+  /* ---------- timeline ---------- */
+  .tl { display: grid; grid-template-columns: repeat(7, 1fr); position: relative; margin-top: 4px; }
+  .tl::before { content: ""; position: absolute; left: calc(100% / 14); right: calc(100% / 14); top: 17px; height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .tl-step { text-align: center; position: relative; padding: 0 6px; }
+  .tl-step .dot { width: 36px; height: 36px; margin: 0 auto; border-radius: 50%; background: var(--paper); border: 2px solid var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--accent); position: relative; }
+  .tl-step b { display: block; font-size: 13.5px; margin-top: 8px; }
+  .tl-step span { display: block; font-size: 12px; color: var(--ink-3); margin-top: 3px; line-height: 1.38; }
+  .tl-step .loc { display: inline-block; margin-top: 6px; }
+
+  /* ---------- controls ---------- */
+  .controls {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px; z-index: 10;
+    background: rgba(15, 23, 42, .82); color: #fff; padding: 6px 8px; border-radius: 999px;
+    font-size: 13px; opacity: .55; transition: opacity .2s;
+  }
+  .controls:hover, .controls:focus-within { opacity: 1; }
+  .controls button { background: transparent; border: 0; color: #fff; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 16px; }
+  .controls button:hover { background: rgba(255,255,255,.15); }
+  .controls button:focus-visible { outline: 2px solid #5eead4; outline-offset: 1px; }
+  .controls .count { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+
+  @page { size: 1280px 720px; margin: 0; }
+  @media print {
+    html, body { height: auto; overflow: visible; background: #fff; }
+    .stage { position: static; display: block; }
+    .deck { transform: none !important; width: 1280px; height: auto; }
+    .slide { display: flex !important; position: relative; box-shadow: none; border-radius: 0; page-break-after: always; break-after: page; }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+    .controls { display: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="deck" id="deck">
+
+<!-- ======================= 1. TITLE ======================= -->
+<section class="slide s1">
+  <div class="brand"><div class="name">Westport Horizon <small>LLC</small></div></div>
+  <div class="s1-grid">
+    <div>
+      <div class="eyebrow">Technical deep dive</div>
+      <h1>Simple Data<br><span>Environment</span></h1>
+      <p class="lead">How the platform works end to end: where every byte lives, how data moves and changes from source to report, how we run and maintain it, how developers connect to each part, and how to extend it safely.</p>
+      <div class="aud"><span>Data engineers</span><span>Analytics engineers</span><span>BI developers</span><span>Platform and security</span><span>Data governance</span></div>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="n" style="background:var(--accent)">1</div><div><b>Ingest · dlt</b><span>3 sources → raw Iceberg tables in <code>sde_bronze</code></span></div></div>
+      <div class="step-link"></div>
+      <div class="step"><div class="n" style="background:var(--bronze)">2</div><div><b>Land · S3 + Iceberg + Glue</b><span>One bucket in eu-west-1, one catalog</span></div></div>
+      <div class="step-link"></div>
+      <div class="step"><div class="n" style="background:var(--silver)">3</div><div><b>Transform · dbt-athena</b><span>Incremental MERGE to silver, star schema to gold</span></div></div>
+      <div class="step-link"></div>
+      <div class="step"><div class="n" style="background:var(--gold)">4</div><div><b>Serve · Power BI Import</b><span>ODBC, gold only, read-only identity</span></div></div>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="v">3</div><div class="k">sources: 1 mock, 2 public APIs</div></div>
+    <div class="stat"><div class="v">21</div><div class="k">tables: 7 bronze, 8 silver, 6 gold</div></div>
+    <div class="stat"><div class="v">50</div><div class="k">dbt data tests on every build</div></div>
+    <div class="stat"><div class="v">5</div><div class="k">identities, least privilege each</div></div>
+    <div class="stat"><div class="v">0</div><div class="k">stored secrets in CI (OIDC)</div></div>
+    <div class="stat"><div class="v">≈ $1–2</div><div class="k">AWS cost per month</div></div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 2. AGENDA ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Agenda</div>
+    <h2>Four parts, twenty-four slides</h2>
+    <p class="lead">Data residency and governance appear throughout. Each lineage slide names the physical location of the data at that step, and Part 3 covers the controls in one place.</p>
+  </div>
+  <div class="agenda" style="grid-template-columns: repeat(4, 1fr);">
+    <div class="ag" style="--c:var(--accent)"><div class="part">Part 1</div><b>Architecture and residency</b>
+      <ol style="--start:2"><li>Goals and the three planes</li><li>Architecture</li><li>Where the data lives</li><li>Data residency register</li><li>Lake layout: S3, Iceberg, Glue</li></ol></div>
+    <div class="ag" style="--c:var(--bronze)"><div class="part">Part 2</div><b>Data flows and lineage</b>
+      <ol style="--start:7"><li>Sources</li><li>Ingestion with dlt</li><li>Bronze to silver</li><li>Silver models</li><li>Gold star schema</li><li>Table lineage</li><li>Column lineage: fct_sales</li><li>Point-in-time correctness</li><li>Power BI consumption</li></ol></div>
+    <div class="ag" style="--c:var(--accent-2)"><div class="part">Part 3</div><b>Run, test, govern</b>
+      <ol style="--start:16"><li>The daily run</li><li>Code changes and CI</li><li>Data quality controls</li><li>Access matrix</li><li>Personal data path</li><li>Retention, deletion, audit</li><li>Governance status</li></ol></div>
+    <div class="ag" style="--c:var(--gold)"><div class="part">Part 4</div><b>Where it goes next</b>
+      <ol style="--start:23"><li>Roadmap and summary</li></ol></div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 3. GOALS & PLANES ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 1 · Architecture</div>
+    <h2>Design goals and the three planes</h2>
+    <p class="lead">Six moving parts, one storage layer, no servers. The only bill is AWS. Everything else is open source or free.</p>
+  </div>
+  <div class="body">
+    <div class="g-5-7">
+      <table class="tbl">
+        <tr><th>Goal or constraint</th><th>How it is met</th></tr>
+        <tr><td>Modern but simple</td><td>dlt, S3 + Iceberg, Glue, Athena, dbt, Power BI. GitHub Actions schedules them</td></tr>
+        <tr><td>Real and mock data</td><td>Two free public APIs plus a deterministic retail generator</td></tr>
+        <tr><td>Open table format</td><td>Every layer is Apache Iceberg (Parquet, zstd) on S3</td></tr>
+        <tr><td>Medallion in dbt</td><td>Bronze (raw) → silver (clean) → gold (star schema)</td></tr>
+        <tr><td>BI as the front end</td><td>Power BI Desktop imports gold through Athena ODBC</td></tr>
+        <tr><td>Only AWS costs money</td><td>≈ $1–2 per month at demo scale; GitHub within its free quotas</td></tr>
+      </table>
+      <div class="g3" style="grid-template-columns:1fr; gap:12px;">
+        <div class="card" style="--c:var(--accent)"><div class="role">Data plane</div><div class="tool">Sources → bronze → silver → gold → Power BI</div>
+          <p>Stored once in S3, catalogued once in Glue, queried only through Athena. No copy of the data exists outside the bucket except the Power BI import and short-lived query results.</p></div>
+        <div class="card" style="--c:var(--gh)"><div class="role">Control plane</div><div class="tool">Terraform defines, GitHub Actions runs</div>
+          <p>Every AWS resource is in <code>infra/terraform</code>. Three workflows schedule, test and publish. There is no orchestrator to host.</p></div>
+        <div class="card" style="--c:var(--accent-2)"><div class="role">Access plane</div><div class="tool">One identity per job</div>
+          <p>An OIDC role for automation, and IAM users for BI (gold only), analysts (read all, write sandbox) and data admin. Each identity queries through its own guarded workgroup.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 4. ARCHITECTURE ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 1 · Architecture</div>
+    <h2>The data path and the tools that drive it</h2>
+    <p class="lead">Left to right is the data plane. The bands below show which tool moves the data at each hop, and which identity it runs as.</p>
+  </div>
+  <div class="body">
+    <div class="strip">
+      <div class="lay" style="--lc:var(--silver);--ls:var(--silver-soft)"><div class="name">Sources</div><div class="what">Mock · FX · weather</div>
+        <p>Generator in <code>ingestion/mock</code>, Frankfurter (ECB rates), Open-Meteo archive.</p><div class="by">HTTPS / in-process</div></div>
+      <div class="chev">›</div>
+      <div class="lay" style="--lc:var(--bronze);--ls:var(--bronze-soft)"><div class="name">Bronze</div><div class="what">sde_bronze · raw</div>
+        <p>7 append-only Iceberg tables. Every row carries <code>_dlt_load_id</code>.</p><div class="by">dlt → Athena destination</div></div>
+      <div class="chev">›</div>
+      <div class="lay" style="--lc:var(--silver);--ls:var(--silver-soft)"><div class="name">Silver</div><div class="what">sde_silver · clean</div>
+        <p>8 models. Typed, deduplicated, merged incrementally. Customer and product history.</p><div class="by">dbt-athena MERGE</div></div>
+      <div class="chev">›</div>
+      <div class="lay" style="--lc:var(--gold);--ls:var(--gold-soft)"><div class="name">Gold</div><div class="what">sde_gold · star schema</div>
+        <p>2 facts, 4 dimensions, rebuilt in full each run. SCD2 customers.</p><div class="by">dbt-athena CTAS</div></div>
+      <div class="chev">›</div>
+      <div class="lay" style="--lc:var(--pc);--ls:var(--pc-soft)"><div class="name">Power BI</div><div class="what">SalesDemo.pbip</div>
+        <p>Import mode. 6 tables, 6 relationships, 89 measures, 2 pages, 5 tooltips.</p><div class="by">Athena ODBC 2.x</div></div>
+    </div>
+    <div class="g4">
+      <div class="card" style="--c:var(--aws)"><div class="role">Storage and compute</div><div class="tool">S3 · Glue · Athena v3</div>
+        <p>One lake bucket, one Glue catalog, one Athena workgroup per identity, each with a 1 GB scan cap and its own enforced result prefix.</p></div>
+      <div class="card" style="--c:var(--gh)"><div class="role">Orchestration</div><div class="tool">GitHub Actions</div>
+        <p><code>pipeline</code> daily at 05:30 UTC, <code>ci</code> on push and PR, <code>docs</code> after each pipeline. Auth to AWS by OIDC.</p></div>
+      <div class="card" style="--c:#7c3aed"><div class="role">Infrastructure</div><div class="tool">Terraform</div>
+        <p>Bootstrap stack (state bucket, local state) and main stack (bucket, Glue, Athena, IAM, budget) with an S3 backend.</p></div>
+      <div class="card" style="--c:var(--pc)"><div class="role">Developer desktop</div><div class="tool">uv · dbt · DBeaver · PBI</div>
+        <p>Same code runs locally and in CI. DBeaver over JDBC for ad-hoc SQL. Power BI Desktop for the model and report.</p></div>
+    </div>
+    <div class="banner"><b>Key property:</b> compute is stateless. dlt keeps its incremental state in the destination, dbt reads only Glue and S3, so any runner or laptop can pick up where the last one stopped.</div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 5. WHERE DATA LIVES (MAP) ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 1 · Data residency</div>
+    <h2>Where the data lives: four zones</h2>
+    <p class="lead">Durable copies of row-level data exist only in the S3 lake bucket in eu-west-1 (Ireland) and in the Power BI import on a workstation. Everything else is transient or metadata only.</p>
+  </div>
+  <div style="flex:1; display:flex; align-items:center;">
+    <svg viewBox="0 0 1152 440" width="1152" height="440" role="img" aria-label="Residency map: external APIs, GitHub runner and services, the AWS account with the S3 lake bucket, and the developer workstation, with arrows showing data movement.">
+      <defs>
+        <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+      </defs>
+      <!-- zones -->
+      <rect x="0" y="20" width="172" height="410" rx="14" fill="#eef2f6" stroke="#cbd5e1"/>
+      <text class="t3" x="14" y="44">EXTERNAL</text>
+      <rect x="190" y="20" width="270" height="410" rx="14" fill="#f1f5f9" stroke="#cbd5e1"/>
+      <text class="t3" x="204" y="44">GITHUB (HOSTED)</text>
+      <rect x="478" y="20" width="432" height="410" rx="14" fill="#fff1e8" stroke="#f4c3a5"/>
+      <text class="t3" x="492" y="44" style="fill:#c2410c">AWS ACCOUNT · EU-WEST-1 (IRELAND)</text>
+      <rect x="928" y="20" width="224" height="410" rx="14" fill="#e0f2fe" stroke="#a5d8f3"/>
+      <text class="t3" x="942" y="44" style="fill:#0369a1">WORKSTATION</text>
+
+      <!-- external -->
+      <rect class="bx" x="12" y="66" width="148" height="62" rx="10"/>
+      <text class="t1" x="24" y="92">Frankfurter</text><text class="t2" x="24" y="112">ECB FX rates, public</text>
+      <rect class="bx" x="12" y="146" width="148" height="62" rx="10"/>
+      <text class="t1" x="24" y="172">Open-Meteo</text><text class="t2" x="24" y="192">ERA5 weather, public</text>
+      <text class="t2" x="14" y="236">We send: date ranges,</text>
+      <text class="t2" x="14" y="252">currency codes, and the</text>
+      <text class="t2" x="14" y="268">lat/lon of 36 store cities.</text>
+      <text class="t2" x="14" y="284">No customer data leaves.</text>
+
+      <!-- github -->
+      <rect class="bx" x="204" y="66" width="242" height="150" rx="10"/>
+      <text class="t1" x="218" y="90">Runner (CodeBuild, eu-west-1)</text>
+      <text class="t2" x="218" y="112">• mock generator, in memory</text>
+      <text class="t2" x="218" y="130">• dlt load packages on local disk</text>
+      <text class="t2" x="218" y="148">• dbt target/ and logs</text>
+      <text class="t2" x="218" y="166">• AWS session creds (≤ 1 h)</text>
+      <text class="t2" x="218" y="194" style="font-weight:700; fill:#b45309">Wiped when the job ends</text>
+      <rect class="bx" x="204" y="232" width="242" height="62" rx="10"/>
+      <text class="t1" x="218" y="256">Actions artifacts · 14 days</text>
+      <text class="t2" x="218" y="276">run_results, manifest, dbt logs</text>
+      <rect class="bx" x="204" y="310" width="242" height="62" rx="10"/>
+      <text class="t1" x="218" y="334">dbt docs artifact · 14 days</text>
+      <text class="t2" x="218" y="354">dbt docs: SQL and columns, no rows</text>
+      <text class="t2" x="204" y="396">Private repo: code and config only.</text>
+      <text class="t2" x="204" y="412">.pbix, cache.abf, .env git-ignored.</text>
+
+      <!-- aws: bucket -->
+      <rect x="492" y="60" width="256" height="358" rx="12" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+      <text class="t1" x="506" y="84">S3 lake bucket</text>
+      <text class="t2" x="610" y="84">SSE-S3 · no public access</text>
+      <rect x="506" y="98" width="228" height="38" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text class="tm" x="518" y="122">sde_bronze_staging/</text><text class="t2" x="690" y="122">7 d</text>
+      <rect x="506" y="150" width="228" height="38" rx="8" fill="#fbeee3" stroke="#e7b893"/>
+      <text class="tm" x="518" y="174">sde_bronze/</text><text class="t2" x="652" y="174">retention rules</text>
+      <rect x="506" y="202" width="228" height="38" rx="8" fill="#eef2f6" stroke="#cbd5e1"/>
+      <text class="tm" x="518" y="226">sde_silver/</text><text class="t2" x="652" y="226">retention rules</text>
+      <rect x="506" y="254" width="228" height="38" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/>
+      <text class="tm" x="518" y="278">sde_gold/</text><text class="t2" x="634" y="278">rebuilt daily</text>
+      <rect x="506" y="306" width="228" height="38" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text class="tm" x="518" y="330">sde_sandbox/</text><text class="t2" x="652" y="330">user-managed</text>
+      <rect x="506" y="358" width="228" height="38" rx="8" fill="#fef3c7" stroke="#f5d27a"/>
+      <text class="tm" x="518" y="382">athena-results/</text><text class="t2" x="690" y="382">7 d</text>
+      <path class="arrow" d="M620,136 L620,148" marker-end="url(#a5)"/>
+      <path class="arrow" d="M620,188 L620,200" marker-end="url(#a5)"/>
+      <path class="arrow" d="M620,240 L620,252" marker-end="url(#a5)"/>
+
+      <!-- aws: services -->
+      <rect class="bx" x="764" y="66" width="132" height="86" rx="10"/>
+      <text class="t1" x="776" y="90">Glue catalog</text>
+      <text class="t2" x="776" y="110">schemas, locations,</text><text class="t2" x="776" y="126">Iceberg metadata</text><text class="t2" x="776" y="142">pointers. No rows</text>
+      <rect class="bx" x="764" y="170" width="132" height="86" rx="10"/>
+      <text class="t1" x="776" y="194">Athena v3</text>
+      <text class="t2" x="776" y="214">compute only,</text><text class="t2" x="776" y="230">one workgroup per user,</text><text class="t2" x="776" y="246">1 GB scan cap</text>
+      <rect class="bx" x="764" y="274" width="132" height="86" rx="10"/>
+      <text class="t1" x="776" y="298">tfstate bucket</text>
+      <text class="t2" x="776" y="318">resource config,</text><text class="t2" x="776" y="334">versioned. No data,</text><text class="t2" x="776" y="350">no secrets</text>
+      <text class="t2" x="764" y="384">CloudTrail: 90 days of</text><text class="t2" x="764" y="400">API events, free tier</text>
+
+      <!-- workstation -->
+      <rect class="bx" x="940" y="66" width="200" height="104" rx="10"/>
+      <text class="t1" x="952" y="90">Power BI Desktop</text>
+      <text class="t2" x="952" y="110">full copy of the 6 gold</text><text class="t2" x="952" y="126">tables in VertiPaq,</text><text class="t2" x="952" y="142">saved to .pbi/cache.abf</text><text class="t2" x="952" y="158">(git-ignored)</text>
+      <rect class="bx" x="940" y="186" width="200" height="74" rx="10"/>
+      <text class="t1" x="952" y="210">DBeaver</text>
+      <text class="t2" x="952" y="230">result grids in memory;</text><text class="t2" x="952" y="246">exports if a user saves</text>
+      <rect class="bx" x="940" y="276" width="200" height="84" rx="10"/>
+      <text class="t1" x="952" y="300">~/.aws/credentials</text>
+      <text class="t2" x="952" y="320">access keys per profile;</text><text class="t2" x="952" y="336">.env holds bucket name</text><text class="t2" x="952" y="352">and settings only</text>
+
+      <!-- flows -->
+      <path class="arrow" d="M160,97 C184,97 182,110 202,110" marker-end="url(#a5)"/>
+      <path class="arrow" d="M160,177 C184,177 182,140 202,140" marker-end="url(#a5)"/>
+      <path class="arrow" d="M446,120 C476,120 476,117 504,117" marker-end="url(#a5)"/>
+      <text class="tms" x="452" y="108">PUT</text>
+      <path class="arrow" d="M734,273 C750,273 748,213 762,213" marker-end="url(#a5)"/>
+      <path class="arrow dash" d="M764,246 C752,290 754,377 736,377" marker-end="url(#a5)"/>
+      <path class="arrow" d="M896,200 C918,200 916,118 938,118" marker-end="url(#a5)"/>
+      <path class="arrow" d="M896,226 C918,226 916,222 938,222" marker-end="url(#a5)"/>
+      <text class="tms" x="900" y="252">ODBC</text>
+    </svg>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 6. RESIDENCY REGISTER ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 1 · Data residency</div>
+    <h2>Data residency register</h2>
+    <p class="lead">Every place where project data can exist, what form it takes, how long it stays and who can read it. Use this table when you answer a data-protection or audit question.</p>
+  </div>
+  <table class="tbl tight">
+    <tr><th>Location</th><th>Zone</th><th>Content</th><th>Form</th><th>Retention</th><th>Readable by</th></tr>
+    <tr><td>Frankfurter, Open-Meteo</td><td><span class="pill p-ext">External</span></td><td>Public reference data. They receive only dates, currency codes and city lat/lon</td><td>JSON over HTTPS</td><td>Theirs</td><td>Public</td></tr>
+    <tr><td>Runner disk</td><td><span class="pill p-aws">eu-west-1</span></td><td>Mock rows, dlt load packages, dbt <code>target/</code></td><td>Parquet, JSON</td><td>Until the job ends</td><td>The workflow only</td></tr>
+    <tr><td><code>sde_bronze_staging/</code></td><td><span class="pill p-aws">S3</span></td><td>dlt load files before the Iceberg insert</td><td>Parquet</td><td>7 days (lifecycle)</td><td>Pipeline role, data admin</td></tr>
+    <tr><td><code>sde_bronze/</code></td><td><span class="pill p-aws">S3</span></td><td>Raw rows, every load, plus <code>_dlt_loads</code>, <code>_dlt_pipeline_state</code></td><td>Iceberg</td><td>Customer data 3 y; erasable</td><td>Pipeline, data admin; analyst without PII columns</td></tr>
+    <tr><td><code>sde_silver/</code></td><td><span class="pill p-aws">S3</span></td><td>Clean, deduplicated rows and history versions</td><td>Iceberg</td><td>Customer data 3 y; erasable</td><td>Pipeline, data admin; analyst without PII columns</td></tr>
+    <tr><td><code>sde_gold/</code></td><td><span class="pill p-aws">S3</span></td><td>Star schema for BI</td><td>Iceberg</td><td>Rebuilt each run</td><td>All four identities</td></tr>
+    <tr><td><code>sde_sandbox/</code></td><td><span class="pill p-aws">S3</span></td><td>Analyst tables, views, UNLOAD files</td><td>Iceberg, Hive, CSV</td><td>Until the analyst drops it</td><td>Analyst, data admin</td></tr>
+    <tr><td><code>athena-results/</code></td><td><span class="pill p-aws">S3</span></td><td>Result set of <b>every</b> query, including Power BI imports; one prefix per workgroup</td><td>CSV + metadata</td><td>7 days (lifecycle)</td><td>Own prefix only (data admin: all)</td></tr>
+    <tr><td>Glue Data Catalog</td><td><span class="pill p-aws">AWS</span></td><td>Database and table definitions, S3 locations</td><td>Metadata</td><td>Lifetime of the table</td><td>Per database, by IAM</td></tr>
+    <tr><td><code>ci_&lt;run&gt;_silver/gold</code></td><td><span class="pill p-aws">S3 + Glue</span></td><td>Full CI build from real bronze</td><td>Iceberg</td><td>Dropped at the end of the run</td><td>Pipeline role</td></tr>
+    <tr><td>Power BI import</td><td><span class="pill p-pc">Workstation</span></td><td>Full copy of the 6 gold tables, including customer columns</td><td>VertiPaq, <code>cache.abf</code></td><td>Until deleted locally</td><td>Whoever has the file</td></tr>
+    <tr><td>Actions artifacts</td><td><span class="pill p-gh">GitHub</span></td><td>dbt run metadata and logs; dbt docs</td><td>JSON, HTML</td><td>14 days</td><td>Repo readers</td></tr>
+    <tr><td>Terraform state</td><td><span class="pill p-aws">S3</span></td><td>Resource configuration. No data, no secrets</td><td>JSON</td><td>30 days of old versions</td><td>Admins</td></tr>
+  </table>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 7. LAKE LAYOUT ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 1 · Storage</div>
+    <h2>Lake layout: S3 prefixes, Iceberg files and the Glue catalog</h2>
+    <p class="lead">Each S3 prefix matches a Glue database of the same name. Iceberg adds ACID commits, MERGE, schema evolution and time travel on plain Parquet files.</p>
+  </div>
+  <div class="body">
+    <div class="g2">
+      <div>
+        <h3>Physical layout of <code>s3://sde-demo-lake-&lt;account id&gt;/</code></h3>
+<pre class="code"><span class="k">sde_bronze/</span>orders/                    <span class="c"># dlt: {dataset}/{table}</span>
+    data/  *.parquet                  <span class="c"># row data, zstd</span>
+    metadata/ *.metadata.json, snap-*.avro, *-m0.avro
+<span class="k">sde_bronze_staging/</span>orders/…        <span class="c"># dlt load files, 7-day expiry</span>
+<span class="k">sde_silver/</span>slv_orders/&lt;uuid&gt;/      <span class="c"># dbt: schema_table_unique</span>
+    data/order_date_month=2026-11/*.parquet
+    metadata/…
+<span class="k">sde_gold/</span>fct_sales/&lt;uuid&gt;/…        <span class="c"># partitioned by month(order_date)</span>
+<span class="k">sde_sandbox/</span>&lt;table&gt;/…             <span class="c"># analyst-owned</span>
+<span class="k">athena-results/</span>sde-demo/ sde-demo-powerbi/ sde-demo-analyst/   <span class="c"># 7-day expiry</span></pre>
+        <p class="small" style="margin-top:8px">The dbt <code>&lt;uuid&gt;</code> suffix means a full rebuild writes to a new folder and swaps the Glue pointer, so readers never see a half-written table.</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="card" style="--c:var(--aws)"><div class="role">Bucket controls · storage.tf</div>
+          <ul>
+            <li>Public access blocked on all four settings; object ownership <code>BucketOwnerEnforced</code></li>
+            <li>SSE-S3 (AES-256) with bucket keys; Athena results also SSE-S3</li>
+            <li>Versioning <b>off</b>: Iceberg snapshots already give history and rollback</li>
+            <li>Lifecycle: <code>athena-results/</code> and <code>sde_bronze_staging/</code> expire after 7 days; incomplete multipart uploads abort after 1 day</li>
+          </ul></div>
+        <div class="card" style="--c:var(--accent-2)"><div class="role">Glue catalog</div>
+          <ul>
+            <li>Databases <code>sde_bronze</code>, <code>sde_bronze_staging</code>, <code>sde_silver</code>, <code>sde_gold</code>, <code>sde_sandbox</code>, each with its S3 location</li>
+            <li>A Glue table points at the current Iceberg <code>metadata.json</code>; Athena follows it to manifests and data files</li>
+            <li>CI creates <code>ci_&lt;run id&gt;_silver</code> and <code>_gold</code> and drops them after the run</li>
+          </ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 8. SOURCES ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Data flows</div>
+    <h2>Three sources, three incremental strategies</h2>
+    <p class="lead">Each source keeps its own high-water mark in dlt state, which lives in the bronze database. The state moves forward only when data really arrived.</p>
+  </div>
+  <div class="body">
+    <div class="g3">
+      <div class="card" style="--c:var(--bronze)"><div class="role">Synthetic · deterministic</div><div class="tool">Mock retail generator</div>
+        <p>A coffee and bakery chain: 49 stores in 36 cities across 8 countries, about 1,200 orders and 2,300 lines a day, in local currency.</p>
+        <ul>
+          <li>Randomness comes from a hash of <code>(seed, entity, date, index)</code>, so any day regenerates identically</li>
+          <li>Quarterly re-pricing, customer profile changes, seasonality, a limited-edition product</li>
+          <li>State: <code>last_generated_date</code>; default end is yesterday</li>
+        </ul>
+        <div class="tags"><span class="tag">stores</span><span class="tag">products</span><span class="tag">customers</span><span class="tag">orders</span><span class="tag">order_lines</span></div></div>
+      <div class="card" style="--c:var(--accent)"><div class="role">Real · public API</div><div class="tool">Frankfurter (ECB rates)</div>
+        <p>Daily reference rates, base EUR, for SEK, DKK, NOK, GBP, PLN and CHF. Business days only.</p>
+        <ul>
+          <li>One range request <code>/v1/{first}..{today}</code> per run</li>
+          <li>The first run looks back 7 days so a weekend start still has a rate</li>
+          <li>State: <code>last_rate_date</code>; rows from before <code>first</code> are dropped</li>
+        </ul>
+        <div class="tags"><span class="tag">fx_rates</span></div></div>
+      <div class="card" style="--c:var(--pc)"><div class="role">Real · public API</div><div class="tool">Open-Meteo archive</div>
+        <p>Daily min, max and mean temperature and precipitation from ERA5 reanalysis, about 5 days behind.</p>
+        <ul>
+          <li>One call per city (36), copied to each store in that city</li>
+          <li>Days with null values are skipped and filled in by a later run</li>
+          <li>State: <code>last_date_by_store</code>; a new store backfills from <code>SDE_START_DATE</code></li>
+        </ul>
+        <div class="tags"><span class="tag">weather_daily</span></div></div>
+    </div>
+    <div class="banner"><b>Residency:</b> the generator runs inside the runner process, on a CodeBuild runner in eu-west-1, and the data is first stored at rest in S3 in the same region. API responses take the same path.</div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 9. DLT ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Ingestion</div>
+    <h2>Ingestion with dlt: extract, normalize, stage, load</h2>
+    <p class="lead"><code>ingestion/pipelines/run.py</code> runs one dlt pipeline per source (<code>sde_mock</code>, <code>sde_fx</code>, <code>sde_weather</code>), all writing to the <code>sde_bronze</code> dataset.</p>
+  </div>
+  <div class="body">
+    <div class="tl">
+      <div class="tl-step"><div class="dot">1</div><b>Restore state</b><span>Reads <code>_dlt_pipeline_state</code> from bronze through Athena</span><span class="pill p-aws loc">S3 → runner</span></div>
+      <div class="tl-step"><div class="dot">2</div><b>Extract</b><span>Generator or HTTP; resources read state at extract time</span><span class="pill p-gh loc">runner memory</span></div>
+      <div class="tl-step"><div class="dot">3</div><b>Normalize</b><span>Infers schema, adds <code>_dlt_load_id</code>, <code>_dlt_id</code></span><span class="pill p-gh loc">runner disk</span></div>
+      <div class="tl-step"><div class="dot">4</div><b>Stage</b><span>Parquet files uploaded by the filesystem destination</span><span class="pill p-aws loc">sde_bronze_staging/</span></div>
+      <div class="tl-step"><div class="dot">5</div><b>Load</b><span>Athena inserts staged files into Iceberg tables</span><span class="pill p-aws loc">sde_bronze/</span></div>
+      <div class="tl-step"><div class="dot">6</div><b>Commit</b><span>Load row in <code>_dlt_loads</code>; new state saved with the package</span><span class="pill p-aws loc">sde_bronze/</span></div>
+      <div class="tl-step"><div class="dot">7</div><b>Clean up</b><span>Runner ends; staging expires after 7 days</span><span class="pill p-good loc">no residue</span></div>
+    </div>
+    <div class="g2" style="margin-top:6px">
+<pre class="code"><span class="c"># ingestion/destination.py (simplified)</span>
+destination = dlt.destinations.<span class="k">athena</span>(
+    query_result_bucket=<span class="s">"s3://&lt;lake&gt;/athena-results/dlt/"</span>,
+    athena_work_group=<span class="s">"sde-demo"</span>)
+staging = dlt.destinations.<span class="k">filesystem</span>(bucket_url=<span class="s">"s3://&lt;lake&gt;"</span>)
+dlt.pipeline(pipeline_name=<span class="s">f"sde_{name}"</span>, destination=destination,
+             staging=staging, dataset_name=<span class="s">"sde_bronze"</span>)
+
+<span class="c"># every resource</span>
+@dlt.resource(write_disposition=<span class="s">"append"</span>, table_format=<span class="s">"iceberg"</span>)</pre>
+      <div class="card" style="--c:var(--bronze)"><div class="role">Rules that keep it correct</div>
+        <ul>
+          <li><b>State inside resources only.</b> Reading it in the source body ran before the restore on fresh CI runners and would have duplicated data</li>
+          <li><b>Append only.</b> Bronze keeps every load; deduplication is silver's job</li>
+          <li><b>Idempotent reruns.</b> A rerun with nothing new loads nothing</li>
+          <li><b><code>--refresh</code></b> uses <code>drop_sources</code>: drops that source's tables and state, then reloads from <code>SDE_START_DATE</code></li>
+          <li>Credentials: default AWS chain (profile, <code>aws login</code> or OIDC)</li>
+        </ul></div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 10. BRONZE → SILVER ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Transformation</div>
+    <h2>Bronze to silver: incremental MERGE on dlt load IDs</h2>
+    <p class="lead">Silver reads only bronze rows from loads newer than the newest one it has already merged, deduplicates them, then MERGEs them into Iceberg on the business key.</p>
+  </div>
+  <div class="body">
+    <div class="g2">
+<pre class="code"><span class="c">-- models/silver/slv_orders.sql</span>
+{{ config(unique_key=<span class="s">'order_id'</span>,
+          partitioned_by=[<span class="s">'month(order_date)'</span>]) }}
+<span class="k">with</span> src <span class="k">as</span> (
+  <span class="k">select</span> * <span class="k">from</span> {{ source(<span class="s">'bronze'</span>, <span class="s">'orders'</span>) }}
+  {{ new_dlt_loads_only() }}
+),
+ranked <span class="k">as</span> (
+  <span class="k">select</span> *, row_number() <span class="k">over</span> (
+    <span class="k">partition by</span> order_id
+    <span class="k">order by</span> updated_at <span class="k">desc</span>, _dlt_load_id <span class="k">desc</span>) <span class="k">as</span> rn
+  <span class="k">from</span> src
+)
+<span class="k">select</span> order_id, store_id, customer_id,
+       {{ to_ts(<span class="s">'ordered_at'</span>) }} <span class="k">as</span> ordered_at, …,
+       lower(order_status) <span class="k">as</span> order_status,
+       cast(order_total <span class="k">as</span> decimal(14,2)) <span class="k">as</span> order_total,
+       _dlt_load_id
+<span class="k">from</span> ranked <span class="k">where</span> rn = 1</pre>
+<pre class="code"><span class="c">-- macros/incremental.sql: what new_dlt_loads_only() renders to</span>
+<span class="k">where</span> cast(_dlt_load_id <span class="k">as</span> double) > (
+  <span class="k">select</span> coalesce(max(cast(_dlt_load_id <span class="k">as</span> double)), 0)
+  <span class="k">from</span> sde_silver.slv_orders
+)
+<span class="c">-- empty on the first run and on --full-refresh</span>
+
+<span class="c">-- dbt_project.yml</span>
+silver:
+  +materialized: incremental
+  +incremental_strategy: merge
+  +on_schema_change: append_new_columns
+  +table_type: iceberg   +format: parquet
+  +write_compression: zstd</pre>
+    </div>
+    <div class="g3">
+      <div class="card" style="--c:var(--bronze)"><div class="role">Lineage key</div><p><code>_dlt_load_id</code> (a unix-epoch string per run) is kept in every silver row. It links a silver row to the bronze load and the <code>_dlt_loads</code> entry it came from.</p></div>
+      <div class="card" style="--c:var(--silver)"><div class="role">Conforming</div><p>Types are cast explicitly, codes are upper-cased, emails lower-cased and trimmed, and timestamps are cast to <code>timestamp(6)</code> with <code>to_ts()</code>, which Iceberg needs.</p></div>
+      <div class="card" style="--c:var(--accent-2)"><div class="role">Where it runs</div><p>All SQL runs in Athena. dbt on the runner only sends statements. Rows move from <code>sde_bronze/</code> to <code>sde_silver/</code> inside S3 and never pass through the runner.</p></div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 11. SILVER MODELS ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Transformation</div>
+    <h2>Silver models: keys, deduplication and what changes</h2>
+    <p class="lead">Eight models in <code>sde_silver</code>. Seven are incremental MERGEs; the calendar-day FX table is a small full rebuild because late rates can fill earlier gaps.</p>
+  </div>
+  <table class="tbl">
+    <tr><th>Model</th><th>From bronze</th><th>Unique key (MERGE)</th><th>Latest version wins by</th><th>Key transformations</th></tr>
+    <tr><td><code>slv_stores</code></td><td>stores</td><td><code>store_id</code></td><td>updated_at, load id</td><td>Typed lat/lon, opened_date, upper-case codes</td></tr>
+    <tr><td><code>slv_product_versions</code></td><td>products</td><td><code>product_id, price_version</code></td><td>updated_at, load id</td><td>Keeps every quarterly price version; <code>valid_from</code> = updated_at</td></tr>
+    <tr><td><code>slv_customer_versions</code></td><td>customers</td><td><code>customer_id, updated_at</code></td><td>load id</td><td>Keeps every profile version; trims names, lower-cases email</td></tr>
+    <tr><td><code>slv_orders</code></td><td>orders</td><td><code>order_id</code></td><td>updated_at, load id</td><td>Status lower-cased, money as <code>decimal(14,2)</code>, partitioned by month</td></tr>
+    <tr><td><code>slv_order_lines</code></td><td>order_lines</td><td><code>order_line_id</code></td><td>updated_at, load id</td><td>Quantity, unit price, discount and amount typed</td></tr>
+    <tr><td><code>slv_fx_rates</code></td><td>fx_rates</td><td><code>rate_date, quote_currency</code></td><td>fetched_at, load id</td><td>ECB business days only: 1 EUR = rate × quote currency</td></tr>
+    <tr><td><code>slv_fx_rates_daily</code></td><td>(slv_fx_rates)</td><td>table, full rebuild</td><td>–</td><td>Date spine to today; carries the last rate forward; adds EUR = 1.0; keeps <code>source_rate_date</code></td></tr>
+    <tr><td><code>slv_weather_daily</code></td><td>weather_daily</td><td><code>store_id, weather_date</code></td><td>fetched_at, load id</td><td>Renames to <code>temp_*_c</code>, <code>precipitation_mm</code></td></tr>
+  </table>
+  <div class="g2" style="margin-top:14px">
+    <div class="banner"><b>Why history in silver, not dbt snapshots:</b> a snapshot only sees the state at build time, so a backfill that loads 90 days in one run would collapse into one version. Silver keeps every version straight from bronze.</div>
+    <div class="banner warn"><b>Watch out:</b> order IDs embed the store number, so changing the generator needs <code>mock --refresh</code> plus <code>dbt build --full-refresh</code>. A plain merge would keep the old rows.</div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 12. GOLD ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Transformation</div>
+    <h2>Gold: the star schema in <code style="font-size:.8em">sde_gold</code></h2>
+    <p class="lead">Six tables, rebuilt in full on every run. At this size a rebuild costs fractions of a cent and keeps gold consistent with any SCD2 or FX correction upstream.</p>
+  </div>
+  <div class="body">
+    <table class="tbl">
+      <tr><th>Table</th><th>Grain</th><th>Built from</th><th>Notes</th></tr>
+      <tr><td><code>fct_sales</code></td><td>Order line</td><td>slv_order_lines, slv_orders, slv_fx_rates_daily, slv_product_versions, dim_customer</td><td>Local and EUR amounts; cost at the price version valid at order time; <code>net_revenue_eur</code> and <code>gross_margin_eur</code> count completed orders only; partitioned by <code>month(order_date)</code></td></tr>
+      <tr><td><code>fct_daily_store_weather</code></td><td>Store × day</td><td>slv_weather_daily, fct_sales</td><td>Weather beside that day's completed orders, units and revenue; temperature bands; <code>is_rainy_day</code> at ≥ 1 mm</td></tr>
+      <tr><td><code>dim_customer</code></td><td>Customer version</td><td>slv_customer_versions</td><td><b>SCD Type 2</b>: <code>valid_from</code>, <code>valid_to</code>, <code>is_current</code>; md5 surrogate key; age band; unknown member <code>'-1'</code> for guests</td></tr>
+      <tr><td><code>dim_product</code></td><td>Product</td><td>slv_product_versions</td><td>Type 1: current price version; product group (Beverages, Food, Retail)</td></tr>
+      <tr><td><code>dim_store</code></td><td>Store</td><td>slv_stores</td><td>Country name, region (Nordics, Rest of Europe), currency</td></tr>
+      <tr><td><code>dim_date</code></td><td>Day</td><td>Generated spine</td><td>2025-01-01 to one year ahead; integer <code>date_key</code> <code>yyyymmdd</code>; ISO week, week and month boundaries, <code>is_past</code></td></tr>
+    </table>
+    <div class="g4">
+      <div class="card" style="--c:var(--gold)"><div class="role">Keys</div><p>Store and product use natural IDs as keys. Customers use <code>md5(customer_id | updated_at)</code>.</p></div>
+      <div class="card" style="--c:var(--gold)"><div class="role">Relationships</div><p>6 single-direction many-to-one joins from the two facts to date, customer, product and store.</p></div>
+      <div class="card" style="--c:var(--gold)"><div class="role">Physical</div><p>Each rebuild writes a new <code>&lt;uuid&gt;</code> folder under <code>sde_gold/&lt;table&gt;/</code> and repoints Glue.</p></div>
+      <div class="card" style="--c:var(--gold)"><div class="role">Consumers</div><p>Power BI (reader user), DBeaver analysts, and analyst sandbox views that join gold.</p></div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 13. TABLE LINEAGE ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Lineage</div>
+    <h2>Table lineage from source to semantic model</h2>
+    <p class="lead">Every arrow is a dbt <code>ref()</code> or <code>source()</code>, so this graph is also in the published dbt docs. Column headers show where each layer physically lives.</p>
+  </div>
+  <div style="flex:1; display:flex; align-items:center;">
+    <svg viewBox="0 0 1152 448" width="1152" height="448" role="img" aria-label="Lineage graph: seven bronze tables flow into eight silver models, which feed six gold tables, which load into the Power BI semantic model.">
+      <defs>
+        <marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+      </defs>
+      <text class="t3" x="0" y="12" style="fill:#b4682f">BRONZE · DLT</text>
+      <text class="tms" x="0" y="26">s3://…/sde_bronze/&lt;table&gt;/</text>
+      <text class="t3" x="300" y="12" style="fill:#64748b">SILVER · DBT INCREMENTAL</text>
+      <text class="tms" x="300" y="26">s3://…/sde_silver/&lt;model&gt;/&lt;uuid&gt;/</text>
+      <text class="t3" x="620" y="12" style="fill:#a37a00">GOLD · DBT TABLE</text>
+      <text class="tms" x="620" y="26">s3://…/sde_gold/&lt;model&gt;/&lt;uuid&gt;/</text>
+      <text class="t3" x="944" y="12" style="fill:#0369a1">POWER BI · IMPORT</text>
+      <text class="tms" x="944" y="26">workstation: .pbi/cache.abf</text>
+
+      <!-- bronze boxes: centers 62..398 step 56 -->
+      <g>
+        <rect x="0" y="46" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="67">stores</text>
+        <rect x="0" y="102" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="123">products</text>
+        <rect x="0" y="158" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="179">customers</text>
+        <rect x="0" y="214" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="235">orders</text>
+        <rect x="0" y="270" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="291">order_lines</text>
+        <rect x="0" y="326" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="347">fx_rates</text>
+        <rect x="0" y="382" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="403">weather_daily</text>
+      </g>
+      <!-- silver boxes -->
+      <g>
+        <rect x="300" y="46" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="67">slv_stores</text>
+        <rect x="300" y="102" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="123">slv_product_versions</text>
+        <rect x="300" y="158" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="179">slv_customer_versions</text>
+        <rect x="300" y="214" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="235">slv_orders</text>
+        <rect x="300" y="270" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="291">slv_order_lines</text>
+        <rect x="300" y="326" width="100" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="308" y="347">slv_fx_rates</text>
+        <rect x="300" y="382" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="403">slv_weather_daily</text>
+        <rect x="418" y="326" width="92" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="424" y="340" style="font-size:9.5px">slv_fx_rates</text><text class="tm" x="424" y="352" style="font-size:9.5px">_daily</text>
+      </g>
+      <!-- gold boxes -->
+      <g>
+        <rect x="620" y="46" width="210" height="32" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/><text class="tm" x="632" y="67">dim_store</text>
+        <rect x="620" y="102" width="210" height="32" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/><text class="tm" x="632" y="123">dim_product</text>
+        <rect x="620" y="158" width="210" height="32" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/><text class="tm" x="632" y="179">dim_customer (SCD2)</text>
+        <rect x="620" y="240" width="210" height="40" rx="8" fill="#fdf5d8" stroke="#a37a00" stroke-width="1.6"/><text class="tm" x="632" y="265" style="font-weight:700">fct_sales</text>
+        <rect x="620" y="326" width="210" height="32" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/><text class="tm" x="632" y="347">dim_date</text><text class="tms" x="730" y="347">generated</text>
+        <rect x="620" y="382" width="210" height="32" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/><text class="tm" x="632" y="403">fct_daily_store_weather</text>
+      </g>
+      <!-- power bi -->
+      <rect x="944" y="46" width="208" height="368" rx="12" fill="#e0f2fe" stroke="#7cc3ea"/>
+      <text class="t1" x="960" y="72">SalesDemo model</text>
+      <text class="t2" x="960" y="92">TMDL · Import mode</text>
+      <text class="tm" x="960" y="124">dim_store</text>
+      <text class="tm" x="960" y="146">dim_product</text>
+      <text class="tm" x="960" y="168">dim_customer</text>
+      <text class="tm" x="960" y="190">fct_sales</text>
+      <text class="tm" x="960" y="212">dim_date</text>
+      <text class="tm" x="960" y="234">fct_daily_store_weather</text>
+      <line x1="960" y1="252" x2="1136" y2="252" stroke="#7cc3ea"/>
+      <text class="tm" x="960" y="276">Granularity</text><text class="tms" x="1048" y="276">field param</text>
+      <text class="tm" x="960" y="298">_Measures</text><text class="tms" x="1048" y="298">89 DAX</text>
+      <text class="t2" x="960" y="330">2 report pages,</text>
+      <text class="t2" x="960" y="348">5 tooltip pages</text>
+      <text class="t2" x="960" y="380">Source: Athena ODBC,</text>
+      <text class="t2" x="960" y="398">read-only BI identity</text>
+
+      <!-- bronze → silver -->
+      <path class="arrow" d="M180,62 L298,62" marker-end="url(#a13)"/>
+      <path class="arrow" d="M180,118 L298,118" marker-end="url(#a13)"/>
+      <path class="arrow" d="M180,174 L298,174" marker-end="url(#a13)"/>
+      <path class="arrow" d="M180,230 L298,230" marker-end="url(#a13)"/>
+      <path class="arrow" d="M180,286 L298,286" marker-end="url(#a13)"/>
+      <path class="arrow" d="M180,342 L298,342" marker-end="url(#a13)"/>
+      <path class="arrow" d="M180,398 L298,398" marker-end="url(#a13)"/>
+      <path class="arrow" d="M400,342 L416,342" marker-end="url(#a13)"/>
+      <!-- silver → gold -->
+      <path class="arrow" d="M510,62 L618,62" marker-end="url(#a13)"/>
+      <path class="arrow" d="M510,118 L618,118" marker-end="url(#a13)"/>
+      <path class="arrow" d="M510,124 C570,124 560,250 618,250" marker-end="url(#a13)"/>
+      <path class="arrow" d="M510,174 L618,174" marker-end="url(#a13)"/>
+      <path class="arrow" d="M510,230 C566,230 566,256 618,256" marker-end="url(#a13)"/>
+      <path class="arrow" d="M510,286 C566,286 566,264 618,264" marker-end="url(#a13)"/>
+      <path class="arrow" d="M510,342 C566,342 566,272 618,272" marker-end="url(#a13)"/>
+      <path class="arrow" d="M510,398 L618,398" marker-end="url(#a13)"/>
+      <!-- gold internal -->
+      <path class="arrow" d="M725,190 L725,238" marker-end="url(#a13)"/>
+      <path class="arrow" d="M830,272 C872,272 872,398 832,398" marker-end="url(#a13)"/>
+      <!-- gold → pbi -->
+      <path class="arrow dash" d="M830,62 C890,62 900,120 942,120" marker-end="url(#a13)"/>
+      <path class="arrow dash" d="M830,118 C890,118 900,142 942,142" marker-end="url(#a13)"/>
+      <path class="arrow dash" d="M830,174 C890,174 900,164 942,164" marker-end="url(#a13)"/>
+      <path class="arrow dash" d="M830,256 C880,256 900,186 942,186" marker-end="url(#a13)"/>
+      <path class="arrow dash" d="M830,342 C890,342 900,208 942,208" marker-end="url(#a13)"/>
+      <path class="arrow dash" d="M872,350 C900,330 910,230 942,230" marker-end="url(#a13)"/>
+      <text class="tms" x="584" y="204">cost by version</text>
+      <text class="tms" x="732" y="222">SCD2 join</text>
+      <text class="tms" x="880" y="440">ODBC import</text>
+      <text class="tms" x="200" y="440">dlt load id → new_dlt_loads_only()</text>
+      <text class="tms" x="520" y="440">MERGE on unique_key · CTAS for gold</text>
+    </svg>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 14. COLUMN LINEAGE ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Lineage</div>
+    <h2>Column lineage: how one sales line gets its numbers</h2>
+    <p class="lead">The columns most reports depend on, traced back to the source field. Joins are point-in-time: every lookup uses the order's own date or timestamp.</p>
+  </div>
+  <table class="tbl tight">
+    <tr><th>fct_sales column</th><th>Rule</th><th>Comes from</th><th>Original source</th></tr>
+    <tr><td><code>line_amount_local</code></td><td>As is</td><td><code>slv_order_lines.line_amount</code> (decimal 14,2)</td><td>Generator · <code>order_lines</code></td></tr>
+    <tr><td><code>eur_rate</code></td><td>Join on <code>order_date</code> = <code>rate_date</code> and currency</td><td><code>slv_fx_rates_daily.eur_rate</code>, last ECB rate on or before the day</td><td>Frankfurter · <code>fx_rates</code></td></tr>
+    <tr><td><code>line_amount_eur</code></td><td><code>line_amount / eur_rate</code>, cast decimal(14,2)</td><td>Both rows above</td><td>Generator + ECB</td></tr>
+    <tr><td><code>cost_eur</code></td><td><code>unit_cost_eur × quantity</code>, version where <code>valid_from ≤ ordered_at &lt; valid_to</code></td><td><code>slv_product_versions</code> (first version back-dated to 1900)</td><td>Generator · <code>products</code></td></tr>
+    <tr><td><code>customer_key</code></td><td>SCD2 join on <code>customer_id</code> and <code>ordered_at</code>; no match → <code>'-1'</code></td><td><code>dim_customer</code> ← <code>slv_customer_versions</code></td><td>Generator · <code>customers</code></td></tr>
+    <tr><td><code>is_completed</code></td><td><code>order_status = 'completed'</code></td><td><code>slv_orders.order_status</code> (lower-cased)</td><td>Generator · <code>orders</code></td></tr>
+    <tr><td><code>net_revenue_eur</code></td><td><code>line_amount_eur</code> if completed, else 0</td><td>Derived in gold</td><td>–</td></tr>
+    <tr><td><code>gross_margin_eur</code></td><td><code>line_amount_eur − cost_eur</code> if completed, else 0</td><td>Derived in gold</td><td>–</td></tr>
+  </table>
+  <div class="g2" style="margin-top:14px">
+    <div class="banner"><div><b>Power BI continues the chain:</b> <code>[Net Revenue] = SUM(fct_sales[net_revenue_eur])</code>; the other 88 measures build on the same columns.</div></div>
+    <div class="banner"><div><b>Trace a row:</b> order_line_id → <code>slv_order_lines._dlt_load_id</code> → <code>_dlt_loads</code> names the run that loaded it.</div></div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 15. POINT IN TIME ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Lineage</div>
+    <h2>Point-in-time correctness: three history mechanisms</h2>
+    <p class="lead">A sale must carry the customer segment, product cost and exchange rate that applied when it happened, not today's values.</p>
+  </div>
+  <div class="body">
+    <div class="g3">
+      <div class="card" style="--c:var(--accent-2)"><div class="role">Customer · SCD Type 2</div><div class="tool">dim_customer</div>
+        <ul>
+          <li>One row per version from <code>slv_customer_versions</code></li>
+          <li><code>valid_to</code> = the next version's <code>updated_at</code>, else 9999-12-31</li>
+          <li>The first version starts at 1900-01-01, so an order placed seconds before the profile timestamp still matches</li>
+          <li>Guests and unmatched orders → unknown member <code>'-1'</code></li>
+          <li>Segment, opt-in and email change over time in the mock</li>
+        </ul></div>
+      <div class="card" style="--c:var(--bronze)"><div class="role">Product · price versions</div><div class="tool">slv_product_versions</div>
+        <ul>
+          <li>The catalogue is re-priced every quarter; each price version is a row</li>
+          <li><code>fct_sales</code> builds <code>[valid_from, valid_to)</code> windows with <code>lead()</code></li>
+          <li>Cost uses the version valid at <code>ordered_at</code></li>
+          <li><code>dim_product</code> itself is Type 1 (current price) for slicing</li>
+        </ul></div>
+      <div class="card" style="--c:var(--accent)"><div class="role">FX · carry forward</div><div class="tool">slv_fx_rates_daily</div>
+        <ul>
+          <li>ECB publishes on business days only</li>
+          <li>A calendar spine from the first rate to today, crossed with currencies</li>
+          <li>Each day takes the latest rate on or before it; <code>source_rate_date</code> records which one</li>
+          <li>EUR is added at 1.0, so EUR stores join the same way</li>
+        </ul></div>
+    </div>
+<pre class="code"><span class="c">-- fct_sales.sql: the point-in-time joins</span>
+<span class="k">left join</span> fx               <span class="k">on</span> o.order_date = fx.rate_date <span class="k">and</span> l.currency_code = fx.currency_code
+<span class="k">left join</span> product_versions pv <span class="k">on</span> l.product_id = pv.product_id <span class="k">and</span> o.ordered_at >= pv.valid_from <span class="k">and</span> o.ordered_at &lt; pv.valid_to
+<span class="k">left join</span> customers c      <span class="k">on</span> o.customer_id = c.customer_id <span class="k">and</span> o.ordered_at >= c.valid_from <span class="k">and</span> o.ordered_at &lt; c.valid_to</pre>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 16. POWER BI ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Consumption</div>
+    <h2>Power BI: what it reads, how, and where the copy ends up</h2>
+    <p class="lead">Import mode: a refresh runs one small Athena query per gold table and stores the result in the local model. Clicks on visuals never reach AWS.</p>
+  </div>
+  <div class="body">
+    <div class="g-5-7">
+      <div class="card" style="--c:var(--pc)"><div class="role">Refresh path</div>
+        <ul>
+          <li>Desktop connects through the Amazon Athena ODBC 2.x driver</li>
+          <li>Signs in as a dedicated read-only BI identity that sees only gold</li>
+          <li>Athena runs <code>select … from sde_gold.&lt;table&gt;</code> in workgroup <code>sde-demo-powerbi</code></li>
+          <li>The result set is written to <code>athena-results/sde-demo-powerbi/</code> (7 days, this user only), then streamed to Desktop</li>
+          <li>VertiPaq compresses it in memory; saving writes <code>.pbi/cache.abf</code> on the workstation</li>
+        </ul></div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="g2">
+          <div class="card" style="--c:var(--gold)"><div class="role">Semantic model · TMDL</div>
+            <ul><li>6 gold tables, 6 single-direction relationships</li><li><code>dim_date</code> marked as date table; auto date/time off</li><li>89 measures in 8 display folders</li><li><code>Granularity</code> field parameter: Daily, Weekly, Monthly</li></ul></div>
+          <div class="card" style="--c:var(--gold)"><div class="role">Report · PBIR JSON</div>
+            <ul><li>Overview and Trends pages</li><li>5 hidden 360 × 300 tooltip pages</li><li>Westport Coffee theme and logo</li><li>Rules tested in CI: natural names, no (Blank) cards, real subtitles</li></ul></div>
+        </div>
+        <div class="banner"><b>Governance by format:</b><span>the project is saved as <code>.pbip</code>. Model and report are text in git; data never is. <code>*.pbix</code> and <code>cache.abf</code> are git-ignored because they embed the imported rows.</span></div>
+        <div class="banner warn"><b>Freshness:</b> data is as fresh as the last manual Refresh. Scheduled refresh in the Service would need Pro plus a gateway, and would move a copy into the Power BI tenant's region.</div>
+      </div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 17. DAILY RUN ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 3 · Operations</div>
+    <h2>The daily run, step by step</h2>
+    <p class="lead"><code>.github/workflows/pipeline.yml</code>, cron <code>30 5 * * *</code> (05:30 UTC, after the ECB publishes yesterday's rates). Concurrency group <code>pipeline</code> prevents overlapping runs; timeout 45 minutes.</p>
+  </div>
+  <div class="body">
+    <div class="tl">
+      <div class="tl-step"><div class="dot">1</div><b>OIDC login</b><span>CodeBuild runner in eu-west-1 assumes <code>sde-demo-github-pipeline</code></span></div>
+      <div class="tl-step"><div class="dot">2</div><b>Ingest</b><span><code>run.py mock fx weather</code> into bronze; erased customers skipped</span></div>
+      <div class="tl-step"><div class="dot">3</div><b>Privacy</b><span><code>privacy.py apply</code>; Sundays: the retention job</span></div>
+      <div class="tl-step"><div class="dot">4</div><b>Build</b><span>Freshness (warn only), then <code>dbt build</code>: silver MERGE, gold, 50 tests</span></div>
+      <div class="tl-step"><div class="dot">5</div><b>Lake Formation</b><span>Re-tag bronze and silver, opt the analyst in</span></div>
+      <div class="tl-step"><div class="dot">6</div><b>Maintain</b><span>Sundays: <code>OPTIMIZE</code> and <code>VACUUM</code> on silver</span></div>
+      <div class="tl-step"><div class="dot">7</div><b>Artifacts, docs</b><span>dbt artifacts; then <code>docs.yml</code> builds the <code>dbt-docs</code> artifact (14 days)</span></div>
+    </div>
+    <div class="g3" style="margin-top:8px">
+      <div class="card" style="--c:var(--accent)"><div class="role">Manual inputs</div>
+        <ul><li><code>sources</code>: e.g. <code>"fx weather"</code></li><li><code>full_refresh</code>: rebuild silver from all of bronze</li><li><code>maintenance</code>: force Iceberg housekeeping and the retention job</li></ul></div>
+      <div class="card" style="--c:var(--accent-2)"><div class="role">Why reruns are safe</div>
+        <ul><li>dlt state only advances on success, so a rerun picks up exactly the missing days</li><li>Silver MERGEs on keys, so the same rows never duplicate</li><li>Gold is rebuilt in full</li></ul></div>
+      <div class="card" style="--c:var(--gold)"><div class="role">After the run</div>
+        <ul><li>A Power BI <b>Refresh</b> pulls the new gold data</li><li>A failure emails the repo owner; gold simply stays at yesterday</li><li>Typical volume: about 1,200 orders and 2,300 lines per day</li></ul></div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 18. CI ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 3 · Change management</div>
+    <h2>A code change: from branch to production</h2>
+    <p class="lead">Every push and pull request is checked twice: statically, and with a full dbt build against the real bronze data in throwaway databases. Production layers are never touched by CI.</p>
+  </div>
+  <div class="body">
+    <div class="g2">
+      <div class="card" style="--c:var(--gh)"><div class="role">ci / lint-test (every push and PR)</div>
+        <ul>
+          <li><code>ruff check</code> and <code>ruff format --check</code></li>
+          <li><code>sqlfluff lint</code>: Athena dialect, jinja templater, no DB needed</li>
+          <li><code>pytest</code>: generator determinism and shape, weather per city, Power BI report rules</li>
+          <li><code>dbt parse</code>: the project compiles</li>
+          <li><code>terraform fmt -check</code> and <code>validate</code> on both stacks</li>
+        </ul></div>
+      <div class="card" style="--c:var(--accent-2)"><div class="role">ci / dbt-build (after lint-test)</div>
+        <ul>
+          <li>OIDC into the same pipeline role, <code>DBT_TARGET=ci</code></li>
+          <li><code>generate_schema_name</code> writes to <code>ci_&lt;run id&gt;_silver</code> and <code>ci_&lt;run id&gt;_gold</code></li>
+          <li>Reads production bronze; builds every model and test</li>
+          <li><code>drop_ci_schemas</code> runs with <code>if: always()</code></li>
+          <li>Skipped for forks and Dependabot, which get no OIDC token</li>
+        </ul></div>
+    </div>
+    <div class="tl" style="grid-template-columns: repeat(5, 1fr);">
+      <div class="tl-step"><div class="dot">1</div><b>Branch</b><span>Change code; pre-commit runs ruff, sqlfluff, terraform fmt</span></div>
+      <div class="tl-step"><div class="dot">2</div><b>Local build</b><span><code>dbt build --select &lt;changed&gt;+</code></span></div>
+      <div class="tl-step"><div class="dot">3</div><b>Pull request</b><span>lint-test, then dbt-build in <code>ci_*</code></span></div>
+      <div class="tl-step"><div class="dot">4</div><b>Merge</b><span>Commit body lists what was verified</span></div>
+      <div class="tl-step"><div class="dot">5</div><b>Apply</b><span>On the next pipeline run, or on demand</span></div>
+    </div>
+    <div class="banner"><b>Residency note:</b><span>CI tables live in the same bucket and region as production, under their own Glue databases, and are deleted after each run.</span></div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 19. DATA QUALITY ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 3 · Data quality</div>
+    <h2>Data quality controls at every layer</h2>
+    <p class="lead">Tests run inside <code>dbt build</code> in DAG order. A failing test stops downstream models, so a broken silver table never reaches gold or Power BI.</p>
+  </div>
+  <div class="body">
+    <div class="g4">
+      <div class="card" style="--c:var(--bronze)"><div class="role">Bronze</div><div class="tool">Freshness</div>
+        <ul><li><code>loaded_at_field</code> from <code>_dlt_load_id</code></li><li>Warn 36 h, error 72 h</li><li>Weather: warn 7 d, error 14 d</li><li>Static stores and products: off</li></ul></div>
+      <div class="card" style="--c:var(--silver)"><div class="role">Silver</div><div class="tool">Keys and domains</div>
+        <ul><li><code>unique</code> and <code>not_null</code> on merge keys</li><li><code>accepted_values</code> for order status, segment, currency</li><li><code>accepted_range</code> for prices, quantities, FX rates</li></ul></div>
+      <div class="card" style="--c:var(--gold)"><div class="role">Gold</div><div class="tool">Integrity</div>
+        <ul><li><code>relationships</code> from facts to every dimension</li><li>Singular test: order totals equal the sum of their lines</li><li>50 data tests in all</li></ul></div>
+      <div class="card" style="--c:var(--pc)"><div class="role">Report</div><div class="tool">Rules as tests</div>
+        <ul><li>No raw model names on visuals or filters</li><li>Cards never show (Blank)</li><li>Subtitles never repeat titles</li><li>Every chart has a custom tooltip</li></ul></div>
+    </div>
+    <div class="g2">
+      <div class="card" style="--c:var(--accent)"><div class="role">Engineering controls</div>
+        <ul>
+          <li>Deterministic generator with unit tests, so test failures are reproducible</li>
+          <li>Ingestion tested with an empty <code>DLT_DATA_DIR</code>: the second run must load nothing</li>
+          <li>Measures checked against independent Athena or Python calculations through the Desktop engine port</li>
+          <li><code>validate_pbir.py</code> checks report JSON against Microsoft's schemas</li>
+        </ul></div>
+      <div class="card" style="--c:var(--accent-2)"><div class="role">Where to look</div>
+        <ul>
+          <li>Pipeline log, steps <i>dbt source freshness</i> and <i>dbt build</i></li>
+          <li><code>run_results.json</code> in the run's artifacts (14 days)</li>
+          <li>Column docs and tests per model in dbt docs</li>
+        </ul></div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 23. ACCESS MATRIX ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 3 · Governance</div>
+    <h2>Access control: who can touch which layer</h2>
+    <p class="lead">Enforced by IAM in <code>infra/terraform/iam.tf</code> at three levels: Glue database or table ARNs, S3 prefixes, and the Athena workgroup. A leaked key exposes only that identity's scope.</p>
+  </div>
+  <div class="body">
+    <table class="tbl">
+      <tr><th>Identity</th><th>Credential</th><th>Bronze</th><th>Silver</th><th>Gold</th><th>Sandbox</th><th>Workgroups</th><th>Cannot</th></tr>
+      <tr><td>Pipeline role</td><td>OIDC, ≤ 1 h</td><td class="rw">read/write</td><td class="rw">read/write</td><td class="rw">read/write</td><td class="rw">read/write</td><td>sde-demo</td><td>Anything outside this project; drop non-<code>ci_*</code> databases</td></tr>
+      <tr><td>sde-demo-powerbi-reader</td><td>access key</td><td class="no">none</td><td class="no">none</td><td class="yes">read</td><td class="no">none</td><td>sde-demo-powerbi only</td><td>See silver or bronze; write anything; read others' results</td></tr>
+      <tr><td>sde-demo-analyst</td><td>access key</td><td class="yes">read, no PII</td><td class="yes">read, no PII</td><td class="yes">read</td><td class="rw">full objects</td><td>sde-demo-analyst only</td><td>Change managed layers; create or drop databases; read others' results</td></tr>
+      <tr><td>sde-demo-data-admin</td><td>access key</td><td class="rw">full</td><td class="rw">full</td><td class="rw">full</td><td class="rw">full</td><td>any</td><td>IAM, billing, state bucket, bucket config, non-<code>sde_*</code> databases</td></tr>
+      <tr><td>Your admin user</td><td><code>aws login</code></td><td class="rw">full</td><td class="rw">full</td><td class="rw">full</td><td class="rw">full</td><td>any</td><td>Unrestricted (AdministratorAccess)</td></tr>
+    </table>
+    <div class="g3">
+      <div class="card" style="--c:var(--accent-2)"><div class="role">OIDC trust</div><p>The role trusts GitHub's <b>immutable</b> subject <code>repo:&lt;owner&gt;@&lt;id&gt;/&lt;repo&gt;@&lt;id&gt;:*</code>, so a renamed or re-created repo cannot assume it. Repo variables hold the role ARN; there are no secrets.</p></div>
+      <div class="card" style="--c:var(--accent-2)"><div class="role">Keys out of state</div><p>Terraform creates users and policies, never access keys. Keys are created with the CLI and live only in <code>~/.aws/credentials</code>. Rotate yearly, at most two per user.</p></div>
+      <div class="card" style="--c:var(--accent-2)"><div class="role">Guarded workgroups</div><p>Each identity queries only through its own workgroup: enforced result prefix that only it can read, SSE-S3, 1 GB per-query scan cap, CloudWatch metrics.</p></div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 24. PERSONAL DATA PATH ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 3 · Governance</div>
+    <h2>Following personal data through the platform</h2>
+    <p class="lead">The customer data is synthetic (Faker names, <code>@example.com</code> emails), but its shape is real personal data. We treat it as if it were real, so the controls carry over to production sources.</p>
+  </div>
+  <div class="body">
+    <table class="tbl">
+      <tr><th>Step</th><th>Physical location</th><th>Personal fields present</th><th>Copies kept</th><th>Who can read</th></tr>
+      <tr><td>Generated</td><td>Runner memory and dlt package on runner disk</td><td>first_name, last_name, email, city, birth_year, segment, opt-in</td><td>None after the job</td><td>Workflow</td></tr>
+      <tr><td>Staged</td><td><code>sde_bronze_staging/customers/</code></td><td>All of the above</td><td>7 days</td><td>Pipeline, data admin</td></tr>
+      <tr><td>Bronze</td><td><code>sde_bronze/customers/</code></td><td>All, every version, every load</td><td>3 y after last activity; erasable</td><td>Pipeline, data admin; analyst sees no names or email</td></tr>
+      <tr><td>Silver</td><td><code>sde_silver/slv_customer_versions/</code>; <code>customer_id</code> also in <code>slv_orders</code></td><td>All, every version, normalised</td><td>3 y after last activity; erasable</td><td>Pipeline, data admin; analyst sees no names or email</td></tr>
+      <tr><td>Gold</td><td><code>sde_gold/dim_customer/</code></td><td><b>No names or email.</b> Keys, city, birth year, segment, opt-in, plus <code>age_band</code></td><td>Rebuilt each run</td><td>All four identities</td></tr>
+      <tr><td>Query results</td><td><code>athena-results/&lt;wg&gt;/</code></td><td>Whatever a query selected, including each Power BI import of <code>dim_customer</code></td><td>7 days</td><td>The identity that ran it, and the data admin</td></tr>
+      <tr><td>Power BI</td><td>Workstation: VertiPaq and <code>.pbi/cache.abf</code></td><td>The 14 <code>dim_customer</code> columns; no names or email</td><td>Until deleted locally</td><td>Anyone with the file or PC</td></tr>
+    </table>
+    <div class="g2">
+      <div class="banner"><b>Purpose fit:</b> the report needs segment, age band, home store and opt-in, not names or emails. So gold drops them: direct identifiers stop at silver and never reach a workstation.</div>
+      <div class="banner"><b>Never leaves the boundary:</b> no customer field is sent to an external API, written to the repo, the docs site or CI logs. dbt docs carry column names and SQL only.</div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 25. RETENTION, DELETION, AUDIT ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 3 · Governance</div>
+    <h2>Retention, deletion and audit</h2>
+    <p class="lead">Append-only bronze and Iceberg snapshots are great for lineage and recovery. So deleting a person's data is scripted: every layer, every snapshot, and the files in S3.</p>
+  </div>
+  <div class="body">
+    <div class="g3">
+      <div class="card" style="--c:var(--accent)"><div class="role">Retention in place today</div>
+        <ul>
+          <li>Staging and query results: 7-day S3 lifecycle</li>
+          <li>Silver snapshots: weekly <code>VACUUM</code> per the table's <code>vacuum_max_snapshot_age_seconds</code></li>
+          <li>Gold: replaced every run; old folder removed by dbt</li>
+          <li>CI databases: dropped after each run</li>
+          <li>Actions artifacts: 14 days; Terraform state versions: 30 days</li>
+          <li>Customers: erased 3 years after last activity; old profile versions after 3 years (Sundays)</li>
+        </ul></div>
+      <div class="card" style="--c:var(--warn)"><div class="role">Erasure: <code>privacy.py erase &lt;id&gt;</code></div>
+        <ul>
+          <li>Adds the id to the erasure list in <code>sde_governance</code>, which the analyst can't read</li>
+          <li>Deletes profile rows in bronze and silver; orders become guest orders</li>
+          <li><code>OPTIMIZE</code> + <code>VACUUM</code>: gone from snapshots and S3</li>
+          <li>Rebuilds gold, then verifies every layer and snapshot</li>
+          <li>Ingestion skips listed ids, so reloads can't bring them back</li>
+          <li>Then: refresh Power BI; query results expire in 7 days</li>
+        </ul></div>
+      <div class="card" style="--c:var(--accent-2)"><div class="role">Audit trail</div>
+        <ul>
+          <li>CloudTrail event history: 90 days of Glue, IAM and S3 control-plane calls, free</li>
+          <li>Athena query history per workgroup: who ran what, bytes scanned</li>
+          <li><code>_dlt_loads</code>: every load with status and time</li>
+          <li>GitHub: run logs, commits with verification notes, PR reviews</li>
+          <li>Access key last use, per identity</li>
+        </ul></div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 26. GOVERNANCE GAPS ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 3 · Governance</div>
+    <h2>Governance gaps and recommended fixes</h2>
+    <p class="lead">Acceptable for a demo with synthetic data. Each item should be closed before a real personal-data source is connected.</p>
+  </div>
+  <table class="tbl">
+    <tr><th>Gap</th><th>Risk</th><th>Severity</th><th>Recommended fix</th></tr>
+    <tr><td>Shared <code>athena-results/</code> prefix</td><td>The BI reader and analyst could read results of other identities' bronze or silver queries</td><td><span class="pill p-good">Fixed</span></td><td>Done: one workgroup and result prefix per identity, IAM scoped to each</td></tr>
+    <tr><td>Names and emails in gold and Power BI</td><td>Direct identifiers copied to every workstation that refreshes</td><td><span class="pill p-good">Fixed</span></td><td>Done: dropped from <code>dim_customer</code> and the Power BI model; they stay in silver</td></tr>
+    <tr><td>No column-level control</td><td>Analysts read every column of every layer</td><td><span class="pill p-good">Fixed</span></td><td>Done: Lake Formation hybrid mode; <code>pii</code>-tagged columns hidden from the analyst</td></tr>
+    <tr><td>Bronze has no retention</td><td>Old profile versions kept forever</td><td><span class="pill p-good">Fixed</span></td><td>Done: 3-year rules, weekly job, <code>privacy.py erase</code> with verification</td></tr>
+    <tr><td>Processing on GitHub-hosted runners</td><td>Rows exist briefly on VMs outside our chosen region</td><td><span class="pill p-good">Fixed</span></td><td>Done: data jobs run on a CodeBuild runner in eu-west-1; only the owner's jobs start it</td></tr>
+    <tr><td>Long-lived access keys</td><td>Static keys on workstations</td><td><span class="pill p-warn">Medium</span></td><td>IAM Identity Center with short-lived sessions; keep keys only for the ODBC DSN</td></tr>
+    <tr><td>SSE-S3, not KMS</td><td>No key-level access control or key audit</td><td><span class="pill p-good">Low</span></td><td>SSE-KMS with a customer-managed key and bucket keys</td></tr>
+    <tr><td>No data classification or catalog</td><td>Sensitivity lives in people's heads</td><td><span class="pill p-good">Low</span></td><td><code>meta: {pii: true}</code> in dbt YAML, surfaced in docs and synced to LF-tags</td></tr>
+  </table>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 30. ROADMAP & SUMMARY ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 4 · Further development</div>
+    <h2>Roadmap and summary</h2>
+    <p class="lead">The design scales in steps. Each step below adds one capability without replacing the core of S3, Iceberg, Glue, Athena and dbt.</p>
+  </div>
+  <div class="body">
+    <div class="g3">
+      <div class="card" style="--c:var(--bad)"><div class="role">Next · governance</div><div class="tool">Before real personal data</div>
+        <ul><li>IAM Identity Center for people</li></ul></div>
+      <div class="card" style="--c:var(--accent)"><div class="role">Then · platform</div><div class="tool">Reliability and reach</div>
+        <ul><li>Power BI Service with a gateway for scheduled refresh</li><li>dbt unit tests and model contracts on gold</li><li>Alerting on freshness errors (SNS, Slack)</li><li>SSE-KMS with a customer-managed key</li></ul></div>
+      <div class="card" style="--c:var(--gold)"><div class="role">Later · scale</div><div class="tool">When volumes grow</div>
+        <ul><li>Incremental gold facts with partition overwrite</li><li>Orchestrator with asset lineage (Dagster) if the DAG grows</li><li>Real POS or ERP source through a dlt verified source</li><li>Semantic layer or metrics store shared beyond Power BI</li></ul></div>
+    </div>
+    <div class="g4">
+      <div class="stat"><div class="v" style="font-size:20px">One copy</div><div class="k">Row data lives in one EU bucket; everything else is transient or metadata</div></div>
+      <div class="stat"><div class="v" style="font-size:20px">Traceable</div><div class="k"><code>_dlt_load_id</code> links any gold row back to the load that brought it</div></div>
+      <div class="stat"><div class="v" style="font-size:20px">Rebuildable</div><div class="k">Deterministic mock, stateful APIs, idempotent runs, full refresh at any layer</div></div>
+      <div class="stat"><div class="v" style="font-size:20px">Least privilege</div><div class="k">Five identities, no CI secrets, a guarded workgroup each</div></div>
+    </div>
+    <p class="small">More: the live report, the platform overview and the dbt lineage docs on the showcase site.</p>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+</div>
+</div>
+
+<div class="controls" aria-label="Slide controls">
+  <button id="prev" aria-label="Previous slide">‹</button>
+  <span class="count" id="count">1 / 24</span>
+  <button id="next" aria-label="Next slide">›</button>
+</div>
+
+<script>
+(function () {
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var count = document.getElementById('count');
+  var i = 0;
+  slides.forEach(function (s, k) {
+    var pg = s.querySelector('.pg');
+    if (pg) pg.textContent = (k + 1) + ' / ' + slides.length;
+  });
+  function fromHash() {
+    var n = parseInt((location.hash || '').replace('#', ''), 10);
+    return isNaN(n) ? 0 : Math.min(Math.max(n - 1, 0), slides.length - 1);
+  }
+  function show(n) {
+    i = Math.min(Math.max(n, 0), slides.length - 1);
+    slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+  }
+  function fit() {
+    var s = Math.min((window.innerWidth - 40) / 1280, (window.innerHeight - 52 - 24) / 720);
+    deck.style.transform = 'scale(' + s + ')';
+  }
+  document.addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].indexOf(e.key) > -1) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp', 'Backspace'].indexOf(e.key) > -1) { e.preventDefault(); show(i - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  document.getElementById('prev').onclick = function () { show(i - 1); };
+  document.getElementById('next').onclick = function () { show(i + 1); };
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', function () { show(fromHash()); });
+  fit();
+  show(fromHash());
+})();
+</script>
+</body>
+</html>

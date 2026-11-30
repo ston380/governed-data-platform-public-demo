@@ -1,0 +1,40 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# env / secrets
+.env
+*.env
+!.env.example
+.dlt/secrets.toml
+
+# dbt
+transform/target/
+transform/dbt_packages/
+transform/logs/
+transform/package-lock.yml
+transform/.user.yml
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+backend.hcl
+crash.log
+
+# Power BI (keep .pbip project files, ignore local caches)
+powerbi/**/.pbi/localSettings.json
+powerbi/**/.pbi/cache.abf
+# the .pbip project is the source of truth; .pbix files embed a full copy of the imported data
+*.pbix
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

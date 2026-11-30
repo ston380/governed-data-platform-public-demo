@@ -1,0 +1,111 @@
+table dim_store
+	lineageTag: 26daa525-324b-4a3c-8aba-7b48b822cf3e
+
+	column store_key
+		dataType: string
+		lineageTag: d787c3aa-68f8-4c8d-b72c-09d37ddb4ca2
+		summarizeBy: none
+		sourceColumn: store_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_id
+		dataType: string
+		lineageTag: 0216f6b2-154f-4f0a-aafa-1c57a67bada6
+		summarizeBy: none
+		sourceColumn: store_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_name
+		dataType: string
+		lineageTag: 0e8ad824-52f9-4114-a107-50ce46e88ff8
+		summarizeBy: none
+		sourceColumn: store_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: 8810a2da-04f8-41e1-8608-d97cf211737a
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column country_code
+		dataType: string
+		lineageTag: ad63bd0b-e0b6-450c-a2dd-69bfc1f5ca9f
+		summarizeBy: none
+		sourceColumn: country_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column country_name
+		dataType: string
+		lineageTag: f7b15d32-4bd7-426e-89c7-f3234f5cd681
+		summarizeBy: none
+		sourceColumn: country_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column region
+		dataType: string
+		lineageTag: 2a8de67f-d1d4-4518-bf3e-41ebf8b70941
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = Automatic
+
+	column currency_code
+		dataType: string
+		lineageTag: 0dd5b005-83c4-42e4-b727-12ce8a64040c
+		summarizeBy: none
+		sourceColumn: currency_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column latitude
+		dataType: double
+		lineageTag: ed130a45-0497-4584-b63d-8ce38cd26846
+		summarizeBy: sum
+		sourceColumn: latitude
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column longitude
+		dataType: double
+		lineageTag: 97e1e0d5-fab6-44a2-8a15-b4a60c88deb9
+		summarizeBy: sum
+		sourceColumn: longitude
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column opened_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 50d831b8-8667-4b16-92cb-9f6993f5edc9
+		summarizeBy: none
+		sourceColumn: opened_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition dim_store = m
+		mode: import
+		source =
+				let
+				  Source = AmazonAthena.Databases("sde-athena", null, []),
+				  #"Navigation 1" = Source{[Name = "AwsDataCatalog", Kind = "Database"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "sde_gold", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "dim_store", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

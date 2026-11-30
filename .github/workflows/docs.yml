@@ -1,0 +1,52 @@
+name: docs
+
+# Builds dbt docs (lineage, column docs, tests) after each successful pipeline run and keeps them as
+# a workflow artifact, "dbt-docs", for 14 days. Download it from the run page, or with
+#   gh run download --name dbt-docs
+# and open index.html. (Not GitHub Pages: on GitHub Free, Pages needs a public repo.)
+on:
+  workflow_run:
+    workflows: [pipeline]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: docs
+  cancel-in-progress: true
+
+env:
+  SDE_AWS_REGION: ${{ vars.AWS_REGION || 'eu-west-1' }}
+  SDE_LAKE_BUCKET: ${{ vars.SDE_LAKE_BUCKET }}
+  DBT_PROFILES_DIR: ${{ github.workspace }}/transform
+
+jobs:
+  build:
+    if: >-
+      vars.AWS_ROLE_ARN != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.SDE_AWS_REGION }}
+      - name: dbt docs generate
+        working-directory: transform
+        run: |
+          uv run dbt deps
+          uv run dbt docs generate --static
+          mkdir -p ../site && cp target/static_index.html ../site/index.html
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dbt-docs
+          path: site
+          retention-days: 14

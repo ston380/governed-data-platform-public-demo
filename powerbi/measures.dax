@@ -1,0 +1,774 @@
+// All measures in the _Measures table, generated from SalesDemo.SemanticModel (TMDL is the source of truth).
+// Regenerate with: uv run python scripts/gen_measures_dax.py
+// Amounts are EUR; revenue counts completed orders only. Rolling windows end on the last date in context,
+// capped at the last sales date, and stay blank until a full window of history exists.
+
+// ===== Core
+
+// format: #,0.00 €
+Net Revenue =
+    SUM ( fct_sales[net_revenue_eur] )
+
+// format: #,0.00 €
+Gross Margin =
+    SUM ( fct_sales[gross_margin_eur] )
+
+// format: 0.0%
+Gross Margin % =
+    DIVIDE ( [Gross Margin], [Net Revenue] )
+
+// format: #,0
+Orders =
+    CALCULATE ( DISTINCTCOUNT ( fct_sales[order_id] ), fct_sales[is_completed] = TRUE () )
+
+// format: #,0
+Units Sold =
+    CALCULATE ( SUM ( fct_sales[quantity] ), fct_sales[is_completed] = TRUE () )
+
+// format: #,0.00 €
+Average Order Value =
+    DIVIDE ( [Net Revenue], [Orders] )
+
+// format: #,0.00 €
+Discount Amount =
+    CALCULATE ( SUM ( fct_sales[discount_amount_eur] ), fct_sales[is_completed] = TRUE () )
+
+// format: 0.0%
+Discount % =
+    DIVIDE ( [Discount Amount], [Net Revenue] + [Discount Amount] )
+
+// format: 0.0%
+Return Rate =
+    DIVIDE (
+        CALCULATE ( DISTINCTCOUNT ( fct_sales[order_id] ), fct_sales[order_status] = "returned" ),
+        DISTINCTCOUNT ( fct_sales[order_id] )
+    )
+
+// format: #,0
+Active Customers =
+    CALCULATE (
+        DISTINCTCOUNT ( dim_customer[customer_id] ),
+        fct_sales,
+        fct_sales[is_completed] = TRUE (),
+        dim_customer[customer_key] <> "-1"
+    )
+
+// format: 0.0%
+Guest Order Share =
+    DIVIDE ( CALCULATE ( [Orders], fct_sales[customer_key] = "-1" ), [Orders] )
+
+// Share of the whole chain's net revenue (all stores, other filters kept).
+// format: 0.0%
+Country Revenue Share % =
+    DIVIDE ( [Net Revenue], CALCULATE ( [Net Revenue], REMOVEFILTERS ( dim_store ) ) )
+
+// Share of net revenue across all products (other filters kept).
+// format: 0.0%
+Category Revenue Share % =
+    DIVIDE ( [Net Revenue], CALCULATE ( [Net Revenue], REMOVEFILTERS ( dim_product ) ) )
+
+// Net revenue per unit sold (after discounts).
+// format: #,0.00 €
+Avg Unit Price =
+    DIVIDE ( [Net Revenue], [Units Sold] )
+
+// ===== Time intelligence
+
+// format: #,0.00 €
+Net Revenue PY =
+    CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( dim_date[calendar_date] ) )
+
+// format: 0.0%
+Net Revenue YoY % =
+    DIVIDE ( [Net Revenue] - [Net Revenue PY], [Net Revenue PY] )
+
+// format: #,0.00 €
+Net Revenue MTD =
+    TOTALMTD ( [Net Revenue], dim_date[calendar_date] )
+
+// ===== Time intelligence\Rolling
+
+// 7-day rolling mean of daily net revenue (zero-sales days count as 0; no values past the last sales date).
+// format: #,0.00 €
+Net Revenue 7d Avg =
+    VAR _maxDate = MAX ( dim_date[calendar_date] )
+    VAR _minDate = MIN ( dim_date[calendar_date] )
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _anchor = MIN ( _maxDate, _last )
+    VAR _hasWindow =
+        NOT ISBLANK ( _last )
+            && _minDate <= _last
+            && INT ( _anchor - _first ) >= 6
+    RETURN
+        IF (
+            _hasWindow,
+            DIVIDE (
+                CALCULATE (
+                    [Net Revenue],
+                    REMOVEFILTERS ( dim_date ),
+                    DATESBETWEEN ( dim_date[calendar_date], _anchor - 6, _anchor )
+                ),
+                7
+            )
+        )
+
+// Net revenue in the 30 days ending on the last date in context (capped at the last sales date).
+// format: #,0.00 €
+Net Revenue 30d =
+    VAR _maxDate = MAX ( dim_date[calendar_date] )
+    VAR _minDate = MIN ( dim_date[calendar_date] )
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _anchor = MIN ( _maxDate, _last )
+    VAR _hasWindow =
+        NOT ISBLANK ( _last )
+            && _minDate <= _last
+            && INT ( _anchor - _first ) >= 29
+    RETURN
+        IF (
+            _hasWindow,
+            CALCULATE ( [Net Revenue], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) )
+        )
+
+// 30-day rolling mean of daily net revenue (centre line of the Bollinger bands).
+// format: #,0.00 €
+Net Revenue 30d Avg =
+    DIVIDE ( [Net Revenue 30d], 30 )
+
+// Net revenue in the 30 days before the current 30-day window (days 31-60 back).
+// format: #,0.00 €
+Net Revenue Prev 30d =
+    VAR _maxDate = MAX ( dim_date[calendar_date] )
+    VAR _minDate = MIN ( dim_date[calendar_date] )
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _anchor = MIN ( _maxDate, _last )
+    VAR _hasWindow =
+        NOT ISBLANK ( _last )
+            && _minDate <= _last
+            && INT ( _anchor - _first ) >= 59
+    RETURN
+        IF (
+            _hasWindow,
+            CALCULATE (
+                [Net Revenue],
+                REMOVEFILTERS ( dim_date ),
+                DATESBETWEEN ( dim_date[calendar_date], _anchor - 59, _anchor - 30 )
+            )
+        )
+
+// Last 30 days vs the 30 days before. Like-for-like (always two full windows), unlike month-over-month on a partial month.
+// format: 0.0%
+Net Revenue 30d Growth % =
+    DIVIDE ( [Net Revenue 30d] - [Net Revenue Prev 30d], [Net Revenue Prev 30d] )
+
+// 30-day rolling mean of completed orders per day.
+// format: #,0.0
+Orders 30d Avg =
+    VAR _maxDate = MAX ( dim_date[calendar_date] )
+    VAR _minDate = MIN ( dim_date[calendar_date] )
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _anchor = MIN ( _maxDate, _last )
+    VAR _hasWindow =
+        NOT ISBLANK ( _last )
+            && _minDate <= _last
+            && INT ( _anchor - _first ) >= 29
+    RETURN
+        IF (
+            _hasWindow,
+            DIVIDE ( CALCULATE ( [Orders], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) ), 30 )
+        )
+
+// Rolling 30-day AOV = 30-day revenue / 30-day orders (a ratio of sums, not an average of daily AOVs).
+// format: #,0.00 €
+Average Order Value 30d =
+    VAR _maxDate = MAX ( dim_date[calendar_date] )
+    VAR _minDate = MIN ( dim_date[calendar_date] )
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _anchor = MIN ( _maxDate, _last )
+    VAR _hasWindow =
+        NOT ISBLANK ( _last )
+            && _minDate <= _last
+            && INT ( _anchor - _first ) >= 29
+    RETURN
+        IF (
+            _hasWindow,
+            DIVIDE (
+                [Net Revenue 30d],
+                CALCULATE ( [Orders], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) )
+            )
+        )
+
+// Rolling 30-day gross margin % = 30-day margin / 30-day revenue.
+// format: 0.0%
+Gross Margin % 30d =
+    VAR _maxDate = MAX ( dim_date[calendar_date] )
+    VAR _minDate = MIN ( dim_date[calendar_date] )
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _anchor = MIN ( _maxDate, _last )
+    VAR _hasWindow =
+        NOT ISBLANK ( _last )
+            && _minDate <= _last
+            && INT ( _anchor - _first ) >= 29
+    RETURN
+        IF (
+            _hasWindow,
+            DIVIDE (
+                CALCULATE ( [Gross Margin], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) ),
+                [Net Revenue 30d]
+            )
+        )
+
+// Net revenue relative to its 7-day rolling mean (positive = above the recent trend).
+// format: +0.0%;-0.0%;0.0%
+Net Revenue vs 7d Avg % =
+    DIVIDE ( [Net Revenue] - [Net Revenue 7d Avg], [Net Revenue 7d Avg] )
+
+// Rolling mean of net revenue at the chosen granularity: 7 days, 4 weeks or 3 months ending with the period in context (blank until the window has full history).
+// format: #,0.00 €
+Net Revenue Rolling Avg =
+    VAR _g = [_Granularity]
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _end = [_Period End]
+    VAR _start = IF ( _g = 1, _end - 27, EOMONTH ( _end, -3 ) + 1 )
+    VAR _periods = IF ( _g = 1, 4, 3 )
+    RETURN
+        IF (
+            _g = 0,
+            [Net Revenue 7d Avg],
+            IF (
+                NOT ISBLANK ( _last ) && _start >= _first && _end <= _last,
+                DIVIDE (
+                    CALCULATE (
+                        [Net Revenue],
+                        REMOVEFILTERS ( dim_date ),
+                        DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                    ),
+                    _periods
+                )
+            )
+        )
+
+// Net revenue of the day, week or month relative to its rolling mean at the chosen granularity (positive = above the recent trend).
+// format: +0.0%;-0.0%;0.0%
+Net Revenue vs Rolling Avg % =
+    DIVIDE ( [Net Revenue] - [Net Revenue Rolling Avg], [Net Revenue Rolling Avg] )
+
+// ===== Weather
+
+// format: #,0.00 €
+Revenue per Store Day =
+    AVERAGE ( fct_daily_store_weather[net_revenue_eur] )
+
+// format: 0.0
+Avg Temperature (C) =
+    AVERAGE ( fct_daily_store_weather[temp_mean_c] )
+
+// format: 0.0%
+Rainy Day Revenue Uplift % =
+    VAR rainy = CALCULATE ( [Revenue per Store Day], fct_daily_store_weather[is_rainy_day] = TRUE () )
+    VAR dry = CALCULATE ( [Revenue per Store Day], fct_daily_store_weather[is_rainy_day] = FALSE () )
+    RETURN DIVIDE ( rainy - dry, dry )
+
+// ===== Helpers (hidden)
+
+// First order date for the current non-date filters (store, product, ...). Anchors rolling windows.
+// format: yyyy-mm-dd
+_First Sales Date =
+    CALCULATE ( MIN ( fct_sales[order_date] ), REMOVEFILTERS ( dim_date ) )
+
+// Last order date for the current non-date filters. Caps rolling windows so they never run past the data.
+// format: yyyy-mm-dd
+_Last Sales Date =
+    CALCULATE ( MAX ( fct_sales[order_date] ), REMOVEFILTERS ( dim_date ) )
+
+// The single country in context, for tooltip headers.
+Tooltip Country =
+    SELECTEDVALUE ( dim_store[country_name] )
+
+// Store count and currency of the country in context, for example 10 STORES · EUR.
+Tooltip Country Context =
+    VAR _n = DISTINCTCOUNT ( dim_store[store_id] ) VAR _cur = SELECTEDVALUE ( dim_store[currency_code] ) RETURN IF ( _n > 0, _n & IF ( _n = 1, " STORE", " STORES" ) & IF ( NOT ISBLANK ( _cur ), " · " & _cur ) )
+
+// The single product category in context, for tooltip headers.
+Tooltip Category =
+    SELECTEDVALUE ( dim_product[category] )
+
+// Product count of the category in context, for example 8 PRODUCTS.
+Tooltip Category Context =
+    VAR _n = DISTINCTCOUNT ( dim_product[product_id] ) RETURN IF ( _n > 0, _n & IF ( _n = 1, " PRODUCT", " PRODUCTS" ) )
+
+// The single product in context, for tooltip headers.
+Tooltip Product =
+    SELECTEDVALUE ( dim_product[product_name] )
+
+// Category and trend of the product in context, for example COFFEE · TRENDING UP.
+Tooltip Product Context =
+    VAR _cat = SELECTEDVALUE ( dim_product[category] )
+    VAR _growth = [Net Revenue 30d Growth %]
+    VAR _trend =
+        SWITCH (
+            TRUE (),
+            ISBLANK ( _growth ), BLANK (),
+            _growth >= 0.05, "TRENDING UP",
+            _growth <= -0.05, "TRENDING DOWN",
+            "FLAT"
+        )
+    RETURN
+        UPPER ( _cat ) & IF ( NOT ISBLANK ( _trend ), " · " & _trend )
+
+// Granularity chosen on the Daily / Weekly / Monthly slicer: 0 = day (default), 1 = week, 2 = month.
+// format: 0
+_Granularity =
+    SELECTEDVALUE ( Granularity[Granularity Order], 0 )
+
+// First day of the day, week (Monday) or month in context, at the chosen granularity.
+// format: yyyy-mm-dd
+_Period Start =
+    SWITCH (
+        [_Granularity],
+        1, MIN ( dim_date[week_start_date] ),
+        2, MIN ( dim_date[month_start_date] ),
+        MIN ( dim_date[calendar_date] )
+    )
+
+// Last day of the day, week (Sunday) or month in context, at the chosen granularity.
+// format: yyyy-mm-dd
+_Period End =
+    SWITCH (
+        [_Granularity],
+        1, MAX ( dim_date[week_end_date] ),
+        2, MAX ( dim_date[month_end_date] ),
+        MAX ( dim_date[calendar_date] )
+    )
+
+// 1 if the week or month in context lies wholly inside the sales history, else 0. Always 1 for days. Filters partial periods off the time series charts.
+// format: 0
+Period Is Complete =
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    RETURN
+        IF (
+            [_Granularity] = 0
+                || ( NOT ISBLANK ( _last ) && [_Period Start] >= _first && [_Period End] <= _last ),
+            1,
+            0
+        )
+
+// Title of the Overview revenue chart, following the granularity slicer.
+Title Revenue Trend =
+    SWITCH ( [_Granularity], 1, "Weekly net revenue", 2, "Monthly net revenue", "Daily net revenue" )
+
+// Subtitle of the Overview revenue chart: what a column and the line mean at the chosen granularity.
+Subtitle Revenue Trend =
+    SWITCH (
+        [_Granularity],
+        1, "Columns: each complete week's (Monday to Sunday) net revenue in EUR from completed orders, converted at each day's ECB rates. Line: 4-week rolling average.",
+        2, "Columns: each complete month's net revenue in EUR from completed orders, converted at each day's ECB rates. Line: 3-month rolling average.",
+        "Columns: each day's net revenue in EUR from completed orders, converted at that day's ECB rates. Line: 7-day rolling average."
+    )
+
+// Title of the Trends Bollinger chart, following the granularity slicer.
+Title Bollinger =
+    SWITCH (
+        [_Granularity],
+        1, "Weekly net revenue with Bollinger bands",
+        2, "Monthly net revenue with Bollinger bands",
+        "Daily net revenue with Bollinger bands"
+    )
+
+// Subtitle of the Trends Bollinger chart: the band window at the chosen granularity.
+Subtitle Bollinger =
+    SWITCH (
+        [_Granularity],
+        1, "Bands: 8-week rolling mean ±1 standard deviation of weekly totals. Complete weeks only; weeks outside the bands were unusually strong or weak.",
+        2, "Bands: 6-month rolling mean ±1 standard deviation of monthly totals, shown once 6 complete months of history exist. Complete months only.",
+        "Bands: 30-day rolling mean ±1 standard deviation. Days outside the bands were unusually strong or weak."
+    )
+
+// The day, week or month in context as text, for tooltip headers: 14 November 2026, 17–23 November 2026 or November 2026.
+Tooltip Period =
+    VAR _g = [_Granularity]
+    VAR _ws = SELECTEDVALUE ( dim_date[week_start_date] )
+    VAR _we = _ws + 6
+    RETURN
+        SWITCH (
+            _g,
+            1,
+                IF (
+                    NOT ISBLANK ( _ws ),
+                    SWITCH (
+                        TRUE (),
+                        MONTH ( _ws ) = MONTH ( _we ), FORMAT ( _ws, "d" ),
+                        YEAR ( _ws ) = YEAR ( _we ), FORMAT ( _ws, "d mmmm" ),
+                        FORMAT ( _ws, "d mmmm yyyy" )
+                    ) & "–" & FORMAT ( _we, "d mmmm yyyy" )
+                ),
+            2, FORMAT ( SELECTEDVALUE ( dim_date[month_start_date] ), "mmmm yyyy" ),
+            FORMAT ( SELECTEDVALUE ( dim_date[calendar_date] ), "d mmmm yyyy" )
+        )
+
+// Small header above Tooltip Period, upper case: the weekday (FRIDAY), ISO week (WEEK 47) or quarter (Q4 2026).
+Tooltip Period Context =
+    SWITCH (
+        [_Granularity],
+        1, IF ( HASONEVALUE ( dim_date[week_start_date] ), "WEEK " & SELECTEDVALUE ( dim_date[iso_week] ) ),
+        2, IF ( HASONEVALUE ( dim_date[month_start_date] ), SELECTEDVALUE ( dim_date[quarter_name] ) & " " & SELECTEDVALUE ( dim_date[year] ) ),
+        UPPER ( SELECTEDVALUE ( dim_date[day_name] ) )
+    )
+
+// Text that cards show instead of (Blank) when a rolling window has too little history. Change the placeholder here.
+_Blank Text =
+    "---"
+
+// Net Revenue Rolling Avg as card text in thousands (12.3K €), or --- while the window lacks history.
+Net Revenue Rolling Avg Label =
+    VAR _v = [Net Revenue Rolling Avg]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+
+// Net Revenue vs Rolling Avg % as card text (+4.2%), or --- while the rolling window lacks history.
+Net Revenue vs Rolling Avg % Label =
+    VAR _v = [Net Revenue vs Rolling Avg %]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "+0.0%;-0.0%;0.0%" ) )
+
+// Net Revenue 30d as card text in thousands with 1 decimal (12.3K €), or --- before 30 days of history.
+Net Revenue 30d Label =
+    VAR _v = [Net Revenue 30d]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+
+// Net Revenue 30d as KPI card text in thousands with 2 decimals (123.45K €), or --- before 30 days of history.
+Net Revenue 30d KPI Label =
+    VAR _v = [Net Revenue 30d]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.00" ) & "K €" )
+
+// Net Revenue Prev 30d as card text in thousands (12.3K €), or --- before 60 days of history.
+Net Revenue Prev 30d Label =
+    VAR _v = [Net Revenue Prev 30d]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+
+// Net Revenue 30d Change as signed card text in thousands (+1.2K €), or --- before 60 days of history.
+Net Revenue 30d Change Label =
+    VAR _v = [Net Revenue 30d Change]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "+#,0.0;-#,0.0;#,0.0" ) & "K €" )
+
+// Net Revenue 30d Growth % as card text (12.3%), or --- before 60 days of history.
+Net Revenue 30d Growth % Label =
+    VAR _v = [Net Revenue 30d Growth %]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "0.0%" ) )
+
+// Gross Margin % 30d as card text (61.2%), or --- before 30 days of history.
+Gross Margin % 30d Label =
+    VAR _v = [Gross Margin % 30d]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "0.0%" ) )
+
+// Units Sold 30d as card text (1,234), or --- before 30 days of history.
+Units Sold 30d Label =
+    VAR _v = [Units Sold 30d]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "#,0" ) )
+
+// Headline colour of the Bollinger tooltip: green above the upper band, red below the lower band, else the revenue line's teal.
+Band Color =
+    SWITCH ( [Band Signal], 1, "#859900", -1, "#dc322f", "#2aa198" )
+
+// Band Mean as card text in thousands (12.3K €), or --- while the bands lack history.
+Band Mean Label =
+    VAR _v = [Band Mean]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+
+// Band Upper (+1 SD) as card text in thousands (12.3K €), or --- while the bands lack history.
+Band Upper Label =
+    VAR _v = IF ( NOT ISBLANK ( [Band Std Dev] ), [Band Upper (+1 SD)] )
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+
+// Band Lower (-1 SD) as card text in thousands (12.3K €), or --- while the bands lack history.
+Band Lower Label =
+    VAR _v = IF ( NOT ISBLANK ( [Band Std Dev] ), [Band Lower (-1 SD)] )
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+
+// Band Std Dev as card text in thousands (1.2K €), or --- while the bands lack history.
+Band Std Dev Label =
+    VAR _v = [Band Std Dev]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+
+// Net Revenue vs Band Mean % as card text (+4.2%), or --- while the bands lack history.
+Net Revenue vs Band Mean % Label =
+    VAR _v = [Net Revenue vs Band Mean %]
+    RETURN
+        IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "+0.0%;-0.0%;0.0%" ) )
+
+// Where the period closed relative to the bands, as card text: Above, Inside or Below, or --- while the bands lack history.
+Band Position Label =
+    VAR _s = [Band Signal]
+    RETURN
+        IF ( ISBLANK ( _s ), [_Blank Text], SWITCH ( _s, 1, "Above", -1, "Below", "Inside" ) )
+
+// ===== Statistics\Daily revenue
+
+// Mean net revenue per calendar day in the selected period (days without sales count as 0).
+// format: #,0.00 €
+Avg Daily Revenue =
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _days =
+        FILTER (
+            VALUES ( dim_date[calendar_date] ),
+            dim_date[calendar_date] >= _first
+                && dim_date[calendar_date] <= _last
+        )
+    RETURN
+        IF ( NOT ISBLANK ( _last ), AVERAGEX ( _days, COALESCE ( [Net Revenue], 0 ) ) )
+
+// Median net revenue per calendar day in the selected period. Less sensitive to unusually strong or weak days than the mean.
+// format: #,0.00 €
+Median Daily Revenue =
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _days =
+        FILTER (
+            VALUES ( dim_date[calendar_date] ),
+            dim_date[calendar_date] >= _first
+                && dim_date[calendar_date] <= _last
+        )
+    RETURN
+        IF ( NOT ISBLANK ( _last ), MEDIANX ( _days, COALESCE ( [Net Revenue], 0 ) ) )
+
+// Sample standard deviation of daily net revenue in the selected period.
+// format: #,0.00 €
+Daily Revenue Std Dev =
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _days =
+        FILTER (
+            VALUES ( dim_date[calendar_date] ),
+            dim_date[calendar_date] >= _first
+                && dim_date[calendar_date] <= _last
+        )
+    RETURN
+        IF ( COUNTROWS ( _days ) >= 2, STDEVX.S ( _days, COALESCE ( [Net Revenue], 0 ) ) )
+
+// Coefficient of variation = daily std dev / daily mean. Compares day-to-day volatility across stores of different size.
+// format: 0.0%
+Daily Revenue CV % =
+    DIVIDE ( [Daily Revenue Std Dev], [Avg Daily Revenue] )
+
+// ===== Statistics\Order value
+
+// Median net value of completed orders. Lower than the mean (AOV) because a few large retail orders skew it.
+// format: #,0.00 €
+Median Order Value =
+    VAR _orders =
+        CALCULATETABLE ( VALUES ( fct_sales[order_id] ), fct_sales[is_completed] = TRUE () )
+    RETURN
+        MEDIANX ( _orders, [Net Revenue] )
+
+// Sample standard deviation of completed order values.
+// format: #,0.00 €
+Order Value Std Dev =
+    VAR _orders =
+        CALCULATETABLE ( VALUES ( fct_sales[order_id] ), fct_sales[is_completed] = TRUE () )
+    RETURN
+        IF ( COUNTROWS ( _orders ) >= 2, STDEVX.S ( _orders, [Net Revenue] ) )
+
+// ===== Bollinger bands (30d, ±1 SD)
+
+// Rolling 30-day sample standard deviation of daily net revenue (same window as Net Revenue 30d Avg).
+// format: #,0.00 €
+Net Revenue 30d Std Dev =
+    VAR _maxDate = MAX ( dim_date[calendar_date] )
+    VAR _minDate = MIN ( dim_date[calendar_date] )
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _anchor = MIN ( _maxDate, _last )
+    VAR _hasWindow =
+        NOT ISBLANK ( _last )
+            && _minDate <= _last
+            && INT ( _anchor - _first ) >= 29
+    RETURN
+        IF (
+            _hasWindow,
+            CALCULATE (
+                STDEVX.S ( DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ), COALESCE ( [Net Revenue], 0 ) ),
+                REMOVEFILTERS ( dim_date )
+            )
+        )
+
+// Upper band: 30-day rolling mean + 1 x 30-day rolling std dev of daily net revenue. Plot on a daily axis.
+// format: #,0.00 €
+Bollinger Upper (+1 SD) =
+    [Net Revenue 30d Avg] + [Net Revenue 30d Std Dev]
+
+// Lower band: 30-day rolling mean - 1 x 30-day rolling std dev of daily net revenue. Plot on a daily axis.
+// format: #,0.00 €
+Bollinger Lower (-1 SD) =
+    [Net Revenue 30d Avg] - [Net Revenue 30d Std Dev]
+
+// +1 if the day's revenue is above the upper band, -1 if below the lower band, 0 inside. Single days only (blank at month level), e.g. for conditional formatting of daily columns.
+// format: +0;-0;0
+Bollinger Signal =
+    VAR _upper = [Bollinger Upper (+1 SD)]
+    VAR _lower = [Bollinger Lower (-1 SD)]
+    VAR _revenue = COALESCE ( [Net Revenue], 0 )
+    RETURN
+        IF (
+            HASONEVALUE ( dim_date[calendar_date] ) && NOT ISBLANK ( _upper ),
+            SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
+        )
+
+// ===== Trends
+
+// Days in the period whose net revenue closed above the 30-day Bollinger upper band (+1 SD).
+// format: #,0
+Days Above Band =
+    COALESCE (
+        COUNTROWS ( FILTER ( VALUES ( dim_date[calendar_date] ), [Bollinger Signal] = 1 ) ),
+        0
+    )
+
+// Days in the period whose net revenue closed below the 30-day Bollinger lower band (-1 SD).
+// format: #,0
+Days Below Band =
+    COALESCE (
+        COUNTROWS ( FILTER ( VALUES ( dim_date[calendar_date] ), [Bollinger Signal] = -1 ) ),
+        0
+    )
+
+// Up if last-30-day revenue grew 5% or more vs the 30 days before, Down if it fell 5% or more, else Flat.
+Trend Indicator =
+    VAR _growth = [Net Revenue 30d Growth %]
+    RETURN
+        IF (
+            NOT ISBLANK ( _growth ),
+            SWITCH ( TRUE (), _growth >= 0.05, "▲ Up", _growth <= -0.05, "▼ Down", "► Flat" )
+        )
+
+// Hex colour for Trend Indicator (green up, red down, grey flat), for field-value conditional formatting.
+Trend Color =
+    VAR _growth = [Net Revenue 30d Growth %]
+    RETURN
+        SWITCH (
+            TRUE (),
+            ISBLANK ( _growth ), "#839496",
+            _growth >= 0.05, "#859900",
+            _growth <= -0.05, "#dc322f",
+            "#839496"
+        )
+
+// Last 30 days minus the 30 days before, in EUR. Blank until both windows have full history.
+// format: +#,0.00 €;-#,0.00 €;#,0.00 €
+Net Revenue 30d Change =
+    [Net Revenue 30d] - [Net Revenue Prev 30d]
+
+// Units sold in the same 30-day window as Net Revenue 30d.
+// format: #,0
+Units Sold 30d =
+    VAR _anchor = MIN ( MAX ( dim_date[calendar_date] ), [_Last Sales Date] )
+    RETURN
+        IF (
+            NOT ISBLANK ( [Net Revenue 30d] ),
+            CALCULATE ( [Units Sold], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) )
+        )
+
+// Current list price in EUR of the single product in context (before country price levels).
+// format: #,0.00 €
+Current List Price =
+    SELECTEDVALUE ( dim_product[current_list_price_eur] )
+
+// ===== Bollinger bands (by granularity)
+
+// Centre line of the Bollinger bands at the chosen granularity: rolling mean of 30 daily, 8 weekly or 6 monthly net revenue totals.
+// format: #,0.00 €
+Band Mean =
+    VAR _g = [_Granularity]
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _end = [_Period End]
+    VAR _start = IF ( _g = 1, _end - 55, EOMONTH ( _end, -6 ) + 1 )
+    VAR _periods = IF ( _g = 1, 8, 6 )
+    RETURN
+        IF (
+            _g = 0,
+            [Net Revenue 30d Avg],
+            IF (
+                NOT ISBLANK ( _last ) && _start >= _first && _end <= _last,
+                DIVIDE (
+                    CALCULATE (
+                        [Net Revenue],
+                        REMOVEFILTERS ( dim_date ),
+                        DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                    ),
+                    _periods
+                )
+            )
+        )
+
+// Sample standard deviation of the same 30 daily, 8 weekly or 6 monthly net revenue totals as Band Mean.
+// format: #,0.00 €
+Band Std Dev =
+    VAR _g = [_Granularity]
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _end = [_Period End]
+    VAR _start = IF ( _g = 1, _end - 55, EOMONTH ( _end, -6 ) + 1 )
+    VAR _hasWindow = NOT ISBLANK ( _last ) && _start >= _first && _end <= _last
+    RETURN
+        SWITCH (
+            TRUE (),
+            _g = 0, [Net Revenue 30d Std Dev],
+            NOT _hasWindow, BLANK (),
+            _g = 1,
+                CALCULATE (
+                    STDEVX.S ( VALUES ( dim_date[week_start_date] ), COALESCE ( [Net Revenue], 0 ) ),
+                    REMOVEFILTERS ( dim_date ),
+                    DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                ),
+            CALCULATE (
+                STDEVX.S ( VALUES ( dim_date[month_start_date] ), COALESCE ( [Net Revenue], 0 ) ),
+                REMOVEFILTERS ( dim_date ),
+                DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+            )
+        )
+
+// Upper Bollinger band at the chosen granularity: Band Mean + 1 x Band Std Dev. Same as Bollinger Upper (+1 SD) for days.
+// format: #,0.00 €
+Band Upper (+1 SD) =
+    [Band Mean] + [Band Std Dev]
+
+// Lower Bollinger band at the chosen granularity: Band Mean - 1 x Band Std Dev. Same as Bollinger Lower (-1 SD) for days.
+// format: #,0.00 €
+Band Lower (-1 SD) =
+    [Band Mean] - [Band Std Dev]
+
+// Net revenue of the day, week or month relative to the Bollinger centre line at the chosen granularity.
+// format: +0.0%;-0.0%;0.0%
+Net Revenue vs Band Mean % =
+    DIVIDE ( [Net Revenue] - [Band Mean], [Band Mean] )
+
+// +1 if the day, week or month closed above the upper band, -1 if below the lower band, 0 inside; blank while the bands lack history.
+// format: +0;-0;0
+Band Signal =
+    VAR _upper = [Band Upper (+1 SD)]
+    VAR _lower = [Band Lower (-1 SD)]
+    VAR _revenue = COALESCE ( [Net Revenue], 0 )
+    RETURN
+        IF (
+            NOT ISBLANK ( [Band Std Dev] ),
+            SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
+        )

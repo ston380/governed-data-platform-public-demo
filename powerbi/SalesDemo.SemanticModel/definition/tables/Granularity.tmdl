@@ -1,0 +1,52 @@
+table Granularity
+	lineageTag: ce659351-1fc8-47b7-a383-080e443f1a0e
+
+	column Granularity
+		dataType: string
+		lineageTag: dd57e97f-390e-466e-956e-2329c401a44b
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Granularity Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Granularity Fields'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Granularity Fields'
+		dataType: string
+		isHidden
+		lineageTag: 2616311f-9843-4dee-a4fd-2b15f525b141
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Granularity Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Granularity Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b1a5eb82-48d4-4c64-82f8-9c6bbed37b46
+		summarizeBy: none
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Granularity = calculated
+		mode: import
+		source =
+				{
+				    ( "Daily", NAMEOF ( 'dim_date'[calendar_date] ), 0 ),
+				    ( "Weekly", NAMEOF ( 'dim_date'[week_start_date] ), 1 ),
+				    ( "Monthly", NAMEOF ( 'dim_date'[month_start_date] ), 2 )
+				}
+
+	annotation PBI_Id = 35d05d1fe1e24dfa9a665c144add6911
+

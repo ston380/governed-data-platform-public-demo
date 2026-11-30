@@ -1,0 +1,226 @@
+table fct_sales
+	lineageTag: e10b3e1e-c8d7-436a-9b98-e79240fec129
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 7c605561-84c0-4723-8d8e-73ffda5ce295
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_line_id
+		dataType: string
+		lineageTag: 56540f4b-d675-4ee7-aadf-6c4b8fa13e73
+		summarizeBy: none
+		sourceColumn: order_line_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_id
+		dataType: string
+		lineageTag: 17daf621-ca09-4ecf-9582-8ad4304972b0
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 678c8955-6bf7-40f1-bd3d-aaebd11a7338
+		summarizeBy: sum
+		sourceColumn: line_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 36a6c420-69f2-4792-af4a-387342925eb4
+		summarizeBy: none
+		sourceColumn: order_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ordered_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 2f41ecb1-affa-4f0f-9f3b-c35fbf39787e
+		summarizeBy: none
+		sourceColumn: ordered_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_key
+		dataType: string
+		lineageTag: 5a135990-8e7d-4a77-b0c5-397cb1adaff9
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_key
+		dataType: string
+		lineageTag: 84937b2a-1e63-4653-ba99-4f0df1098c56
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_key
+		dataType: string
+		lineageTag: c3b6f7d9-b654-43a3-b983-706222064792
+		summarizeBy: none
+		sourceColumn: store_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel
+		dataType: string
+		lineageTag: 2f1a7e08-d81d-49fe-a3d8-666518cf61bb
+		summarizeBy: none
+		sourceColumn: channel
+
+		annotation SummarizationSetBy = Automatic
+
+	column payment_method
+		dataType: string
+		lineageTag: 11730e9d-94d9-4eca-867e-38f394abd4cf
+		summarizeBy: none
+		sourceColumn: payment_method
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_status
+		dataType: string
+		lineageTag: 91d51aec-6239-4bde-af93-68c89364587c
+		summarizeBy: none
+		sourceColumn: order_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_completed
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 5032f3be-4f4e-4c47-9a20-36d40b973df2
+		summarizeBy: none
+		sourceColumn: is_completed
+
+		annotation SummarizationSetBy = Automatic
+
+	column currency_code
+		dataType: string
+		lineageTag: be499294-d8d6-46b4-a197-a2e56dbc09b2
+		summarizeBy: none
+		sourceColumn: currency_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: e7163f6e-cb4a-4b70-8f74-c43a1669a387
+		summarizeBy: sum
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_price_local
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e7861b74-aa4f-4830-95cf-a09c3a0ccb14
+		summarizeBy: sum
+		sourceColumn: unit_price_local
+
+		annotation SummarizationSetBy = Automatic
+
+	column discount_amount_local
+		dataType: double
+		formatString: #,0.00
+		lineageTag: d0c7467b-7f0d-4ab8-9ffb-8d6ff0855bcd
+		summarizeBy: sum
+		sourceColumn: discount_amount_local
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_amount_local
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 03a40569-ac2d-4263-93b7-f3d0bb7ef0c3
+		summarizeBy: sum
+		sourceColumn: line_amount_local
+
+		annotation SummarizationSetBy = Automatic
+
+	column eur_rate
+		dataType: double
+		lineageTag: fec0e66b-b4c4-4a41-88ce-936510f48c2c
+		summarizeBy: sum
+		sourceColumn: eur_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column line_amount_eur
+		dataType: double
+		formatString: #,0.00 €
+		lineageTag: 32f6a34b-2f2e-452f-bcf5-549e9d918b35
+		summarizeBy: sum
+		sourceColumn: line_amount_eur
+
+		annotation SummarizationSetBy = Automatic
+
+	column discount_amount_eur
+		dataType: double
+		formatString: #,0.00 €
+		lineageTag: 4655665c-2fa4-44e8-954b-74f34deba46c
+		summarizeBy: sum
+		sourceColumn: discount_amount_eur
+
+		annotation SummarizationSetBy = Automatic
+
+	column cost_eur
+		dataType: double
+		formatString: #,0.00 €
+		lineageTag: 80f86212-b78e-40f3-889e-9aae8519663a
+		summarizeBy: sum
+		sourceColumn: cost_eur
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_revenue_eur
+		dataType: double
+		formatString: #,0.00 €
+		lineageTag: 08fb063a-8cd0-422d-b3d1-b28f7e2c4368
+		summarizeBy: sum
+		sourceColumn: net_revenue_eur
+
+		annotation SummarizationSetBy = Automatic
+
+	column gross_margin_eur
+		dataType: double
+		formatString: #,0.00 €
+		lineageTag: 2ab7352d-a313-497c-9735-14d4d9636ca7
+		summarizeBy: sum
+		sourceColumn: gross_margin_eur
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_sales = m
+		mode: import
+		source =
+				let
+				  Source = AmazonAthena.Databases("sde-athena", null, []),
+				  #"Navigation 1" = Source{[Name = "AwsDataCatalog", Kind = "Database"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "sde_gold", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "fct_sales", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

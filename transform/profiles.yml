@@ -1,0 +1,20 @@
+# All values come from env vars (see .env.example). AWS credentials come from the default chain:
+# AWS_PROFILE locally, OIDC role credentials in GitHub Actions.
+sde:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev: &athena
+      type: athena
+      region_name: "{{ env_var('SDE_AWS_REGION', 'eu-west-1') }}"
+      database: awsdatacatalog
+      schema: sde_silver
+      work_group: "{{ env_var('SDE_ATHENA_WORKGROUP', 'sde-demo') }}"
+      s3_staging_dir: "s3://{{ env_var('SDE_LAKE_BUCKET') }}/athena-results/dbt/"
+      # tables land at s3://<bucket>/<schema>/<table>/<uuid>/
+      s3_data_dir: "s3://{{ env_var('SDE_LAKE_BUCKET') }}/"
+      s3_data_naming: schema_table_unique
+      threads: 4
+      num_retries: 2
+    ci:
+      <<: *athena
+      threads: 4

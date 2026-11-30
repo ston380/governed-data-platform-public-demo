@@ -1,0 +1,80 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SDE_AWS_REGION: ${{ vars.AWS_REGION || 'eu-west-1' }}
+  SDE_LAKE_BUCKET: ${{ vars.SDE_LAKE_BUCKET || 'not-configured' }}
+  DBT_PROFILES_DIR: ${{ github.workspace }}/transform
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: ruff
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: sqlfluff
+        run: uv run sqlfluff lint transform/models transform/tests
+      - name: pytest
+        run: uv run pytest -q
+      - name: dbt parse
+        working-directory: transform
+        run: uv run dbt deps && uv run dbt parse
+      - uses: hashicorp/setup-terraform@v4
+      - name: terraform fmt / validate
+        run: |
+          terraform fmt -check -recursive infra
+          for d in infra/bootstrap infra/terraform; do
+            terraform -chdir=$d init -backend=false -input=false
+            terraform -chdir=$d validate
+          done
+
+  # Builds every model and test against the real bronze data, in throwaway ci_<run id>_* Glue
+  # databases. Runs only once the AWS repo variables are set. Skipped for fork PRs and for
+  # Dependabot PRs: both get a read-only token without OIDC, so they cannot assume the AWS role.
+  # (Dependabot's action bumps are still checked by lint-test, and AWS steps run again on main.)
+  dbt-build:
+    needs: lint-test
+    if: >-
+      vars.AWS_ROLE_ARN != '' &&
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    # Row data stays in eu-west-1: a CodeBuild-hosted runner there (infra/terraform/codebuild.tf).
+    runs-on: codebuild-sde-demo-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DBT_TARGET: ci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.SDE_AWS_REGION }}
+      - name: dbt build (ci schemas)
+        working-directory: transform
+        run: uv run dbt deps && uv run dbt build
+      - name: drop ci schemas
+        if: always()
+        working-directory: transform
+        run: uv run dbt run-operation drop_ci_schemas

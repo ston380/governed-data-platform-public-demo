@@ -1,0 +1,103 @@
+version: 2
+
+# Gold = star schema for Power BI. Only sde_gold is granted to the Power BI reader.
+models:
+  - name: dim_date
+    description: Calendar dimension from var dim_date_start to one year ahead.
+    columns:
+      - name: date_key
+        description: yyyymmdd integer key
+        data_tests: [unique, not_null]
+      - name: week_start_date
+        description: Monday of the ISO week (axis value for the weekly granularity in Power BI)
+        data_tests: [not_null]
+      - name: week_end_date
+        description: Sunday of the ISO week (a week is complete once this day has sales data)
+        data_tests: [not_null]
+      - name: month_end_date
+        description: Last day of the month (a month is complete once this day has sales data)
+        data_tests: [not_null]
+
+  - name: dim_store
+    description: Stores (Type 1).
+    columns:
+      - name: store_key
+        data_tests: [unique, not_null]
+
+  - name: dim_product
+    description: Products with their current attributes and price (Type 1).
+    columns:
+      - name: product_key
+        data_tests: [unique, not_null]
+
+  - name: dim_customer
+    description: >
+      Customers, SCD Type 2. One row per profile version, with valid_from/valid_to and is_current.
+      customer_key = '-1' is the unknown member used for guest checkouts.
+      Holds no direct identifiers (names, email): they stay in silver (data minimisation).
+    columns:
+      - name: customer_key
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "valid_from < valid_to"
+
+  - name: fct_sales
+    description: Sales at order-line grain. EUR amounts use the daily ECB rate for the order date.
+    columns:
+      - name: order_line_id
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: product_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: store_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: eur_rate
+        description: Missing means no FX rate was available for the order date.
+        data_tests: [not_null]
+      - name: cost_eur
+        data_tests: [not_null]
+
+  - name: fct_daily_store_weather
+    description: Store x day weather alongside that day's sales.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [store_key, date_key]
+    columns:
+      - name: date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: store_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key

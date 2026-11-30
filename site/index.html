@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Governed Data Platform · Westport Horizon LLC</title>
+<meta name="description" content="A governed, production-style analytics platform on AWS: dlt, Apache Iceberg, Athena, dbt and Power BI, with column-level privacy controls, verified erasure and EU-only processing.">
+<style>
+  :root {
+    --ink: #0f172a; --ink-2: #334155; --ink-3: #64748b;
+    --line: #e2e8f0; --panel: #f8fafc; --bg: #ffffff;
+    --accent: #0f766e; --accent-soft: #ccfbf1; --accent-2: #4338ca; --accent-2-soft: #e0e7ff;
+    --bronze: #b4682f; --bronze-soft: #fbeee3; --silver: #64748b; --silver-soft: #eef2f6;
+    --gold: #b88a00; --gold-soft: #fdf5d8; --aws: #c2410c;
+    --font: "Segoe UI", "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; line-height: 1.55; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px)); }
+  section { padding-block: 64px; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; margin: 10px 0 18px; }
+  h1 span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h2 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; margin: 8px 0 12px; }
+  h3 { font-size: 17px; margin-bottom: 6px; }
+  .lead { font-size: 18px; color: var(--ink-2); max-width: 66ch; text-wrap: pretty; }
+  p { text-wrap: pretty; }
+
+  /* top bar */
+  .top { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); z-index: 10; }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; gap: 16px; }
+  .brand { font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .brand i { width: 10px; height: 28px; border-radius: 3px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); display: inline-block; }
+  .top nav { display: flex; gap: 20px; font-size: 14px; }
+  .top nav a { color: var(--ink-2); text-decoration: none; }
+  .top nav a:hover { color: var(--accent); }
+  @media (max-width: 720px) { .top nav { display: none; } }
+
+  /* hero */
+  .hero { padding-block: 72px 48px; background: linear-gradient(180deg, #f0fdfa 0%, #fff 100%); }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .btn { display: inline-block; padding: 12px 20px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 15px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #115e59; }
+  .btn.ghost { border: 1px solid var(--line); color: var(--ink); background: #fff; }
+  .btn.ghost:hover { border-color: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 44px; }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .stat .v { font-size: 26px; font-weight: 700; color: var(--accent); }
+  .stat .k { font-size: 13px; color: var(--ink-3); line-height: 1.35; }
+  @media (max-width: 900px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+
+  /* flow */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 28px; }
+  .step { border-radius: 12px; padding: 20px; border: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; }
+  .step .n { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; margin-bottom: 12px; }
+  .step p { font-size: 14.5px; color: var(--ink-2); }
+  .step .tools { margin-top: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); }
+  @media (max-width: 900px) { .flow { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .flow { grid-template-columns: 1fr; } }
+
+  /* governance */
+  .alt { background: var(--panel); border-block: 1px solid var(--line); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; border-top: 4px solid var(--c, var(--accent)); min-width: 0; }
+  .card p { font-size: 14.5px; color: var(--ink-2); }
+  @media (max-width: 900px) { .grid3 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .grid3 { grid-template-columns: 1fr; } }
+
+  /* report */
+  .report { margin-top: 24px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 16px 40px rgba(15,23,42,.08); }
+  .report iframe { display: block; width: 100%; aspect-ratio: 16 / 9.6; border: 0; max-width: 100%; }
+  .report .bar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--line); }
+  .report .soon { padding: 40px 28px; text-align: center; color: var(--ink-2); }
+
+  /* explore */
+  .links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 28px; }
+  .link { display: block; text-decoration: none; color: inherit; border: 1px solid var(--line); border-radius: 12px; padding: 22px; background: #fff; transition: border-color .15s, transform .15s; }
+  .link:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .link .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-2); }
+  .link p { font-size: 14.5px; color: var(--ink-2); margin-top: 4px; }
+  @media (max-width: 700px) { .links { grid-template-columns: 1fr; } }
+
+  /* stack */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chip { font-size: 13.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; }
+
+  /* contact */
+  .contact { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; border-radius: 16px; padding: 40px; }
+  .contact h2 { color: #fff; }
+  .contact p { color: #e0f2f1; max-width: 60ch; }
+  .contact .ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .contact .way { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); color: #fff; padding: 12px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; user-select: all; word-break: break-all; }
+  footer { padding-block: 28px 40px; font-size: 13px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><i></i>Westport Horizon LLC</div>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#governance">Governance</a>
+      <a href="#report">Live report</a>
+      <a href="#explore">Explore</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Data platform · case study</div>
+    <h1>A governed analytics platform,<br><span>from raw data to board report</span></h1>
+    <p class="lead">Every morning, this platform collects sales, exchange rates and weather, lands them in a cloud data lake, turns them into tested report-ready tables and serves them to Power BI. Personal data is controlled at column level, can be erased on request and never leaves the EU. It runs unattended for about the price of a coffee a month.</p>
+    <div class="cta">
+      <a class="btn primary" href="#report">See the live report</a>
+      <a class="btn ghost" href="presentation.html">Five-minute overview</a>
+      <a class="btn ghost" href="technical-overview.html">Technical overview</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v">3</div><div class="k">data sources: 2 public APIs, 1 retail system</div></div>
+      <div class="stat"><div class="v">21</div><div class="k">tables in bronze, silver and gold</div></div>
+      <div class="stat"><div class="v">50</div><div class="k">data tests on every run</div></div>
+      <div class="stat"><div class="v">Daily</div><div class="k">automated run, no manual steps</div></div>
+      <div class="stat"><div class="v">EU</div><div class="k">all processing in Ireland (eu-west-1)</div></div>
+      <div class="stat"><div class="v">$1–2</div><div class="k">AWS cost per month at this scale</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2>Four steps, every day, without anyone touching it</h2>
+    <p class="lead">A fictional coffee and bakery chain, 49 stores in 8 European countries, about 1,200 orders a day. The same design fits any business with operational data and reporting needs.</p>
+    <div class="flow">
+      <div class="step"><div class="n" style="background:#0f766e">1</div><h3>Collect</h3><p>New orders, customers and products, plus real ECB exchange rates and daily weather for every store city. Loads are incremental and safe to rerun.</p><div class="tools">dlt · Python</div></div>
+      <div class="step" style="background:var(--bronze-soft)"><div class="n" style="background:var(--bronze)">2</div><h3>Store</h3><p>A raw, append-only copy in an open-format lake: every load traceable, history kept, nothing locked into a vendor.</p><div class="tools">S3 · Apache Iceberg · Glue</div></div>
+      <div class="step" style="background:var(--silver-soft)"><div class="n" style="background:var(--silver)">3</div><h3>Clean and model</h3><p>Deduplicated, typed, history-aware tables, then a star schema with point-in-time prices, customer segments and exchange rates. Tested on every run.</p><div class="tools">dbt · Athena · SQL</div></div>
+      <div class="step" style="background:var(--gold-soft)"><div class="n" style="background:var(--gold)">4</div><h3>Report</h3><p>Revenue, margin, customers and trends in Power BI, with 89 business measures and fast imported data: no query cost per click.</p><div class="tools">Power BI · DAX</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="governance" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">Governance built in, not bolted on</div>
+    <h2>Ready for personal data before personal data arrives</h2>
+    <p class="lead">Every control below is implemented, automated and verified against the live environment: not a slide promise.</p>
+    <div class="grid3">
+      <div class="card" style="--c:var(--accent)"><h3>Column-level privacy</h3><p>Analysts query every layer but never see names or email addresses. Lake Formation hides the columns marked as personal data, and new tables fail closed until they are classified.</p></div>
+      <div class="card" style="--c:var(--accent-2)"><h3>Right to be forgotten</h3><p>One command erases a customer from every layer, removes them from time-travel history and storage files, and proves it. Reloads can't bring them back.</p></div>
+      <div class="card" style="--c:var(--aws)"><h3>Retention rules</h3><p>Inactive customers and outdated profile versions expire automatically on a weekly schedule. Sales history is kept, without the person behind it.</p></div>
+      <div class="card" style="--c:var(--bronze)"><h3>EU-only processing</h3><p>Storage, queries and every automated job that touches data run in one AWS region in Ireland. The reports carry no names or emails at all.</p></div>
+      <div class="card" style="--c:var(--gold)"><h3>Least privilege</h3><p>Each role (pipeline, analyst, BI reader, admin) has its own identity, its own query workgroup and its own result storage. A leaked key exposes one role only.</p></div>
+      <div class="card" style="--c:var(--silver)"><h3>No secrets in automation</h3><p>The daily pipeline signs in to AWS with short-lived tokens. Infrastructure is code, reviewed and reproducible; every change gets a full test build first.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="report">
+  <div class="wrap">
+    <div class="eyebrow">Live report</div>
+    <h2>The result: a report people actually use</h2>
+    <p class="lead">Overview and trends for the whole chain: revenue and margin in euros from sales in seven currencies, customer segments, and store and product performance, by day, week or month. Click around: it's the real report on synthetic data.</p>
+    <div class="report">
+      <iframe title="Westport Coffee sales report (Power BI)" src="https://app.powerbi.com/view?r=eyJrIjoiYTRjMzY5NjktMWI1OS00ZjgzLThhODMtYjRmNjE4MzFiMzIzIiwidCI6ImM5YTZlNGU3LTZjMTAtNDI2ZS1hMjc3LTY2MzNkNDk5ODY5NSJ9&amp;pageName=overview" allowfullscreen loading="lazy"></iframe>
+      <div class="bar"><span>Power BI report on synthetic data, a published snapshot</span><a href="https://app.powerbi.com/view?r=eyJrIjoiYTRjMzY5NjktMWI1OS00ZjgzLThhODMtYjRmNjE4MzFiMzIzIiwidCI6ImM5YTZlNGU3LTZjMTAtNDI2ZS1hMjc3LTY2MzNkNDk5ODY5NSJ9&amp;pageName=overview" target="_blank" rel="noopener">Open full screen ↗</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="explore" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">Explore</div>
+    <h2>Look under the hood</h2>
+    <div class="links">
+      <a class="link" href="presentation.html"><div class="tag">For decision makers · 5 slides + tool guide</div><h3>Platform overview</h3><p>What the platform does, the tools behind it, the daily run, and how it stays tested, secure and low cost.</p></a>
+      <a class="link" href="technical-overview.html"><div class="tag">For data teams · 24 slides</div><h3>Technical overview</h3><p>Architecture, data residency, lineage down to the column, point-in-time modelling, quality controls and the governance design.</p></a>
+      <a class="link" href="dbt-docs/index.html"><div class="tag">Interactive</div><h3>Data lineage and model docs</h3><p>Every table, column and test, with the lineage graph from source to report. Generated by dbt from the live models.</p></a>
+      <a class="link" href="https://github.com/ston380/governed-data-platform-public-demo"><div class="tag">Source</div><h3>The code</h3><p>Ingestion, dbt models and tests, Terraform and the CI workflows. Shared for viewing.</p></a>
+    </div>
+    <div class="chips">
+      <span class="chip">dlt</span><span class="chip">Amazon S3</span><span class="chip">Apache Iceberg</span><span class="chip">AWS Glue</span><span class="chip">Amazon Athena</span><span class="chip">AWS Lake Formation</span><span class="chip">dbt Core</span><span class="chip">Terraform</span><span class="chip">GitHub Actions</span><span class="chip">AWS CodeBuild</span><span class="chip">Power BI</span>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap">
+    <div class="contact">
+      <h2>Want a platform like this?</h2>
+      <p>Westport Horizon LLC designs and builds data platforms that are governed from day one: right-sized, documented and handed over so your team can run them. Let's talk about your data.</p>
+      <div class="ways">
+        <span class="way">vesa.valinen@westporthorizon.com</span>
+        <a class="way" href="https://fi.linkedin.com/in/vesavalinen" target="_blank" rel="noopener">LinkedIn ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">All data shown is synthetic: the coffee chain and its customers are generated; exchange rates and weather are real public data. © 2026 Westport Horizon LLC. All rights reserved.</div>
+</footer>
+</body>
+</html>

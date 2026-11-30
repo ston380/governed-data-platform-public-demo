@@ -1,0 +1,30 @@
+# Governed data platform: public demo
+
+A production-style analytics platform on AWS, built end to end by **Westport Horizon LLC**. Every day it collects data from three sources, lands it in an Apache Iceberg lake on S3, models it with dbt into a tested star schema, and serves it to Power BI.
+
+**See it in action:** https://demo.westporthorizon.com/
+- the live Power BI report,
+- the business and technical presentations,
+- the dbt lineage docs.
+
+## What it shows
+- **Ingestion:** dlt pipelines for two public APIs (ECB exchange rates, Open-Meteo weather) and a deterministic retail generator (49 stores, ~1,200 orders a day).
+- **Lakehouse:** Apache Iceberg on S3, with the Glue Data Catalog and Athena engine v3. The layers are bronze (raw), silver (incremental `MERGE`, SCD2 history) and gold (star schema).
+- **Quality:** 50 dbt data tests on every run. Every change gets a full CI build in throwaway schemas.
+- **Governance:**
+  - one identity per role, with least privilege and its own Athena workgroup;
+  - column-level control of personal data through Lake Formation;
+  - retention rules, and verified erasure on request across every layer and snapshot;
+  - all data processing in the EU (eu-west-1);
+  - no stored CI secrets (OIDC).
+- **Operations:** daily GitHub Actions run, infrastructure as code (Terraform), about $1–2/month in AWS costs.
+
+## Stack
+dlt · Amazon S3 · Apache Iceberg · AWS Glue · Amazon Athena · AWS Lake Formation · dbt Core (dbt-athena) · Terraform · GitHub Actions on AWS CodeBuild · Power BI (Import mode)
+
+**All data is synthetic.** The "Westport Coffee" chain and its customers are generated; exchange rates and weather are real public data.
+
+## Contact
+Interested in a platform like this for your organisation? email vesa.valinen@westporthorizon.com · [LinkedIn](https://fi.linkedin.com/in/vesavalinen)
+
+© 2026 Westport Horizon LLC. All rights reserved. The code is shared for viewing as a portfolio showcase; no licence to use or copy it is granted.

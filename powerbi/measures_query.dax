@@ -1,0 +1,548 @@
+// Bulk-add every measure via Power BI Desktop's DAX query view (paste, then 'Update model with changes').
+// Needs an empty _Measures table first (Home > Enter data > Name: _Measures). Generated from the TMDL model;
+// set format strings / folders afterwards, or just open SalesDemo.pbip, which already has them.
+
+DEFINE
+    MEASURE '_Measures'[Net Revenue] =
+        SUM ( fct_sales[net_revenue_eur] )
+    MEASURE '_Measures'[Gross Margin] =
+        SUM ( fct_sales[gross_margin_eur] )
+    MEASURE '_Measures'[Gross Margin %] =
+        DIVIDE ( [Gross Margin], [Net Revenue] )
+    MEASURE '_Measures'[Orders] =
+        CALCULATE ( DISTINCTCOUNT ( fct_sales[order_id] ), fct_sales[is_completed] = TRUE () )
+    MEASURE '_Measures'[Units Sold] =
+        CALCULATE ( SUM ( fct_sales[quantity] ), fct_sales[is_completed] = TRUE () )
+    MEASURE '_Measures'[Average Order Value] =
+        DIVIDE ( [Net Revenue], [Orders] )
+    MEASURE '_Measures'[Discount Amount] =
+        CALCULATE ( SUM ( fct_sales[discount_amount_eur] ), fct_sales[is_completed] = TRUE () )
+    MEASURE '_Measures'[Discount %] =
+        DIVIDE ( [Discount Amount], [Net Revenue] + [Discount Amount] )
+    MEASURE '_Measures'[Return Rate] =
+        DIVIDE (
+            CALCULATE ( DISTINCTCOUNT ( fct_sales[order_id] ), fct_sales[order_status] = "returned" ),
+            DISTINCTCOUNT ( fct_sales[order_id] )
+        )
+    MEASURE '_Measures'[Active Customers] =
+        CALCULATE (
+            DISTINCTCOUNT ( dim_customer[customer_id] ),
+            fct_sales,
+            fct_sales[is_completed] = TRUE (),
+            dim_customer[customer_key] <> "-1"
+        )
+    MEASURE '_Measures'[Guest Order Share] =
+        DIVIDE ( CALCULATE ( [Orders], fct_sales[customer_key] = "-1" ), [Orders] )
+    MEASURE '_Measures'[Country Revenue Share %] =
+        DIVIDE ( [Net Revenue], CALCULATE ( [Net Revenue], REMOVEFILTERS ( dim_store ) ) )
+    MEASURE '_Measures'[Category Revenue Share %] =
+        DIVIDE ( [Net Revenue], CALCULATE ( [Net Revenue], REMOVEFILTERS ( dim_product ) ) )
+    MEASURE '_Measures'[Avg Unit Price] =
+        DIVIDE ( [Net Revenue], [Units Sold] )
+    MEASURE '_Measures'[Net Revenue PY] =
+        CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( dim_date[calendar_date] ) )
+    MEASURE '_Measures'[Net Revenue YoY %] =
+        DIVIDE ( [Net Revenue] - [Net Revenue PY], [Net Revenue PY] )
+    MEASURE '_Measures'[Net Revenue MTD] =
+        TOTALMTD ( [Net Revenue], dim_date[calendar_date] )
+    MEASURE '_Measures'[Net Revenue 7d Avg] =
+        VAR _maxDate = MAX ( dim_date[calendar_date] )
+        VAR _minDate = MIN ( dim_date[calendar_date] )
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _anchor = MIN ( _maxDate, _last )
+        VAR _hasWindow =
+            NOT ISBLANK ( _last )
+                && _minDate <= _last
+                && INT ( _anchor - _first ) >= 6
+        RETURN
+            IF (
+                _hasWindow,
+                DIVIDE (
+                    CALCULATE (
+                        [Net Revenue],
+                        REMOVEFILTERS ( dim_date ),
+                        DATESBETWEEN ( dim_date[calendar_date], _anchor - 6, _anchor )
+                    ),
+                    7
+                )
+            )
+    MEASURE '_Measures'[Net Revenue 30d] =
+        VAR _maxDate = MAX ( dim_date[calendar_date] )
+        VAR _minDate = MIN ( dim_date[calendar_date] )
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _anchor = MIN ( _maxDate, _last )
+        VAR _hasWindow =
+            NOT ISBLANK ( _last )
+                && _minDate <= _last
+                && INT ( _anchor - _first ) >= 29
+        RETURN
+            IF (
+                _hasWindow,
+                CALCULATE ( [Net Revenue], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) )
+            )
+    MEASURE '_Measures'[Net Revenue 30d Avg] =
+        DIVIDE ( [Net Revenue 30d], 30 )
+    MEASURE '_Measures'[Net Revenue Prev 30d] =
+        VAR _maxDate = MAX ( dim_date[calendar_date] )
+        VAR _minDate = MIN ( dim_date[calendar_date] )
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _anchor = MIN ( _maxDate, _last )
+        VAR _hasWindow =
+            NOT ISBLANK ( _last )
+                && _minDate <= _last
+                && INT ( _anchor - _first ) >= 59
+        RETURN
+            IF (
+                _hasWindow,
+                CALCULATE (
+                    [Net Revenue],
+                    REMOVEFILTERS ( dim_date ),
+                    DATESBETWEEN ( dim_date[calendar_date], _anchor - 59, _anchor - 30 )
+                )
+            )
+    MEASURE '_Measures'[Net Revenue 30d Growth %] =
+        DIVIDE ( [Net Revenue 30d] - [Net Revenue Prev 30d], [Net Revenue Prev 30d] )
+    MEASURE '_Measures'[Orders 30d Avg] =
+        VAR _maxDate = MAX ( dim_date[calendar_date] )
+        VAR _minDate = MIN ( dim_date[calendar_date] )
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _anchor = MIN ( _maxDate, _last )
+        VAR _hasWindow =
+            NOT ISBLANK ( _last )
+                && _minDate <= _last
+                && INT ( _anchor - _first ) >= 29
+        RETURN
+            IF (
+                _hasWindow,
+                DIVIDE ( CALCULATE ( [Orders], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) ), 30 )
+            )
+    MEASURE '_Measures'[Average Order Value 30d] =
+        VAR _maxDate = MAX ( dim_date[calendar_date] )
+        VAR _minDate = MIN ( dim_date[calendar_date] )
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _anchor = MIN ( _maxDate, _last )
+        VAR _hasWindow =
+            NOT ISBLANK ( _last )
+                && _minDate <= _last
+                && INT ( _anchor - _first ) >= 29
+        RETURN
+            IF (
+                _hasWindow,
+                DIVIDE (
+                    [Net Revenue 30d],
+                    CALCULATE ( [Orders], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) )
+                )
+            )
+    MEASURE '_Measures'[Gross Margin % 30d] =
+        VAR _maxDate = MAX ( dim_date[calendar_date] )
+        VAR _minDate = MIN ( dim_date[calendar_date] )
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _anchor = MIN ( _maxDate, _last )
+        VAR _hasWindow =
+            NOT ISBLANK ( _last )
+                && _minDate <= _last
+                && INT ( _anchor - _first ) >= 29
+        RETURN
+            IF (
+                _hasWindow,
+                DIVIDE (
+                    CALCULATE ( [Gross Margin], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) ),
+                    [Net Revenue 30d]
+                )
+            )
+    MEASURE '_Measures'[Net Revenue vs 7d Avg %] =
+        DIVIDE ( [Net Revenue] - [Net Revenue 7d Avg], [Net Revenue 7d Avg] )
+    MEASURE '_Measures'[Net Revenue Rolling Avg] =
+        VAR _g = [_Granularity]
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _end = [_Period End]
+        VAR _start = IF ( _g = 1, _end - 27, EOMONTH ( _end, -3 ) + 1 )
+        VAR _periods = IF ( _g = 1, 4, 3 )
+        RETURN
+            IF (
+                _g = 0,
+                [Net Revenue 7d Avg],
+                IF (
+                    NOT ISBLANK ( _last ) && _start >= _first && _end <= _last,
+                    DIVIDE (
+                        CALCULATE (
+                            [Net Revenue],
+                            REMOVEFILTERS ( dim_date ),
+                            DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                        ),
+                        _periods
+                    )
+                )
+            )
+    MEASURE '_Measures'[Net Revenue vs Rolling Avg %] =
+        DIVIDE ( [Net Revenue] - [Net Revenue Rolling Avg], [Net Revenue Rolling Avg] )
+    MEASURE '_Measures'[Revenue per Store Day] =
+        AVERAGE ( fct_daily_store_weather[net_revenue_eur] )
+    MEASURE '_Measures'[Avg Temperature (C)] =
+        AVERAGE ( fct_daily_store_weather[temp_mean_c] )
+    MEASURE '_Measures'[Rainy Day Revenue Uplift %] =
+        VAR rainy = CALCULATE ( [Revenue per Store Day], fct_daily_store_weather[is_rainy_day] = TRUE () )
+        VAR dry = CALCULATE ( [Revenue per Store Day], fct_daily_store_weather[is_rainy_day] = FALSE () )
+        RETURN DIVIDE ( rainy - dry, dry )
+    MEASURE '_Measures'[_First Sales Date] =
+        CALCULATE ( MIN ( fct_sales[order_date] ), REMOVEFILTERS ( dim_date ) )
+    MEASURE '_Measures'[_Last Sales Date] =
+        CALCULATE ( MAX ( fct_sales[order_date] ), REMOVEFILTERS ( dim_date ) )
+    MEASURE '_Measures'[Tooltip Country] =
+        SELECTEDVALUE ( dim_store[country_name] )
+    MEASURE '_Measures'[Tooltip Country Context] =
+        VAR _n = DISTINCTCOUNT ( dim_store[store_id] ) VAR _cur = SELECTEDVALUE ( dim_store[currency_code] ) RETURN IF ( _n > 0, _n & IF ( _n = 1, " STORE", " STORES" ) & IF ( NOT ISBLANK ( _cur ), " · " & _cur ) )
+    MEASURE '_Measures'[Tooltip Category] =
+        SELECTEDVALUE ( dim_product[category] )
+    MEASURE '_Measures'[Tooltip Category Context] =
+        VAR _n = DISTINCTCOUNT ( dim_product[product_id] ) RETURN IF ( _n > 0, _n & IF ( _n = 1, " PRODUCT", " PRODUCTS" ) )
+    MEASURE '_Measures'[Tooltip Product] =
+        SELECTEDVALUE ( dim_product[product_name] )
+    MEASURE '_Measures'[Tooltip Product Context] =
+        VAR _cat = SELECTEDVALUE ( dim_product[category] )
+        VAR _growth = [Net Revenue 30d Growth %]
+        VAR _trend =
+            SWITCH (
+                TRUE (),
+                ISBLANK ( _growth ), BLANK (),
+                _growth >= 0.05, "TRENDING UP",
+                _growth <= -0.05, "TRENDING DOWN",
+                "FLAT"
+            )
+        RETURN
+            UPPER ( _cat ) & IF ( NOT ISBLANK ( _trend ), " · " & _trend )
+    MEASURE '_Measures'[_Granularity] =
+        SELECTEDVALUE ( Granularity[Granularity Order], 0 )
+    MEASURE '_Measures'[_Period Start] =
+        SWITCH (
+            [_Granularity],
+            1, MIN ( dim_date[week_start_date] ),
+            2, MIN ( dim_date[month_start_date] ),
+            MIN ( dim_date[calendar_date] )
+        )
+    MEASURE '_Measures'[_Period End] =
+        SWITCH (
+            [_Granularity],
+            1, MAX ( dim_date[week_end_date] ),
+            2, MAX ( dim_date[month_end_date] ),
+            MAX ( dim_date[calendar_date] )
+        )
+    MEASURE '_Measures'[Period Is Complete] =
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        RETURN
+            IF (
+                [_Granularity] = 0
+                    || ( NOT ISBLANK ( _last ) && [_Period Start] >= _first && [_Period End] <= _last ),
+                1,
+                0
+            )
+    MEASURE '_Measures'[Title Revenue Trend] =
+        SWITCH ( [_Granularity], 1, "Weekly net revenue", 2, "Monthly net revenue", "Daily net revenue" )
+    MEASURE '_Measures'[Subtitle Revenue Trend] =
+        SWITCH (
+            [_Granularity],
+            1, "Columns: each complete week's (Monday to Sunday) net revenue in EUR from completed orders, converted at each day's ECB rates. Line: 4-week rolling average.",
+            2, "Columns: each complete month's net revenue in EUR from completed orders, converted at each day's ECB rates. Line: 3-month rolling average.",
+            "Columns: each day's net revenue in EUR from completed orders, converted at that day's ECB rates. Line: 7-day rolling average."
+        )
+    MEASURE '_Measures'[Title Bollinger] =
+        SWITCH (
+            [_Granularity],
+            1, "Weekly net revenue with Bollinger bands",
+            2, "Monthly net revenue with Bollinger bands",
+            "Daily net revenue with Bollinger bands"
+        )
+    MEASURE '_Measures'[Subtitle Bollinger] =
+        SWITCH (
+            [_Granularity],
+            1, "Bands: 8-week rolling mean ±1 standard deviation of weekly totals. Complete weeks only; weeks outside the bands were unusually strong or weak.",
+            2, "Bands: 6-month rolling mean ±1 standard deviation of monthly totals, shown once 6 complete months of history exist. Complete months only.",
+            "Bands: 30-day rolling mean ±1 standard deviation. Days outside the bands were unusually strong or weak."
+        )
+    MEASURE '_Measures'[Tooltip Period] =
+        VAR _g = [_Granularity]
+        VAR _ws = SELECTEDVALUE ( dim_date[week_start_date] )
+        VAR _we = _ws + 6
+        RETURN
+            SWITCH (
+                _g,
+                1,
+                    IF (
+                        NOT ISBLANK ( _ws ),
+                        SWITCH (
+                            TRUE (),
+                            MONTH ( _ws ) = MONTH ( _we ), FORMAT ( _ws, "d" ),
+                            YEAR ( _ws ) = YEAR ( _we ), FORMAT ( _ws, "d mmmm" ),
+                            FORMAT ( _ws, "d mmmm yyyy" )
+                        ) & "–" & FORMAT ( _we, "d mmmm yyyy" )
+                    ),
+                2, FORMAT ( SELECTEDVALUE ( dim_date[month_start_date] ), "mmmm yyyy" ),
+                FORMAT ( SELECTEDVALUE ( dim_date[calendar_date] ), "d mmmm yyyy" )
+            )
+    MEASURE '_Measures'[Tooltip Period Context] =
+        SWITCH (
+            [_Granularity],
+            1, IF ( HASONEVALUE ( dim_date[week_start_date] ), "WEEK " & SELECTEDVALUE ( dim_date[iso_week] ) ),
+            2, IF ( HASONEVALUE ( dim_date[month_start_date] ), SELECTEDVALUE ( dim_date[quarter_name] ) & " " & SELECTEDVALUE ( dim_date[year] ) ),
+            UPPER ( SELECTEDVALUE ( dim_date[day_name] ) )
+        )
+    MEASURE '_Measures'[_Blank Text] =
+        "---"
+    MEASURE '_Measures'[Net Revenue Rolling Avg Label] =
+        VAR _v = [Net Revenue Rolling Avg]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+    MEASURE '_Measures'[Net Revenue vs Rolling Avg % Label] =
+        VAR _v = [Net Revenue vs Rolling Avg %]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "+0.0%;-0.0%;0.0%" ) )
+    MEASURE '_Measures'[Net Revenue 30d Label] =
+        VAR _v = [Net Revenue 30d]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+    MEASURE '_Measures'[Net Revenue 30d KPI Label] =
+        VAR _v = [Net Revenue 30d]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.00" ) & "K €" )
+    MEASURE '_Measures'[Net Revenue Prev 30d Label] =
+        VAR _v = [Net Revenue Prev 30d]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+    MEASURE '_Measures'[Net Revenue 30d Change Label] =
+        VAR _v = [Net Revenue 30d Change]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "+#,0.0;-#,0.0;#,0.0" ) & "K €" )
+    MEASURE '_Measures'[Net Revenue 30d Growth % Label] =
+        VAR _v = [Net Revenue 30d Growth %]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "0.0%" ) )
+    MEASURE '_Measures'[Gross Margin % 30d Label] =
+        VAR _v = [Gross Margin % 30d]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "0.0%" ) )
+    MEASURE '_Measures'[Units Sold 30d Label] =
+        VAR _v = [Units Sold 30d]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "#,0" ) )
+    MEASURE '_Measures'[Band Color] =
+        SWITCH ( [Band Signal], 1, "#859900", -1, "#dc322f", "#2aa198" )
+    MEASURE '_Measures'[Band Mean Label] =
+        VAR _v = [Band Mean]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+    MEASURE '_Measures'[Band Upper Label] =
+        VAR _v = IF ( NOT ISBLANK ( [Band Std Dev] ), [Band Upper (+1 SD)] )
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+    MEASURE '_Measures'[Band Lower Label] =
+        VAR _v = IF ( NOT ISBLANK ( [Band Std Dev] ), [Band Lower (-1 SD)] )
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+    MEASURE '_Measures'[Band Std Dev Label] =
+        VAR _v = [Band Std Dev]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v / 1000, "#,0.0" ) & "K €" )
+    MEASURE '_Measures'[Net Revenue vs Band Mean % Label] =
+        VAR _v = [Net Revenue vs Band Mean %]
+        RETURN
+            IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "+0.0%;-0.0%;0.0%" ) )
+    MEASURE '_Measures'[Band Position Label] =
+        VAR _s = [Band Signal]
+        RETURN
+            IF ( ISBLANK ( _s ), [_Blank Text], SWITCH ( _s, 1, "Above", -1, "Below", "Inside" ) )
+    MEASURE '_Measures'[Avg Daily Revenue] =
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _days =
+            FILTER (
+                VALUES ( dim_date[calendar_date] ),
+                dim_date[calendar_date] >= _first
+                    && dim_date[calendar_date] <= _last
+            )
+        RETURN
+            IF ( NOT ISBLANK ( _last ), AVERAGEX ( _days, COALESCE ( [Net Revenue], 0 ) ) )
+    MEASURE '_Measures'[Median Daily Revenue] =
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _days =
+            FILTER (
+                VALUES ( dim_date[calendar_date] ),
+                dim_date[calendar_date] >= _first
+                    && dim_date[calendar_date] <= _last
+            )
+        RETURN
+            IF ( NOT ISBLANK ( _last ), MEDIANX ( _days, COALESCE ( [Net Revenue], 0 ) ) )
+    MEASURE '_Measures'[Daily Revenue Std Dev] =
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _days =
+            FILTER (
+                VALUES ( dim_date[calendar_date] ),
+                dim_date[calendar_date] >= _first
+                    && dim_date[calendar_date] <= _last
+            )
+        RETURN
+            IF ( COUNTROWS ( _days ) >= 2, STDEVX.S ( _days, COALESCE ( [Net Revenue], 0 ) ) )
+    MEASURE '_Measures'[Daily Revenue CV %] =
+        DIVIDE ( [Daily Revenue Std Dev], [Avg Daily Revenue] )
+    MEASURE '_Measures'[Median Order Value] =
+        VAR _orders =
+            CALCULATETABLE ( VALUES ( fct_sales[order_id] ), fct_sales[is_completed] = TRUE () )
+        RETURN
+            MEDIANX ( _orders, [Net Revenue] )
+    MEASURE '_Measures'[Order Value Std Dev] =
+        VAR _orders =
+            CALCULATETABLE ( VALUES ( fct_sales[order_id] ), fct_sales[is_completed] = TRUE () )
+        RETURN
+            IF ( COUNTROWS ( _orders ) >= 2, STDEVX.S ( _orders, [Net Revenue] ) )
+    MEASURE '_Measures'[Net Revenue 30d Std Dev] =
+        VAR _maxDate = MAX ( dim_date[calendar_date] )
+        VAR _minDate = MIN ( dim_date[calendar_date] )
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _anchor = MIN ( _maxDate, _last )
+        VAR _hasWindow =
+            NOT ISBLANK ( _last )
+                && _minDate <= _last
+                && INT ( _anchor - _first ) >= 29
+        RETURN
+            IF (
+                _hasWindow,
+                CALCULATE (
+                    STDEVX.S ( DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ), COALESCE ( [Net Revenue], 0 ) ),
+                    REMOVEFILTERS ( dim_date )
+                )
+            )
+    MEASURE '_Measures'[Bollinger Upper (+1 SD)] =
+        [Net Revenue 30d Avg] + [Net Revenue 30d Std Dev]
+    MEASURE '_Measures'[Bollinger Lower (-1 SD)] =
+        [Net Revenue 30d Avg] - [Net Revenue 30d Std Dev]
+    MEASURE '_Measures'[Bollinger Signal] =
+        VAR _upper = [Bollinger Upper (+1 SD)]
+        VAR _lower = [Bollinger Lower (-1 SD)]
+        VAR _revenue = COALESCE ( [Net Revenue], 0 )
+        RETURN
+            IF (
+                HASONEVALUE ( dim_date[calendar_date] ) && NOT ISBLANK ( _upper ),
+                SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
+            )
+    MEASURE '_Measures'[Days Above Band] =
+        COALESCE (
+            COUNTROWS ( FILTER ( VALUES ( dim_date[calendar_date] ), [Bollinger Signal] = 1 ) ),
+            0
+        )
+    MEASURE '_Measures'[Days Below Band] =
+        COALESCE (
+            COUNTROWS ( FILTER ( VALUES ( dim_date[calendar_date] ), [Bollinger Signal] = -1 ) ),
+            0
+        )
+    MEASURE '_Measures'[Trend Indicator] =
+        VAR _growth = [Net Revenue 30d Growth %]
+        RETURN
+            IF (
+                NOT ISBLANK ( _growth ),
+                SWITCH ( TRUE (), _growth >= 0.05, "▲ Up", _growth <= -0.05, "▼ Down", "► Flat" )
+            )
+    MEASURE '_Measures'[Trend Color] =
+        VAR _growth = [Net Revenue 30d Growth %]
+        RETURN
+            SWITCH (
+                TRUE (),
+                ISBLANK ( _growth ), "#839496",
+                _growth >= 0.05, "#859900",
+                _growth <= -0.05, "#dc322f",
+                "#839496"
+            )
+    MEASURE '_Measures'[Net Revenue 30d Change] =
+        [Net Revenue 30d] - [Net Revenue Prev 30d]
+    MEASURE '_Measures'[Units Sold 30d] =
+        VAR _anchor = MIN ( MAX ( dim_date[calendar_date] ), [_Last Sales Date] )
+        RETURN
+            IF (
+                NOT ISBLANK ( [Net Revenue 30d] ),
+                CALCULATE ( [Units Sold], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) )
+            )
+    MEASURE '_Measures'[Current List Price] =
+        SELECTEDVALUE ( dim_product[current_list_price_eur] )
+    MEASURE '_Measures'[Band Mean] =
+        VAR _g = [_Granularity]
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _end = [_Period End]
+        VAR _start = IF ( _g = 1, _end - 55, EOMONTH ( _end, -6 ) + 1 )
+        VAR _periods = IF ( _g = 1, 8, 6 )
+        RETURN
+            IF (
+                _g = 0,
+                [Net Revenue 30d Avg],
+                IF (
+                    NOT ISBLANK ( _last ) && _start >= _first && _end <= _last,
+                    DIVIDE (
+                        CALCULATE (
+                            [Net Revenue],
+                            REMOVEFILTERS ( dim_date ),
+                            DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                        ),
+                        _periods
+                    )
+                )
+            )
+    MEASURE '_Measures'[Band Std Dev] =
+        VAR _g = [_Granularity]
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _end = [_Period End]
+        VAR _start = IF ( _g = 1, _end - 55, EOMONTH ( _end, -6 ) + 1 )
+        VAR _hasWindow = NOT ISBLANK ( _last ) && _start >= _first && _end <= _last
+        RETURN
+            SWITCH (
+                TRUE (),
+                _g = 0, [Net Revenue 30d Std Dev],
+                NOT _hasWindow, BLANK (),
+                _g = 1,
+                    CALCULATE (
+                        STDEVX.S ( VALUES ( dim_date[week_start_date] ), COALESCE ( [Net Revenue], 0 ) ),
+                        REMOVEFILTERS ( dim_date ),
+                        DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                    ),
+                CALCULATE (
+                    STDEVX.S ( VALUES ( dim_date[month_start_date] ), COALESCE ( [Net Revenue], 0 ) ),
+                    REMOVEFILTERS ( dim_date ),
+                    DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                )
+            )
+    MEASURE '_Measures'[Band Upper (+1 SD)] =
+        [Band Mean] + [Band Std Dev]
+    MEASURE '_Measures'[Band Lower (-1 SD)] =
+        [Band Mean] - [Band Std Dev]
+    MEASURE '_Measures'[Net Revenue vs Band Mean %] =
+        DIVIDE ( [Net Revenue] - [Band Mean], [Band Mean] )
+    MEASURE '_Measures'[Band Signal] =
+        VAR _upper = [Band Upper (+1 SD)]
+        VAR _lower = [Band Lower (-1 SD)]
+        VAR _revenue = COALESCE ( [Net Revenue], 0 )
+        RETURN
+            IF (
+                NOT ISBLANK ( [Band Std Dev] ),
+                SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
+            )
+
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_date[year_month],
+    "Net Revenue", [Net Revenue],
+    "Net Revenue 30d Avg", [Net Revenue 30d Avg],
+    "Bollinger Upper", [Bollinger Upper (+1 SD)],
+    "Bollinger Lower", [Bollinger Lower (-1 SD)],
+    "Days Above Band", [Days Above Band],
+    "Days Below Band", [Days Below Band]
+)
+ORDER BY dim_date[year_month]

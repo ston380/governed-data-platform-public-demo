@@ -1,0 +1,26 @@
+model Model
+	culture: en-GB
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-FI
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["dim_customer","dim_date","dim_product","dim_store","fct_daily_store_weather","fct_sales"]
+
+annotation PBI_ProTooling = ["DaxQueryView_Desktop","DevMode"]
+
+ref table dim_customer
+ref table dim_date
+ref table dim_product
+ref table dim_store
+ref table fct_daily_store_weather
+ref table fct_sales
+ref table _Measures
+ref table Granularity
+
+ref cultureInfo en-GB
+

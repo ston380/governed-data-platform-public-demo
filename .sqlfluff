@@ -1,0 +1,25 @@
+[sqlfluff]
+dialect = athena
+templater = jinja
+max_line_length = 120
+exclude_rules = ST06, AM04, AM07, AL05, RF04
+large_file_skip_byte_limit = 50000
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+load_macros_from_path = transform/macros
+
+[sqlfluff:templater:jinja:context]
+target = {"name": "dev"}
+
+[sqlfluff:indentation]
+tab_space_size = 4
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower

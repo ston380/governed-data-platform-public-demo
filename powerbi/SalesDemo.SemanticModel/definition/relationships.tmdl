@@ -1,0 +1,24 @@
+relationship AutoDetected_d0d5d6dd-6bbd-4d4d-a20e-14a7ca0e88ea
+	fromColumn: fct_sales.customer_key
+	toColumn: dim_customer.customer_key
+
+relationship AutoDetected_559a827c-5d8b-4633-92b3-2710167ea65a
+	fromColumn: fct_daily_store_weather.date_key
+	toColumn: dim_date.date_key
+
+relationship AutoDetected_99242d6c-3ac4-4ec8-a40b-5d0faeee69cc
+	fromColumn: fct_sales.date_key
+	toColumn: dim_date.date_key
+
+relationship AutoDetected_afe9d973-6422-43dc-8fb6-8ecff5d14cd1
+	fromColumn: fct_sales.product_key
+	toColumn: dim_product.product_key
+
+relationship AutoDetected_9b5669d1-4c4f-4fb0-a56a-0b42eeb52214
+	fromColumn: fct_daily_store_weather.store_key
+	toColumn: dim_store.store_key
+
+relationship AutoDetected_4eb3089d-c6d5-4cdc-b478-c7b637d532fa
+	fromColumn: fct_sales.store_key
+	toColumn: dim_store.store_key
+

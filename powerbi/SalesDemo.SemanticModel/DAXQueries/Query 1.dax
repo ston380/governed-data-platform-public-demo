@@ -1,0 +1,61 @@
+// Bulk-add every measure to the model through Power BI Desktop's DAX query view:
+//   1. Create an empty table named _Measures first (Home > Enter data > Name: _Measures > Load).
+//   2. Open DAX query view (left rail), paste this whole file, then choose
+//      "Update model with changes" (or the "Update model: Add new measure" link above each one).
+// The same measures, with comments, are in measures.dax. Suggested formats are in the
+// trailing comments; set them in Measure tools > Format after adding.
+
+DEFINE
+    MEASURE '_Measures'[Net Revenue] = SUM ( fct_sales[net_revenue_eur] )                       // #,##0 €
+    MEASURE '_Measures'[Gross Margin] = SUM ( fct_sales[gross_margin_eur] )                     // #,##0 €
+    MEASURE '_Measures'[Gross Margin %] = DIVIDE ( [Gross Margin], [Net Revenue] )             // 0.0%
+    MEASURE '_Measures'[Orders] =
+        CALCULATE ( DISTINCTCOUNT ( fct_sales[order_id] ), fct_sales[is_completed] = TRUE () )  // #,##0
+    MEASURE '_Measures'[Units Sold] =
+        CALCULATE ( SUM ( fct_sales[quantity] ), fct_sales[is_completed] = TRUE () )            // #,##0
+    MEASURE '_Measures'[Average Order Value] = DIVIDE ( [Net Revenue], [Orders] )              // #,##0.00 €
+    MEASURE '_Measures'[Discount Amount] =
+        CALCULATE ( SUM ( fct_sales[discount_amount_eur] ), fct_sales[is_completed] = TRUE () ) // #,##0 €
+    MEASURE '_Measures'[Discount %] =
+        DIVIDE ( [Discount Amount], [Net Revenue] + [Discount Amount] )                       // 0.0%
+    MEASURE '_Measures'[Return Rate] =
+        DIVIDE (
+            CALCULATE ( DISTINCTCOUNT ( fct_sales[order_id] ), fct_sales[order_status] = "returned" ),
+            DISTINCTCOUNT ( fct_sales[order_id] )
+        )                                                                                      // 0.0%
+    MEASURE '_Measures'[Active Customers] =
+        CALCULATE (
+            DISTINCTCOUNT ( dim_customer[customer_id] ),
+            fct_sales,
+            fct_sales[is_completed] = TRUE (),
+            dim_customer[customer_key] <> "-1"
+        )                                                                                      // #,##0
+    MEASURE '_Measures'[Guest Order Share] =
+        DIVIDE ( CALCULATE ( [Orders], fct_sales[customer_key] = "-1" ), [Orders] )            // 0.0%
+    MEASURE '_Measures'[Net Revenue PY] =
+        CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( dim_date[calendar_date] ) )            // #,##0 €
+    MEASURE '_Measures'[Net Revenue YoY %] =
+        DIVIDE ( [Net Revenue] - [Net Revenue PY], [Net Revenue PY] )                          // 0.0%
+    MEASURE '_Measures'[Net Revenue MTD] = TOTALMTD ( [Net Revenue], dim_date[calendar_date] ) // #,##0 €
+    MEASURE '_Measures'[Net Revenue 7d Avg] =
+        AVERAGEX (
+            DATESINPERIOD ( dim_date[calendar_date], MAX ( dim_date[calendar_date] ), -7, DAY ),
+            [Net Revenue]
+        )                                                                                      // #,##0 €
+    MEASURE '_Measures'[Revenue per Store Day] = AVERAGE ( fct_daily_store_weather[net_revenue_eur] ) // #,##0 €
+    MEASURE '_Measures'[Avg Temperature (C)] = AVERAGE ( fct_daily_store_weather[temp_mean_c] ) // 0.0
+    MEASURE '_Measures'[Rainy Day Revenue Uplift %] =
+        VAR rainy = CALCULATE ( [Revenue per Store Day], fct_daily_store_weather[is_rainy_day] = TRUE () )
+        VAR dry = CALCULATE ( [Revenue per Store Day], fct_daily_store_weather[is_rainy_day] = FALSE () )
+        RETURN DIVIDE ( rainy - dry, dry )                                                     // 0.0%
+
+// Quick check that the measures work: shows one row per month after you run it.
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_date[year_month],
+    "Net Revenue", [Net Revenue],
+    "Orders", [Orders],
+    "AOV", [Average Order Value],
+    "Gross Margin %", [Gross Margin %]
+)
+ORDER BY dim_date[year_month]

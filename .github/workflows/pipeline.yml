@@ -1,0 +1,106 @@
+name: pipeline
+
+# Daily run: ingest (dlt -> bronze Iceberg), then dbt build (silver + gold).
+on:
+  schedule:
+    - cron: "30 5 * * *" # 05:30 UTC, after the ECB rates for the previous day are published
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "Ingestion sources (space separated)"
+        default: "mock fx weather"
+      full_refresh:
+        description: "Rebuild silver from scratch (dbt --full-refresh)"
+        type: boolean
+        default: false
+      maintenance:
+        description: "Run Iceberg OPTIMIZE/VACUUM on silver tables, and the retention job"
+        type: boolean
+        default: false
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  SDE_AWS_REGION: ${{ vars.AWS_REGION || 'eu-west-1' }}
+  SDE_LAKE_BUCKET: ${{ vars.SDE_LAKE_BUCKET }}
+  SDE_START_DATE: ${{ vars.SDE_START_DATE }}
+  DBT_PROFILES_DIR: ${{ github.workspace }}/transform
+  DBT_TARGET: dev
+
+jobs:
+  run:
+    if: vars.AWS_ROLE_ARN != ''
+    # Row data stays in eu-west-1: a CodeBuild-hosted runner there (infra/terraform/codebuild.tf).
+    runs-on: codebuild-sde-demo-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.SDE_AWS_REGION }}
+
+      - name: ingest (bronze)
+        # dlt restores pipeline state from the destination, so the ephemeral runner is fine
+        run: uv run python -m ingestion.pipelines.run ${{ inputs.sources || 'mock fx weather' }}
+
+      - name: privacy (apply the erasure list; retention on Sundays or on demand)
+        # Before dbt, so silver and gold are built without erased customers. Ingestion already
+        # skips them; this catches anything recorded since the last run (scripts/privacy.py).
+        run: |
+          if [ "${{ inputs.maintenance }}" = "true" ] || [ "$(date -u +%u)" = "7" ]; then
+            uv run python scripts/privacy.py retention
+          else
+            uv run python scripts/privacy.py apply
+          fi
+
+      - name: dbt deps
+        working-directory: transform
+        run: uv run dbt deps
+
+      - name: dbt source freshness
+        working-directory: transform
+        continue-on-error: true
+        run: uv run dbt source freshness
+
+      - name: dbt build (silver + gold)
+        working-directory: transform
+        run: uv run dbt build ${{ inputs.full_refresh && '--full-refresh' || '' }}
+
+      - name: lake formation (tag bronze/silver, opt the analyst in)
+        # dlt --refresh and dbt --full-refresh recreate tables, which drops their LF-tags and opt-ins.
+        # Until this runs, such a table is unreadable for the analyst (fails closed). Runs even if
+        # dbt failed, so the bronze tables loaded above are covered.
+        if: ${{ !cancelled() }}
+        run: uv run python scripts/apply_lf_governance.py
+
+      - name: iceberg maintenance (Sundays or on demand)
+        working-directory: transform
+        run: |
+          if [ "${{ inputs.maintenance }}" = "true" ] || [ "$(date -u +%u)" = "7" ]; then
+            uv run dbt run-operation iceberg_maintenance
+          else
+            echo "not Sunday - skipping"
+          fi
+
+      - name: upload dbt artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dbt-artifacts
+          path: |
+            transform/target/run_results.json
+            transform/target/manifest.json
+            transform/target/sources.json
+            transform/logs/
+          retention-days: 14
