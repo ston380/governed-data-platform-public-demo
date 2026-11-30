@@ -24,7 +24,13 @@ dlt · Amazon S3 · Apache Iceberg · AWS Glue · Amazon Athena · AWS Lake Form
 
 **All data is synthetic.** The "Westport Coffee" chain and its customers are generated; exchange rates and weather are real public data.
 
-## Contact
-Interested in a platform like this for your organisation? email vesa.valinen@westporthorizon.com · [LinkedIn](https://fi.linkedin.com/in/vesavalinen)
+## Beyond this demo
+This project is deliberately lean: a complete, automated and governed data platform that runs for about $1–2 a month in cloud costs. It shows how much a well-designed platform can deliver on a modest budget.
+
+Westport Horizon LLC also delivers **enterprise-grade data platforms on Snowflake** and other leading cloud data platforms, for organisations that need greater scale, stricter security and compliance controls, and an operating model that fits their teams.
+
+Whatever your scope and budget, we're ready to build a robust data platform around your business needs, and to hand it over documented so your team can run it with confidence.
+
+**Let's talk:** email vesa.valinen@westporthorizon.com · [LinkedIn](https://fi.linkedin.com/in/vesavalinen)
 
 © 2026 Westport Horizon LLC. All rights reserved. The code is shared for viewing as a portfolio showcase; no licence to use or copy it is granted.
