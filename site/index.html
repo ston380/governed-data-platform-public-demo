@@ -106,7 +106,7 @@
     <nav>
       <a href="#how">How it works</a>
       <a href="#governance">Governance</a>
-      <a href="#report">Live report</a>
+      <a href="#report">Report</a>
       <a href="#explore">Explore</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -118,9 +118,9 @@
   <div class="wrap">
     <div class="eyebrow">Data platform · case study</div>
     <h1>A governed analytics platform,<br><span>from raw data to board report</span></h1>
-    <p class="lead">Every morning, this platform collects sales, exchange rates and weather, lands them in a cloud data lake, turns them into tested report-ready tables and serves them to Power BI. Personal data is controlled at column level, can be erased on request and never leaves the EU. It runs unattended for about the price of a coffee a month.</p>
+    <p class="lead">Every morning, this platform collects sales, exchange rates and weather, lands them in a cloud data lake and turns them into tested report-ready tables for Power BI. Personal data is controlled at column level, can be erased on request and never leaves the EU. It runs unattended for about the price of a coffee a month.</p>
     <div class="cta">
-      <a class="btn primary" href="#report">See the live report</a>
+      <a class="btn primary" href="#report">See the report</a>
       <a class="btn ghost" href="presentation.html">Five-minute overview</a>
       <a class="btn ghost" href="technical-overview.html">Technical overview</a>
     </div>
@@ -128,7 +128,7 @@
       <div class="stat"><div class="v">3</div><div class="k">data sources: 2 public APIs, 1 retail system</div></div>
       <div class="stat"><div class="v">21</div><div class="k">tables in bronze, silver and gold</div></div>
       <div class="stat"><div class="v">50</div><div class="k">data tests on every run</div></div>
-      <div class="stat"><div class="v">Daily</div><div class="k">automated run, no manual steps</div></div>
+      <div class="stat"><div class="v">Daily</div><div class="k">automated data run, no manual steps</div></div>
       <div class="stat"><div class="v">EU</div><div class="k">all processing in Ireland (eu-west-1)</div></div>
       <div class="stat"><div class="v">$1–2</div><div class="k">AWS cost per month at this scale</div></div>
     </div>
@@ -144,7 +144,7 @@
       <div class="step"><div class="n" style="background:#0f766e">1</div><h3>Collect</h3><p>New orders, customers and products, plus real ECB exchange rates and daily weather for every store city. Loads are incremental and safe to rerun.</p><div class="tools">dlt · Python</div></div>
       <div class="step" style="background:var(--bronze-soft)"><div class="n" style="background:var(--bronze)">2</div><h3>Store</h3><p>A raw, append-only copy in an open-format lake: every load traceable, history kept, nothing locked into a vendor.</p><div class="tools">S3 · Apache Iceberg · Glue</div></div>
       <div class="step" style="background:var(--silver-soft)"><div class="n" style="background:var(--silver)">3</div><h3>Clean and model</h3><p>Deduplicated, typed, history-aware tables, then a star schema with point-in-time prices, customer segments and exchange rates. Tested on every run.</p><div class="tools">dbt · Athena · SQL</div></div>
-      <div class="step" style="background:var(--gold-soft)"><div class="n" style="background:var(--gold)">4</div><h3>Report</h3><p>Revenue, margin, customers and trends in Power BI, with 89 business measures and fast imported data: no query cost per click.</p><div class="tools">Power BI · DAX</div></div>
+      <div class="step" style="background:var(--gold-soft)"><div class="n" style="background:var(--gold)">4</div><h3>Report</h3><p>Revenue, margin, customers and trends in Power BI, with 89 business measures and fast imported data: no query cost per click. The report itself is refreshed by hand, not daily.</p><div class="tools">Power BI · DAX</div></div>
     </div>
   </div>
 </section>
@@ -167,12 +167,13 @@
 
 <section id="report">
   <div class="wrap">
-    <div class="eyebrow">Live report</div>
+    <div class="eyebrow">The report</div>
     <h2>The result: a report people actually use</h2>
     <p class="lead">Overview and trends for the whole chain: revenue and margin in euros from sales in seven currencies, customer segments, and store and product performance, by day, week or month. Click around: it's the real report on synthetic data.</p>
+    <p class="lead"><b>A note on freshness:</b> the data platform refreshes every day, automatically. This published report doesn't: it is a snapshot refreshed and republished by hand, so it may be several days behind the latest data.</p>
     <div class="report">
       <iframe title="Westport Coffee sales report (Power BI)" src="https://app.powerbi.com/view?r=eyJrIjoiYTRjMzY5NjktMWI1OS00ZjgzLThhODMtYjRmNjE4MzFiMzIzIiwidCI6ImM5YTZlNGU3LTZjMTAtNDI2ZS1hMjc3LTY2MzNkNDk5ODY5NSJ9&amp;pageName=overview" allowfullscreen loading="lazy"></iframe>
-      <div class="bar"><span>Power BI report on synthetic data, a published snapshot</span><a href="https://app.powerbi.com/view?r=eyJrIjoiYTRjMzY5NjktMWI1OS00ZjgzLThhODMtYjRmNjE4MzFiMzIzIiwidCI6ImM5YTZlNGU3LTZjMTAtNDI2ZS1hMjc3LTY2MzNkNDk5ODY5NSJ9&amp;pageName=overview" target="_blank" rel="noopener">Open full screen ↗</a></div>
+      <div class="bar"><span>Power BI report on synthetic data: a snapshot refreshed by hand, so it may be several days old</span><a href="https://app.powerbi.com/view?r=eyJrIjoiYTRjMzY5NjktMWI1OS00ZjgzLThhODMtYjRmNjE4MzFiMzIzIiwidCI6ImM5YTZlNGU3LTZjMTAtNDI2ZS1hMjc3LTY2MzNkNDk5ODY5NSJ9&amp;pageName=overview" target="_blank" rel="noopener">Open full screen ↗</a></div>
     </div>
   </div>
 </section>
@@ -202,7 +203,6 @@
       <p>Westport Horizon LLC also delivers <b style="color:#fff">enterprise-grade data platforms on Snowflake</b> and other leading cloud data platforms, with the scale, security and compliance controls that larger organisations need.</p>
       <p>Whatever your scope and budget, we're ready to build a robust data platform around your business needs, governed from day one and handed over documented so your team can run it. Let's talk about your data.</p>
       <div class="ways">
-        <span class="way">vesa.valinen@westporthorizon.com</span>
         <a class="way" href="https://fi.linkedin.com/in/vesavalinen" target="_blank" rel="noopener">LinkedIn ↗</a>
       </div>
     </div>

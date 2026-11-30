@@ -1,9 +1,9 @@
 # Governed data platform: public demo
 
-A production-style analytics platform on AWS, built end to end by **Westport Horizon LLC**. Every day it collects data from three sources, lands it in an Apache Iceberg lake on S3, models it with dbt into a tested star schema, and serves it to Power BI.
+A production-style analytics platform on AWS, built end to end by **Westport Horizon LLC**. Every day it collects data from three sources, lands it in an Apache Iceberg lake on S3 and models it with dbt into a tested star schema. Power BI reads that star schema; the published report is refreshed by hand, so it can lag the daily data by several days.
 
 **See it in action:** https://demo.westporthorizon.com/
-- the live Power BI report,
+- the Power BI report (a snapshot refreshed by hand, so it may be a few days behind the daily data),
 - the business and technical presentations,
 - the dbt lineage docs.
 
@@ -31,6 +31,6 @@ Westport Horizon LLC also delivers **enterprise-grade data platforms on Snowflak
 
 Whatever your scope and budget, we're ready to build a robust data platform around your business needs, and to hand it over documented so your team can run it with confidence.
 
-**Let's talk:** email vesa.valinen@westporthorizon.com · [LinkedIn](https://fi.linkedin.com/in/vesavalinen)
+**Let's talk:** [LinkedIn](https://fi.linkedin.com/in/vesavalinen)
 
 © 2026 Westport Horizon LLC. All rights reserved. The code is shared for viewing as a portfolio showcase; no licence to use or copy it is granted.
