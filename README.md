@@ -31,6 +31,6 @@ Westport Horizon LLC also delivers **enterprise-grade data platforms on Snowflak
 
 Whatever your scope and budget, we're ready to build a robust data platform around your business needs, and to hand it over documented so your team can run it with confidence.
 
-**Let's talk:** email vesa.valinen@westporthorizon.com · [LinkedIn](https://fi.linkedin.com/in/vesavalinen)
+**Let's talk:** email [vesa.valinen@westporthorizon.com](mailto:vesa.valinen@westporthorizon.com) · [LinkedIn](https://fi.linkedin.com/in/vesavalinen)
 
 © 2026 Westport Horizon LLC. All rights reserved. The code is shared for viewing as a portfolio showcase; no licence to use or copy it is granted.
