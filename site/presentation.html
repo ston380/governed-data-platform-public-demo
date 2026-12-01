@@ -24,8 +24,11 @@
   b { font-weight: 600; color: var(--ink); }
 
   /* ---------- deck frame ---------- */
-  .stage { position: fixed; inset: 0 0 52px 0; display: grid; place-items: center; }
-  .deck { width: 1280px; height: 720px; position: relative; transform-origin: center center; }
+  /* The deck is a fixed 1280×720 canvas, centred and scaled to the window by fit() below. */
+  .stage { position: fixed; inset: 0 0 52px 0; overflow: hidden; }
+  .deck { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform: translate(-50%, -50%); transform-origin: center center; }
+  .rotate { display: none; position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10; text-align: center; font-family: var(--mono); font-size: 12px; letter-spacing: .05em; color: var(--meta); }
+  @media (orientation: portrait) and (max-width: 700px) { .rotate { display: block; } }
   .slide {
     position: absolute; inset: 0; width: 1280px; height: 720px; background: var(--bg);
     padding: 52px 64px 44px; display: none; flex-direction: column;
@@ -156,14 +159,16 @@
   .controls:hover, .controls:focus-within { opacity: 1; }
   .controls button { background: transparent; border: 0; color: var(--accent); width: 30px; height: 30px; border-radius: var(--r-md); cursor: pointer; font-size: 16px; }
   .controls button:hover { background: var(--accent-hover); }
+  @media (hover: none) { .controls { opacity: 1; } .controls button { width: 40px; height: 40px; font-size: 20px; } }
   .controls .count { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 
   /* ---------- print: one slide per page ---------- */
   @page { size: 1280px 720px; margin: 0; }
   @media print {
     html, body { height: auto; overflow: visible; background: var(--bg); }
-    .stage { position: static; display: block; }
-    .deck { transform: none !important; width: 1280px; height: auto; }
+    .stage { position: static; display: block; overflow: visible; }
+    .rotate { display: none !important; }
+    .deck { position: static; transform: none !important; width: 1280px; height: auto; }
     .slide { display: flex !important; position: relative; border: 0; page-break-after: always; break-after: page; }
     .slide:last-child { page-break-after: auto; break-after: auto; }
     .controls { display: none; }
@@ -691,6 +696,8 @@
 </div>
 </div>
 
+<p class="rotate">Turn your phone sideways for a larger slide · swipe to move</p>
+
 <div class="controls" aria-label="Slide controls">
   <button id="prev" aria-label="Previous slide">‹</button>
   <span class="count" id="count">1 / 5</span>
@@ -715,9 +722,21 @@
     if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
   }
   function fit() {
-    var s = Math.min((window.innerWidth - 40) / 1280, (window.innerHeight - 52 - 24) / 720);
-    deck.style.transform = 'scale(' + s + ')';
+    var pad = window.innerWidth < 700 ? 8 : 40;
+    var s = Math.min((window.innerWidth - pad) / 1280, (window.innerHeight - 52 - pad * 0.6) / 720);
+    deck.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
   }
+  // Swipe left or right on touch screens.
+  var tx = null, ty = 0;
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } else { tx = null; }
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    tx = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) show(dx < 0 ? i + 1 : i - 1);
+  }, { passive: true });
   document.addEventListener('keydown', function (e) {
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].indexOf(e.key) > -1) { e.preventDefault(); show(i + 1); }
     if (['ArrowLeft', 'PageUp', 'Backspace'].indexOf(e.key) > -1) { e.preventDefault(); show(i - 1); }
