@@ -951,6 +951,132 @@ table _Measures
 		displayFolder: Helpers
 		lineageTag: 0b168b98-060f-4d47-99d7-17a79848b1a2
 
+	/// A financial statement line in EUR. Income statement and cash flow lines add up the months in context; balance sheet lines and cash at end of period show the last month end, cash at beginning of period the first. With no single entity in context it is the group figure, eliminations included.
+	measure 'Statement Amount' =
+			VAR _type = SELECTEDVALUE ( dim_statement_line[line_type] )
+			VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement] )
+			VAR _first = MIN ( fct_financial_statements[month_end_date] )
+			VAR _last = MAX ( fct_financial_statements[month_end_date] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        _stmt = "BS" || _type = "closing", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _last ),
+			        _type = "opening", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _first ),
+			        SUM ( fct_financial_statements[amount_eur] )
+			    )
+		formatString: #,0.00 €
+		displayFolder: Financial statements
+		lineageTag: 747a0579-8fdc-401c-bc66-b41357f5b2f6
+
+	/// The same line in the entity's own currency. Blank unless one legal entity (not the eliminations) is in context.
+	measure 'Statement Amount Local' =
+			VAR _entity = SELECTEDVALUE ( dim_legal_entity[entity_id] )
+			RETURN
+			    IF ( NOT ISBLANK ( _entity ) && _entity <> "ELIM",
+			        VAR _type = SELECTEDVALUE ( dim_statement_line[line_type] )
+			        VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement] )
+			        VAR _first = MIN ( fct_financial_statements[month_end_date] )
+			        VAR _last = MAX ( fct_financial_statements[month_end_date] )
+			        RETURN
+			            SWITCH (
+			                TRUE (),
+			                _stmt = "BS" || _type = "closing", CALCULATE ( SUM ( fct_financial_statements[amount_local] ), fct_financial_statements[month_end_date] = _last ),
+			                _type = "opening", CALCULATE ( SUM ( fct_financial_statements[amount_local] ), fct_financial_statements[month_end_date] = _first ),
+			                SUM ( fct_financial_statements[amount_local] )
+			            )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial statements
+		lineageTag: 2808a885-cdc3-48b3-94ea-2d9071fd462c
+
+	/// The period the statements cover, for example 1 Aug 2026 – 31 Oct 2026, flagged when the last month is still open.
+	measure 'Statement Period Label' =
+			VAR _from = MIN ( fct_financial_statements[period_start_date] )
+			VAR _to = MAX ( fct_financial_statements[period_end_date] )
+			VAR _monthEnd = MAX ( fct_financial_statements[month_end_date] )
+			RETURN
+			    IF (
+			        ISBLANK ( _to ),
+			        [_Blank Text],
+			        "Income statement and cash flows " & FORMAT ( _from, "d mmm yyyy" ) & " – " & FORMAT ( _to, "d mmm yyyy" ) & " · balance sheet at " & FORMAT ( _to, "d mmm yyyy" )
+			            & IF ( _to < _monthEnd, " (month to date)" )
+			    )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: c82a5850-9721-4218-bef9-c34d5b4d28be
+
+	/// The statement line in context, first tooltip row: up to 24 characters, broken at the last space before them. A card value doesn't wrap, so long names are split over two cards.
+	measure 'Tooltip Statement Line 1' =
+			VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
+			VAR _limit = 24
+			VAR _cut =
+			    IF (
+			        LEN ( _name ) > _limit,
+			        MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
+			    )
+			RETURN
+			    IF ( ISBLANK ( _cut ), _name, LEFT ( _name, _cut - 1 ) )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: a8081d14-b461-41ab-9900-26301d71535d
+
+	/// The rest of the statement line after Tooltip Statement Line 1, second tooltip row. Empty text (not blank) when the name fits on one row.
+	measure 'Tooltip Statement Line 2' =
+			VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
+			VAR _limit = 24
+			VAR _cut =
+			    IF (
+			        LEN ( _name ) > _limit,
+			        MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
+			    )
+			RETURN
+			    IF ( ISBLANK ( _cut ), "", MID ( _name, _cut + 1, LEN ( _name ) ) )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: ed5cdce2-51f2-4860-8585-507e4858888f
+
+	/// The statement in context in capitals, for example BALANCE SHEET, for the first tooltip header row.
+	measure 'Tooltip Statement Name' =
+			VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement_name] )
+			RETURN IF ( NOT ISBLANK ( _stmt ), UPPER ( _stmt ) )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: c4839d59-2ba0-449b-b654-003b4ed0da09
+
+	/// The legal entity in context, for example Westport Coffee Sverige AB, or Group when none is, for the second tooltip header row.
+	measure 'Tooltip Statement Entity' =
+			IF (
+			    NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
+			    SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
+			)
+		isHidden
+		displayFolder: Helpers
+		lineageTag: fdd0dbea-3735-4181-a6b4-daeea4e1422d
+
+	/// The line in the entity's currency, as card text, or --- for the group and the eliminations.
+	measure 'Tooltip Statement Local Label' =
+			VAR _v = [Statement Amount Local]
+			VAR _cur = SELECTEDVALUE ( dim_legal_entity[currency_code] )
+			RETURN IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "#,0.00" ) & " " & _cur )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 4f8ec025-0e23-41e7-94aa-f876b81e04c4
+
+	/// Local currency per EUR implied by the line (local amount / EUR amount), as card text. Balance sheet lines show the closing rate, income statement lines the average of the daily rates they were translated at; equity lines carry historical rates. --- where there is nothing to translate.
+	measure 'Tooltip Statement Rate Label' =
+			VAR _local = [Statement Amount Local]
+			VAR _eur = [Statement Amount]
+			VAR _cur = SELECTEDVALUE ( dim_legal_entity[currency_code] )
+			RETURN
+			    IF (
+			        ISBLANK ( _local ) || _cur = "EUR" || ABS ( _eur ) < 0.01,
+			        [_Blank Text],
+			        FORMAT ( DIVIDE ( _local, _eur ), "0.0000" ) & " " & _cur & " / EUR"
+			    )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: faf483e7-6ee1-48eb-8845-5ac57ad6f706
+
 	column Column
 		isHidden
 		formatString: 0

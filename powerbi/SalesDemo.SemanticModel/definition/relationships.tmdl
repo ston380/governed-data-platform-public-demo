@@ -22,3 +22,15 @@ relationship AutoDetected_4eb3089d-c6d5-4cdc-b478-c7b637d532fa
 	fromColumn: fct_sales.store_key
 	toColumn: dim_store.store_key
 
+relationship af1ce98e-2782-4a12-aa30-3a09b8bebe1f
+	fromColumn: fct_financial_statements.date_key
+	toColumn: dim_date.date_key
+
+relationship 5d3bc115-41f3-4cf4-a18f-759e429a0249
+	fromColumn: fct_financial_statements.entity_id
+	toColumn: dim_legal_entity.entity_id
+
+relationship d3c2f084-167d-4601-b82c-0c67f9fac701
+	fromColumn: fct_financial_statements.line_code
+	toColumn: dim_statement_line.line_code
+

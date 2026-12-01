@@ -136,19 +136,19 @@
   <div class="wrap">
     <div class="eyebrow">Data platform · case study</div>
     <h1>A governed analytics platform,<br><span>from raw data to board report</span></h1>
-    <p class="lead">Every morning, this platform collects sales, exchange rates and weather, lands them in a cloud data lake and turns them into tested report-ready tables for Power BI. Personal data is controlled at column level, can be erased on request and never leaves the EU. It runs unattended for about the price of a coffee a month.</p>
+    <p class="lead">Every morning, this platform collects sales, finance data, exchange rates and weather, lands them in a cloud data lake and turns them into tested report-ready tables for Power BI. Personal data is controlled at column level, can be erased on request and never leaves the EU. It runs unattended for about the price of a coffee a month.</p>
     <div class="cta">
       <a class="btn primary" href="#report">See the report</a>
       <a class="btn ghost" href="presentation.html">Five-minute overview</a>
       <a class="btn ghost" href="technical-overview.html">Technical overview</a>
     </div>
     <div class="stats">
-      <div class="stat"><div class="v">3</div><div class="k">data sources: 2 public APIs, 1 retail system</div></div>
-      <div class="stat"><div class="v">21</div><div class="k">tables in bronze, silver and gold</div></div>
-      <div class="stat"><div class="v">50</div><div class="k">data tests on every run</div></div>
+      <div class="stat"><div class="v">4</div><div class="k">data sources: 2 public APIs, mock retail and ERP systems</div></div>
+      <div class="stat"><div class="v">43</div><div class="k">tables in bronze, silver and gold</div></div>
+      <div class="stat"><div class="v">93</div><div class="k">data tests on every run</div></div>
       <div class="stat"><div class="v">Daily</div><div class="k">automated data run, no manual steps</div></div>
       <div class="stat"><div class="v">EU</div><div class="k">all processing in Ireland (eu-west-1)</div></div>
-      <div class="stat"><div class="v">$1–2</div><div class="k">AWS cost per month at this scale</div></div>
+      <div class="stat"><div class="v">$1–2.40</div><div class="k">AWS cost per month at this scale</div></div>
     </div>
   </div>
 </section>
@@ -167,10 +167,10 @@
       </aside>
     </div>
     <div class="flow">
-      <div class="step" style="--c:var(--step-source);--s:var(--step-source-soft);--b:var(--step-source-line)"><div class="n">1</div><h3>Collect</h3><p>New orders, customers and products, plus real ECB exchange rates and daily weather for every store city. Loads are incremental and safe to rerun.</p><div class="tools">dlt · Python</div></div>
+      <div class="step" style="--c:var(--step-source);--s:var(--step-source-soft);--b:var(--step-source-line)"><div class="n">1</div><h3>Collect</h3><p>New orders, customers and products, supplier invoices, payroll and fixed assets, plus real ECB exchange rates and daily weather for every store city. Loads are incremental and safe to rerun.</p><div class="tools">dlt · Python</div></div>
       <div class="step" style="--c:var(--bronze);--s:var(--bronze-soft);--b:var(--wph-bronze-line)"><div class="n">2</div><h3>Store</h3><p>A raw, append-only copy in an open-format lake: every load traceable, history kept, nothing locked into a vendor.</p><div class="tools">S3 · Apache Iceberg · Glue</div></div>
       <div class="step" style="--c:var(--silver);--s:var(--silver-soft);--b:var(--wph-silver-line)"><div class="n">3</div><h3>Clean and model</h3><p>Deduplicated, typed, history-aware tables, then a star schema with point-in-time prices, customer segments and exchange rates. Tested on every run.</p><div class="tools">dbt · Athena · SQL</div></div>
-      <div class="step" style="--c:var(--gold);--s:var(--gold-soft);--b:var(--wph-gold-line)"><div class="n">4</div><h3>Report</h3><p>Revenue, margin, customers and trends in Power BI, with 89 business measures and fast imported data: no query cost per click. The report itself is refreshed by hand, not daily.</p><div class="tools">Power BI · DAX</div></div>
+      <div class="step" style="--c:var(--gold);--s:var(--gold-soft);--b:var(--wph-gold-line)"><div class="n">4</div><h3>Report</h3><p>Revenue, margin, customers and trends in Power BI, with 98 business measures and fast imported data: no query cost per click. The report itself is refreshed by hand, not daily.</p><div class="tools">Power BI · DAX</div></div>
     </div>
   </div>
 </section>
@@ -233,7 +233,7 @@
     <div class="contact">
       <div class="eyebrow">Beyond this demo</div>
       <h2>From a lean start to an enterprise platform</h2>
-      <p>This demo is deliberately lean: a complete, governed platform for a dollar or two a month, built to show what a well-designed platform delivers on a modest budget.</p>
+      <p>This demo is deliberately lean: a complete, governed platform for a couple of dollars a month, built to show what a well-designed platform delivers on a modest budget.</p>
       <p>Westport Horizon LLC also delivers <b>enterprise-grade data platforms on Snowflake</b> and other leading cloud data platforms, with the scale, security and compliance controls that larger organisations need.</p>
       <p>Whatever your scope and budget, we're ready to build a robust data platform around your business needs, governed from day one and handed over documented so your team can run it. Let's talk about your data.</p>
       <div class="ways">

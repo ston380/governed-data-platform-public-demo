@@ -30,3 +30,27 @@ models:
     gold:
       +schema: gold
       +materialized: table
+      finance:
+        postings:
+          # inlined as CTEs into fct_gl_journal_lines: no tables, no extra Athena queries
+          +materialized: ephemeral
+
+# Reference data for the finance models (chart of accounts, statement layout). Lands in sde_silver.
+# Iceberg like the models: a Hive seed is created by CTAS without a location when the workgroup
+# enforces its result location, so Athena wrote it to athena-results/<workgroup>/tables/ (expires
+# after 7 days, outside Lake Formation's registered sde_silver/, unreadable for the analyst).
+seeds:
+  sde:
+    +schema: silver
+    +table_type: iceberg
+    +format: parquet
+    +write_compression: zstd
+    chart_of_accounts:
+      +column_types:
+        account_code: varchar(4)
+        is_intercompany: boolean
+    statement_lines:
+      +column_types:
+        sort_order: integer
+        rollup_from: integer
+        rollup_to: integer

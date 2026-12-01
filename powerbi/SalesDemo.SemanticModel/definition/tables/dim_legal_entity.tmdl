@@ -1,0 +1,105 @@
+table dim_legal_entity
+	lineageTag: a935ed4a-58db-4e02-b431-07eb7e1bc028
+
+	column entity_key
+		dataType: string
+		isHidden
+		lineageTag: c404e2c8-8e5e-46b5-bfb5-85ef9c62cc85
+		summarizeBy: none
+		sourceColumn: entity_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column entity_id
+		dataType: string
+		lineageTag: 47605c27-adb8-4037-9589-095440ee8ed7
+		summarizeBy: none
+		sourceColumn: entity_id
+		sortByColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column entity_name
+		dataType: string
+		lineageTag: 3f618586-79f4-41a0-85fd-b4b3c4b1e8cf
+		summarizeBy: none
+		sourceColumn: entity_name
+		sortByColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column country_code
+		dataType: string
+		lineageTag: 28dc5dc3-08fa-4690-94ab-c7da7b14b077
+		summarizeBy: none
+		sourceColumn: country_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column currency_code
+		dataType: string
+		lineageTag: edf6f526-6ddf-4871-8244-af2c1f41a72f
+		summarizeBy: none
+		sourceColumn: currency_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column parent_entity_id
+		dataType: string
+		isHidden
+		lineageTag: 97daf239-861b-4e18-af78-66d517570a1e
+		summarizeBy: none
+		sourceColumn: parent_entity_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_parent
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 486a00a2-c21a-4e86-aae2-b8eceeffdea4
+		summarizeBy: none
+		sourceColumn: is_parent
+
+		annotation SummarizationSetBy = Automatic
+
+	column vat_rate
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 15855026-0ce6-48e1-9d00-e8153ecb9016
+		summarizeBy: none
+		sourceColumn: vat_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column income_tax_rate
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 8eefdc92-5b73-427c-aa45-97b1898f0d2a
+		summarizeBy: none
+		sourceColumn: income_tax_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column sort_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 80e0d471-d78e-4bab-8607-2b72d4faf1da
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_legal_entity = m
+		mode: import
+		source =
+				let
+				  Source = AmazonAthena.Databases("sde-athena", null, []),
+				  #"Navigation 1" = Source{[Name = "AwsDataCatalog", Kind = "Database"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "sde_gold", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "dim_legal_entity", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

@@ -67,6 +67,20 @@ def _tags(lf, database: str, table: str) -> tuple[set[str], dict[str, set[str]]]
     return on_table, on_cols
 
 
+def _add_tag(lf, ref: str, resource: dict, value: str) -> list[str]:
+    """Attach sensitivity=<value>; return the refusals.
+
+    AddLFTagsToResource doesn't raise when Lake Formation refuses a tag: it returns HTTP 200
+    with the refusal in Failures. Unchecked, a missing ASSOCIATE grant passed silently and left every
+    table the pipeline created untagged (lessons-learned D10).
+    """
+    res = lf.add_lf_tags_to_resource(Resource=resource, LFTags=[{"TagKey": TAG_KEY, "TagValues": [value]}])
+    return [
+        f"{ref}: {TAG_KEY}={value}: {f['Error']['ErrorCode']}: {f['Error']['ErrorMessage']}"
+        for f in res.get("Failures", [])
+    ]
+
+
 def _opted_in(lf, principal: str, database: str, table: str) -> bool:
     res = lf.list_lake_formation_opt_ins(
         Principal={"DataLakePrincipalIdentifier": principal},
@@ -89,6 +103,7 @@ def main() -> int:
     pii = pii_columns()
 
     gaps: list[str] = []
+    failures: list[str] = []
     for database in GOVERNED:
         names = [
             t["Name"]
@@ -101,9 +116,8 @@ def main() -> int:
             if "internal" not in on_table:
                 gaps.append(f"{ref}: table tag {TAG_KEY}=internal")
                 if not args.check:
-                    lf.add_lf_tags_to_resource(
-                        Resource={"Table": {"DatabaseName": database, "Name": table}},
-                        LFTags=[{"TagKey": TAG_KEY, "TagValues": ["internal"]}],
+                    failures += _add_tag(
+                        lf, ref, {"Table": {"DatabaseName": database, "Name": table}}, "internal"
                     )
             declared = pii.get((database, table), set())
             missing_cols = sorted(c for c in declared if c in on_cols and "pii" not in on_cols[c])
@@ -113,15 +127,17 @@ def main() -> int:
             if missing_cols:
                 gaps.append(f"{ref}: column tag {TAG_KEY}=pii on {', '.join(missing_cols)}")
                 if not args.check:
-                    lf.add_lf_tags_to_resource(
-                        Resource={
+                    failures += _add_tag(
+                        lf,
+                        ref,
+                        {
                             "TableWithColumns": {
                                 "DatabaseName": database,
                                 "Name": table,
                                 "ColumnNames": missing_cols,
                             }
                         },
-                        LFTags=[{"TagKey": TAG_KEY, "TagValues": ["pii"]}],
+                        "pii",
                     )
             for principal in principals:
                 if not _opted_in(lf, principal, database, table):
@@ -136,6 +152,11 @@ def main() -> int:
     for gap in gaps:
         print(f"{verb}: {gap}")
     print(f"{len(gaps)} change(s) {verb}" if gaps else "all governed tables are tagged and opted in")
+    if failures:
+        for failure in failures:
+            print(f"FAILED: {failure}")
+        print(f"{len(failures)} tag change(s) refused: those tables stay unreadable for the analyst")
+        return 1
     return 1 if (args.check and gaps) else 0
 
 

@@ -358,6 +358,59 @@ DEFINE
         VAR _s = [Band Signal]
         RETURN
             IF ( ISBLANK ( _s ), [_Blank Text], SWITCH ( _s, 1, "Above", -1, "Below", "Inside" ) )
+    MEASURE '_Measures'[Statement Period Label] =
+        VAR _from = MIN ( fct_financial_statements[period_start_date] )
+        VAR _to = MAX ( fct_financial_statements[period_end_date] )
+        VAR _monthEnd = MAX ( fct_financial_statements[month_end_date] )
+        RETURN
+            IF (
+                ISBLANK ( _to ),
+                [_Blank Text],
+                "Income statement and cash flows " & FORMAT ( _from, "d mmm yyyy" ) & " – " & FORMAT ( _to, "d mmm yyyy" ) & " · balance sheet at " & FORMAT ( _to, "d mmm yyyy" )
+                    & IF ( _to < _monthEnd, " (month to date)" )
+            )
+    MEASURE '_Measures'[Tooltip Statement Line 1] =
+        VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
+        VAR _limit = 24
+        VAR _cut =
+            IF (
+                LEN ( _name ) > _limit,
+                MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
+            )
+        RETURN
+            IF ( ISBLANK ( _cut ), _name, LEFT ( _name, _cut - 1 ) )
+    MEASURE '_Measures'[Tooltip Statement Line 2] =
+        VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
+        VAR _limit = 24
+        VAR _cut =
+            IF (
+                LEN ( _name ) > _limit,
+                MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
+            )
+        RETURN
+            IF ( ISBLANK ( _cut ), "", MID ( _name, _cut + 1, LEN ( _name ) ) )
+    MEASURE '_Measures'[Tooltip Statement Name] =
+        VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement_name] )
+        RETURN IF ( NOT ISBLANK ( _stmt ), UPPER ( _stmt ) )
+    MEASURE '_Measures'[Tooltip Statement Entity] =
+        IF (
+            NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
+            SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
+        )
+    MEASURE '_Measures'[Tooltip Statement Local Label] =
+        VAR _v = [Statement Amount Local]
+        VAR _cur = SELECTEDVALUE ( dim_legal_entity[currency_code] )
+        RETURN IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "#,0.00" ) & " " & _cur )
+    MEASURE '_Measures'[Tooltip Statement Rate Label] =
+        VAR _local = [Statement Amount Local]
+        VAR _eur = [Statement Amount]
+        VAR _cur = SELECTEDVALUE ( dim_legal_entity[currency_code] )
+        RETURN
+            IF (
+                ISBLANK ( _local ) || _cur = "EUR" || ABS ( _eur ) < 0.01,
+                [_Blank Text],
+                FORMAT ( DIVIDE ( _local, _eur ), "0.0000" ) & " " & _cur & " / EUR"
+            )
     MEASURE '_Measures'[Avg Daily Revenue] =
         VAR _first = [_First Sales Date]
         VAR _last = [_Last Sales Date]
@@ -533,6 +586,34 @@ DEFINE
             IF (
                 NOT ISBLANK ( [Band Std Dev] ),
                 SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
+            )
+    MEASURE '_Measures'[Statement Amount] =
+        VAR _type = SELECTEDVALUE ( dim_statement_line[line_type] )
+        VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement] )
+        VAR _first = MIN ( fct_financial_statements[month_end_date] )
+        VAR _last = MAX ( fct_financial_statements[month_end_date] )
+        RETURN
+            SWITCH (
+                TRUE (),
+                _stmt = "BS" || _type = "closing", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _last ),
+                _type = "opening", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _first ),
+                SUM ( fct_financial_statements[amount_eur] )
+            )
+    MEASURE '_Measures'[Statement Amount Local] =
+        VAR _entity = SELECTEDVALUE ( dim_legal_entity[entity_id] )
+        RETURN
+            IF ( NOT ISBLANK ( _entity ) && _entity <> "ELIM",
+                VAR _type = SELECTEDVALUE ( dim_statement_line[line_type] )
+                VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement] )
+                VAR _first = MIN ( fct_financial_statements[month_end_date] )
+                VAR _last = MAX ( fct_financial_statements[month_end_date] )
+                RETURN
+                    SWITCH (
+                        TRUE (),
+                        _stmt = "BS" || _type = "closing", CALCULATE ( SUM ( fct_financial_statements[amount_local] ), fct_financial_statements[month_end_date] = _last ),
+                        _type = "opening", CALCULATE ( SUM ( fct_financial_statements[amount_local] ), fct_financial_statements[month_end_date] = _first ),
+                        SUM ( fct_financial_statements[amount_local] )
+                    )
             )
 
 EVALUATE

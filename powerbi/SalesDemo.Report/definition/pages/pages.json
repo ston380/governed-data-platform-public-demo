@@ -3,11 +3,13 @@
   "pageOrder": [
     "overview",
     "trends",
+    "financials",
     "tooltipRevenueDay",
     "tooltipBollinger",
     "tooltipCountry",
     "tooltipCategory",
-    "tooltipProductTrend"
+    "tooltipProductTrend",
+    "tooltipStatementLine"
   ],
-  "activePageName": "overview"
+  "activePageName": "financials"
 }

@@ -1,0 +1,143 @@
+table fct_financial_statements
+	lineageTag: 391ec0be-ee97-4cb4-84ea-b3353f2ecafa
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cbf19099-7536-4507-985e-1998ba064c40
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column entity_id
+		dataType: string
+		isHidden
+		lineageTag: 952946d6-05d4-415b-8bb7-8e712bfc799b
+		summarizeBy: none
+		sourceColumn: entity_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_end_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 5a843b46-1c1f-47fd-a70f-cdbcdc5b3a8b
+		summarizeBy: none
+		sourceColumn: month_end_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column period_start_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8e399dd4-416a-4dac-9e06-316ec3f3b46e
+		summarizeBy: none
+		sourceColumn: period_start_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column period_end_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: d006e810-6648-48d4-8387-4559f4334b84
+		summarizeBy: none
+		sourceColumn: period_end_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_closed_month
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 349f63cd-13b2-404d-9568-31d9ddfa7182
+		summarizeBy: none
+		sourceColumn: is_closed_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column statement
+		dataType: string
+		isHidden
+		lineageTag: f8fb4ca7-e8d7-42f6-b873-2b63718dff08
+		summarizeBy: none
+		sourceColumn: statement
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_code
+		dataType: string
+		isHidden
+		lineageTag: e915625f-f881-4b04-a200-bf6ab753049d
+		summarizeBy: none
+		sourceColumn: line_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_name
+		dataType: string
+		isHidden
+		lineageTag: 92704134-cea1-412f-9b7c-7e34d0d6be64
+		summarizeBy: none
+		sourceColumn: line_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column sort_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ea2909a4-a08e-47d2-bb89-b1b7ba89bc8b
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_type
+		dataType: string
+		isHidden
+		lineageTag: 108418a6-9d0f-4c6e-b2b8-237e2c14b58f
+		summarizeBy: none
+		sourceColumn: line_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column currency_code
+		dataType: string
+		lineageTag: a6a1aab4-459a-4596-ba78-4b46ad06d9d4
+		summarizeBy: none
+		sourceColumn: currency_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount_local
+		dataType: double
+		formatString: #,0.00
+		lineageTag: a5f1904b-ac0a-40d6-833d-ca43ebd720f6
+		summarizeBy: sum
+		sourceColumn: amount_local
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount_eur
+		dataType: double
+		formatString: #,0.00 €
+		lineageTag: afca82b3-82a9-440a-a768-d42a54e7a486
+		summarizeBy: sum
+		sourceColumn: amount_eur
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fct_financial_statements = m
+		mode: import
+		source =
+				let
+				  Source = AmazonAthena.Databases("sde-athena", null, []),
+				  #"Navigation 1" = Source{[Name = "AwsDataCatalog", Kind = "Database"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "sde_gold", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "fct_financial_statements", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

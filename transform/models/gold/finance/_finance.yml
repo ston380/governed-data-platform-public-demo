@@ -1,0 +1,108 @@
+version: 2
+
+# Group finance: general ledger, trial balance and consolidated financial statements in EUR.
+# Postings are built from the sales (fct_sales) and the mock ERP (slv_* finance models) by the
+# ephemeral models in postings/. See docs/architecture.md, "Financial statements".
+models:
+  - name: fct_gl_journal_lines
+    description: >
+      General-ledger lines, one per journal and account, debit positive, in the entity's currency
+      and translated to EUR at the posting date's ECB rate (historical amounts for share capital,
+      invoiced EUR for intercompany fees). Nothing is posted after the latest day with sales.
+    columns:
+      - name: journal_line_id
+        data_tests: [unique, not_null]
+      - name: account_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_account')
+                field: account_code
+      - name: entity_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_legal_entity')
+                field: entity_id
+      - name: eur_rate
+        description: ECB rate of the posting date (1 EUR = rate x currency). Missing means no rate was available.
+        data_tests: [not_null]
+      - name: amount_eur
+        data_tests: [not_null]
+      - name: cash_flow_line
+        description: Direct-method cash flow line of a bank line (account 1900).
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "account_code != '1900' or journal_type = 'opening_balance' or cash_flow_line is not null"
+          config:
+            name: gl_bank_lines_have_a_cash_flow_line
+
+  - name: fct_trial_balance
+    description: >
+      Entity x account x month end: movement, closing and year-to-date balances in the entity's
+      currency and at transaction rates in EUR, plus the closing rate and the closing balance
+      translated at it. The current month is as at the latest day with data.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [entity_id, account_code, month_end_date]
+    columns:
+      - name: closing_rate
+        data_tests: [not_null]
+
+  - name: fct_financial_statements
+    description: >
+      Monthly income statement (PL), balance sheet (BS) and cash flow statements (CFD direct, CFI
+      indirect) per legal entity, in its currency and in EUR, with an ELIM entity holding the
+      consolidation eliminations. Summing amount_eur over all entities gives the consolidated group
+      statements. PL and cash flows are for the month (add months for a quarter or year); BS is at the
+      month end. Lines with line_type opening/closing (cash at beginning/end) and the whole BS are not
+      additive across months.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [entity_id, month_end_date, line_code]
+    columns:
+      - name: date_key
+        description: Month end, yyyymmdd. Joins dim_date.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: entity_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_legal_entity')
+                field: entity_id
+      - name: line_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_statement_line')
+                field: line_code
+      - name: amount_local
+        description: In the entity's currency. Empty for ELIM. The translation reserve is EUR only.
+      - name: amount_eur
+        data_tests: [not_null]
+
+  - name: dim_account
+    description: Chart of accounts and its mapping to the statements.
+    columns:
+      - name: account_key
+        data_tests: [unique, not_null]
+
+  - name: dim_legal_entity
+    description: Legal entities with their functional currency, plus ELIM for consolidation eliminations.
+    columns:
+      - name: entity_key
+        data_tests: [unique, not_null]
+
+  - name: dim_statement_line
+    description: Statement layout. Subtotals and totals add the detail lines between rollup_from and rollup_to (sort order).
+    columns:
+      - name: statement_line_key
+        data_tests: [unique, not_null]

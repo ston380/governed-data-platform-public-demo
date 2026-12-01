@@ -520,6 +520,73 @@ Band Position Label =
     RETURN
         IF ( ISBLANK ( _s ), [_Blank Text], SWITCH ( _s, 1, "Above", -1, "Below", "Inside" ) )
 
+// The period the statements cover, for example 1 Aug 2026 – 31 Oct 2026, flagged when the last month is still open.
+Statement Period Label =
+    VAR _from = MIN ( fct_financial_statements[period_start_date] )
+    VAR _to = MAX ( fct_financial_statements[period_end_date] )
+    VAR _monthEnd = MAX ( fct_financial_statements[month_end_date] )
+    RETURN
+        IF (
+            ISBLANK ( _to ),
+            [_Blank Text],
+            "Income statement and cash flows " & FORMAT ( _from, "d mmm yyyy" ) & " – " & FORMAT ( _to, "d mmm yyyy" ) & " · balance sheet at " & FORMAT ( _to, "d mmm yyyy" )
+                & IF ( _to < _monthEnd, " (month to date)" )
+        )
+
+// The statement line in context, first tooltip row: up to 24 characters, broken at the last space before them. A card value doesn't wrap, so long names are split over two cards.
+Tooltip Statement Line 1 =
+    VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
+    VAR _limit = 24
+    VAR _cut =
+        IF (
+            LEN ( _name ) > _limit,
+            MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
+        )
+    RETURN
+        IF ( ISBLANK ( _cut ), _name, LEFT ( _name, _cut - 1 ) )
+
+// The rest of the statement line after Tooltip Statement Line 1, second tooltip row. Empty text (not blank) when the name fits on one row.
+Tooltip Statement Line 2 =
+    VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
+    VAR _limit = 24
+    VAR _cut =
+        IF (
+            LEN ( _name ) > _limit,
+            MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
+        )
+    RETURN
+        IF ( ISBLANK ( _cut ), "", MID ( _name, _cut + 1, LEN ( _name ) ) )
+
+// The statement in context in capitals, for example BALANCE SHEET, for the first tooltip header row.
+Tooltip Statement Name =
+    VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement_name] )
+    RETURN IF ( NOT ISBLANK ( _stmt ), UPPER ( _stmt ) )
+
+// The legal entity in context, for example Westport Coffee Sverige AB, or Group when none is, for the second tooltip header row.
+Tooltip Statement Entity =
+    IF (
+        NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
+        SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
+    )
+
+// The line in the entity's currency, as card text, or --- for the group and the eliminations.
+Tooltip Statement Local Label =
+    VAR _v = [Statement Amount Local]
+    VAR _cur = SELECTEDVALUE ( dim_legal_entity[currency_code] )
+    RETURN IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "#,0.00" ) & " " & _cur )
+
+// Local currency per EUR implied by the line (local amount / EUR amount), as card text. Balance sheet lines show the closing rate, income statement lines the average of the daily rates they were translated at; equity lines carry historical rates. --- where there is nothing to translate.
+Tooltip Statement Rate Label =
+    VAR _local = [Statement Amount Local]
+    VAR _eur = [Statement Amount]
+    VAR _cur = SELECTEDVALUE ( dim_legal_entity[currency_code] )
+    RETURN
+        IF (
+            ISBLANK ( _local ) || _cur = "EUR" || ABS ( _eur ) < 0.01,
+            [_Blank Text],
+            FORMAT ( DIVIDE ( _local, _eur ), "0.0000" ) & " " & _cur & " / EUR"
+        )
+
 // ===== Statistics\Daily revenue
 
 // Mean net revenue per calendar day in the selected period (days without sales count as 0).
@@ -771,4 +838,40 @@ Band Signal =
         IF (
             NOT ISBLANK ( [Band Std Dev] ),
             SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
+        )
+
+// ===== Financial statements
+
+// A financial statement line in EUR. Income statement and cash flow lines add up the months in context; balance sheet lines and cash at end of period show the last month end, cash at beginning of period the first. With no single entity in context it is the group figure, eliminations included.
+// format: #,0.00 €
+Statement Amount =
+    VAR _type = SELECTEDVALUE ( dim_statement_line[line_type] )
+    VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement] )
+    VAR _first = MIN ( fct_financial_statements[month_end_date] )
+    VAR _last = MAX ( fct_financial_statements[month_end_date] )
+    RETURN
+        SWITCH (
+            TRUE (),
+            _stmt = "BS" || _type = "closing", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _last ),
+            _type = "opening", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _first ),
+            SUM ( fct_financial_statements[amount_eur] )
+        )
+
+// The same line in the entity's own currency. Blank unless one legal entity (not the eliminations) is in context.
+// format: #,0.00
+Statement Amount Local =
+    VAR _entity = SELECTEDVALUE ( dim_legal_entity[entity_id] )
+    RETURN
+        IF ( NOT ISBLANK ( _entity ) && _entity <> "ELIM",
+            VAR _type = SELECTEDVALUE ( dim_statement_line[line_type] )
+            VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement] )
+            VAR _first = MIN ( fct_financial_statements[month_end_date] )
+            VAR _last = MAX ( fct_financial_statements[month_end_date] )
+            RETURN
+                SWITCH (
+                    TRUE (),
+                    _stmt = "BS" || _type = "closing", CALCULATE ( SUM ( fct_financial_statements[amount_local] ), fct_financial_statements[month_end_date] = _last ),
+                    _type = "opening", CALCULATE ( SUM ( fct_financial_statements[amount_local] ), fct_financial_statements[month_end_date] = _first ),
+                    SUM ( fct_financial_statements[amount_local] )
+                )
         )

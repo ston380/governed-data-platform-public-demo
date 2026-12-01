@@ -258,12 +258,12 @@
     <div>
       <div class="eyebrow">Data engineering project</div>
       <h1>Simple Data<br><span>Environment</span></h1>
-      <p class="lead">A complete analytics platform in the cloud. Every day, it collects data, cleans it and makes it ready for business reports. It runs automatically and costs about $1–2 per month.</p>
+      <p class="lead">A complete analytics platform in the cloud. Every day, it collects data, cleans it and makes it ready for business reports. It runs automatically and costs about $1.20–2.40 per month.</p>
       <div class="example"><span class="dot"></span><span>Example business: a fictional coffee and bakery chain with 49 stores in 36 cities across 8 European countries (3 to 10 stores per country) and about 1,200 orders a day, plus real exchange rates and real weather data.</span></div>
       <div class="caveat-box"><div class="lbl">A note on the customers</div><p>We know that a real coffee shop can't identify most of its customers, even with an extensive loyalty program. This is a technical demo, and we ask for some suspension of disbelief.</p></div>
     </div>
     <div class="steps">
-      <div class="step" style="background:#D8EDF5;border-color:#A9D6E8"><div class="n" style="background:#20677F">1</div><div><b>Collect</b><span>Get new data from three sources</span></div></div>
+      <div class="step" style="background:#D8EDF5;border-color:#A9D6E8"><div class="n" style="background:#20677F">1</div><div><b>Collect</b><span>Get new data from four sources</span></div></div>
       <div class="step-link"></div>
       <div class="step" style="background:#F2DCCB;border-color:#DDB496"><div class="n" style="background:#8E5634">2</div><div><b>Store</b><span>Keep a raw copy in a cloud data lake</span></div></div>
       <div class="step-link"></div>
@@ -273,11 +273,11 @@
     </div>
   </div>
   <div class="stats">
-    <div class="stat"><div class="v">3</div><div class="k">data sources: one generated, two real public APIs</div></div>
+    <div class="stat"><div class="v">4</div><div class="k">data sources: two generated, two real public APIs</div></div>
     <div class="stat"><div class="v">3</div><div class="k">data layers: raw, clean, report-ready</div></div>
-    <div class="stat"><div class="v">50</div><div class="k">automatic data tests on each run</div></div>
-    <div class="stat"><div class="v">89</div><div class="k">business measures in the Power BI model</div></div>
-    <div class="stat"><div class="v">≈ $1–2</div><div class="k">cloud cost per month. All other tools are free</div></div>
+    <div class="stat"><div class="v">93</div><div class="k">automatic data tests on each run</div></div>
+    <div class="stat"><div class="v">98</div><div class="k">business measures in the Power BI model</div></div>
+    <div class="stat"><div class="v">≈ $1–2.40</div><div class="k">cloud cost per month. All other tools are free</div></div>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>1 / 5</span></div>
 </section>
@@ -542,7 +542,7 @@
       <div class="tl-step"><div class="dot">2</div><b>Collect</b><span>New sales, rates and weather into bronze</span></div>
       <div class="tl-step"><div class="dot">3</div><b>Clean</b><span>Apply deletion requests, merge new data into silver</span></div>
       <div class="tl-step"><div class="dot">4</div><b>Model</b><span>Rebuild the gold star schema</span></div>
-      <div class="tl-step"><div class="dot">5</div><b>Test</b><span>50 data tests and freshness checks</span></div>
+      <div class="tl-step"><div class="dot">5</div><b>Test</b><span>93 data tests and freshness checks</span></div>
       <div class="tl-step"><div class="dot">6</div><b>Document</b><span>Rebuild the data documentation</span></div>
     </div>
   </div>
@@ -561,7 +561,7 @@
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
         <b>Tested</b>
       </div>
-      <div class="big">50 <small>data tests on each run</small></div>
+      <div class="big">93 <small>data tests on each run</small></div>
       <ul>
         <li>Tests check keys, links between tables, value ranges and order totals.</li>
         <li>Each code change gets a full test build in temporary databases. The live data does not change.</li>
@@ -588,7 +588,7 @@
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg></div>
         <b>Low cost</b>
       </div>
-      <div class="big">$1–2 <small>per month</small></div>
+      <div class="big">$1–2.40 <small>per month</small></div>
       <ul>
         <li>A query stops automatically if it would read more than 1 GB.</li>
         <li>Temporary files are deleted after 7 days. Tables are compacted each week.</li>

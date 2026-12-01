@@ -9,7 +9,7 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["dim_customer","dim_date","dim_product","dim_store","fct_daily_store_weather","fct_sales"]
+annotation PBI_QueryOrder = ["dim_customer","dim_date","dim_product","dim_store","fct_daily_store_weather","fct_sales","dim_legal_entity","dim_statement_line","fct_financial_statements"]
 
 annotation PBI_ProTooling = ["DaxQueryView_Desktop","DevMode"]
 
@@ -21,6 +21,9 @@ ref table fct_daily_store_weather
 ref table fct_sales
 ref table _Measures
 ref table Granularity
+ref table dim_legal_entity
+ref table dim_statement_line
+ref table fct_financial_statements
 
 ref cultureInfo en-GB
 

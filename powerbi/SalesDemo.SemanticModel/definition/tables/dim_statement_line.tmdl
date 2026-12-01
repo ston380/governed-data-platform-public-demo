@@ -1,0 +1,117 @@
+table dim_statement_line
+	lineageTag: 793cc5bc-3d69-41f5-a6bb-deb68af10afd
+
+	column statement_line_key
+		dataType: string
+		isHidden
+		lineageTag: ef3ac27f-4259-4ccd-9243-107ff115a30c
+		summarizeBy: none
+		sourceColumn: statement_line_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column statement
+		dataType: string
+		isHidden
+		lineageTag: 5a6d77bb-7c75-4e9e-b143-461689a50ca8
+		summarizeBy: none
+		sourceColumn: statement
+
+		annotation SummarizationSetBy = Automatic
+
+	column statement_name
+		dataType: string
+		lineageTag: e53b9011-0506-4b6c-932f-2a9acb231150
+		summarizeBy: none
+		sourceColumn: statement_name
+		sortByColumn: statement_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column statement_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 15a04f89-876b-4563-919a-8f5b3130a524
+		summarizeBy: none
+		sourceColumn: statement_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_code
+		dataType: string
+		lineageTag: b7995427-fc73-40c7-b091-558a5483f14b
+		summarizeBy: none
+		sourceColumn: line_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_name
+		dataType: string
+		lineageTag: 2d9a15eb-8cce-4b1d-9c7f-31e4f1256708
+		summarizeBy: none
+		sourceColumn: line_name
+		sortByColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column sort_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8844a849-bd26-4377-97ef-a34c0063bc11
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_type
+		dataType: string
+		lineageTag: 03848d20-c5fb-424e-8717-09298115d1f2
+		summarizeBy: none
+		sourceColumn: line_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_subtotal
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 120085e6-52fc-4308-8459-d12ad061908a
+		summarizeBy: none
+		sourceColumn: is_subtotal
+
+		annotation SummarizationSetBy = Automatic
+
+	column rollup_from
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8ce09b2d-4eca-4552-8cfb-4c69ecc6d588
+		summarizeBy: none
+		sourceColumn: rollup_from
+
+		annotation SummarizationSetBy = Automatic
+
+	column rollup_to
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5f49d09f-3976-4275-9923-ab4a65a00a44
+		summarizeBy: none
+		sourceColumn: rollup_to
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_statement_line = m
+		mode: import
+		source =
+				let
+				  Source = AmazonAthena.Databases("sde-athena", null, []),
+				  #"Navigation 1" = Source{[Name = "AwsDataCatalog", Kind = "Database"]}[Data],
+				  #"Navigation 2" = #"Navigation 1"{[Name = "sde_gold", Kind = "Schema"]}[Data],
+				  #"Navigation 3" = #"Navigation 2"{[Name = "dim_statement_line", Kind = "Table"]}[Data]
+				in
+				  #"Navigation 3"
+
+	annotation PBI_ResultType = Table
+

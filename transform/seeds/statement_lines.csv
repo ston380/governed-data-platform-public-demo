@@ -1,0 +1,67 @@
+statement,line_code,line_name,sort_order,line_type,rollup_from,rollup_to
+PL,PL10,Revenue,10,detail,,
+PL,PL12,Intercompany revenue,12,detail,,
+PL,PL20,Cost of goods sold,20,detail,,
+PL,PL25,Gross profit,25,subtotal,10,20
+PL,PL30,Employee benefits expense,30,detail,,
+PL,PL40,Rent,40,detail,,
+PL,PL50,Other operating expenses,50,detail,,
+PL,PL55,Intercompany management fees,55,detail,,
+PL,PL60,EBITDA,60,subtotal,10,55
+PL,PL70,Depreciation,70,detail,,
+PL,PL75,Operating profit (EBIT),75,subtotal,10,70
+PL,PL80,Finance costs,80,detail,,
+PL,PL85,Profit before tax,85,subtotal,10,80
+PL,PL90,Income tax expense,90,detail,,
+PL,PL95,Profit for the period,95,total,10,90
+BS,BS10,Property plant and equipment,10,detail,,
+BS,BS15,Investments in subsidiaries,15,detail,,
+BS,BS19,Total non-current assets,19,subtotal,10,15
+BS,BS20,Inventories,20,detail,,
+BS,BS30,Trade and other receivables,30,detail,,
+BS,BS40,Cash and cash equivalents,40,detail,,
+BS,BS49,Total current assets,49,subtotal,20,40
+BS,BS50,Total assets,50,total,10,40
+BS,BS60,Share capital,60,detail,,
+BS,BS62,Retained earnings,62,detail,,
+BS,BS64,Profit for the year,64,detail,,
+BS,BS66,Translation reserve,66,detail,,
+BS,BS69,Total equity,69,subtotal,60,66
+BS,BS70,Borrowings,70,detail,,
+BS,BS80,Trade and other payables,80,detail,,
+BS,BS85,Income tax payable,85,detail,,
+BS,BS89,Total liabilities,89,subtotal,70,85
+BS,BS99,Total equity and liabilities,99,total,60,85
+CFD,CD10,Receipts from customers,10,detail,,
+CFD,CD20,Payments to suppliers,20,detail,,
+CFD,CD30,Payments to employees,30,detail,,
+CFD,CD35,VAT paid,35,detail,,
+CFD,CD40,Intercompany fees received and paid,40,detail,,
+CFD,CD50,Interest paid,50,detail,,
+CFD,CD55,Income taxes paid,55,detail,,
+CFD,CD59,Net cash from operating activities,59,subtotal,10,55
+CFD,CD60,Purchases of property plant and equipment,60,detail,,
+CFD,CD69,Net cash from investing activities,69,subtotal,60,60
+CFD,CD70,Repayment of borrowings,70,detail,,
+CFD,CD79,Net cash from financing activities,79,subtotal,70,70
+CFD,CD80,Net change in cash and cash equivalents,80,subtotal,10,70
+CFD,CD85,Cash at beginning of period,85,opening,,
+CFD,CD90,Effect of exchange rate changes on cash,90,detail,,
+CFD,CD95,Cash at end of period,95,closing,10,90
+CFI,CI10,Profit before tax (from the income statement),10,detail,,
+CFI,CI20,Depreciation added back,20,detail,,
+CFI,CI30,Change in inventories,30,detail,,
+CFI,CI40,Change in trade and other receivables,40,detail,,
+CFI,CI50,Change in trade and other payables,50,detail,,
+CFI,CI55,Income taxes paid,55,detail,,
+CFI,CI59,Net cash from operating activities,59,subtotal,10,55
+CFI,CI60,Purchases of property plant and equipment,60,detail,,
+CFI,CI65,Acquisition of subsidiaries,65,detail,,
+CFI,CI69,Net cash from investing activities,69,subtotal,60,65
+CFI,CI70,Repayment of borrowings,70,detail,,
+CFI,CI75,Proceeds from share issues,75,detail,,
+CFI,CI79,Net cash from financing activities,79,subtotal,70,75
+CFI,CI80,Net change in cash and cash equivalents,80,subtotal,10,75
+CFI,CI85,Cash at beginning of period,85,opening,,
+CFI,CI90,Effect of exchange rate changes on cash,90,detail,,
+CFI,CI95,Cash at end of period,95,closing,10,90

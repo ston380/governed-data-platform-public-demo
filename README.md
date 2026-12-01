@@ -1,6 +1,6 @@
 # Governed data platform: public demo
 
-A production-style analytics platform on AWS, built end to end by **Westport Horizon LLC**. Every day it collects data from three sources, lands it in an Apache Iceberg lake on S3 and models it with dbt into a tested star schema. Power BI reads that star schema; the published report is refreshed by hand, so it can lag the daily data by several days.
+A production-style analytics platform on AWS, built end to end by **Westport Horizon LLC**. Every day it collects data from four sources, lands it in an Apache Iceberg lake on S3 and models it with dbt into a tested star schema. Power BI reads that star schema; the published report is refreshed by hand, so it can lag the daily data by several days.
 
 **See it in action:** https://demo.westporthorizon.com/
 - the Power BI report (a snapshot refreshed by hand, so it may be a few days behind the daily data),
@@ -8,16 +8,16 @@ A production-style analytics platform on AWS, built end to end by **Westport Hor
 - the dbt lineage docs.
 
 ## What it shows
-- **Ingestion:** dlt pipelines for two public APIs (ECB exchange rates, Open-Meteo weather) and a deterministic retail generator (49 stores, ~1,200 orders a day).
+- **Ingestion:** dlt pipelines for two public APIs (ECB exchange rates, Open-Meteo weather) and deterministic generators for the retail chain (49 stores, ~1,200 orders a day) and its ERP (nine legal entities: supplier invoices, payroll, fixed assets, financing).
 - **Lakehouse:** Apache Iceberg on S3, with the Glue Data Catalog and Athena engine v3. The layers are bronze (raw), silver (incremental `MERGE`, SCD2 history) and gold (star schema).
-- **Quality:** 50 dbt data tests on every run. Every change gets a full CI build in throwaway schemas.
+- **Quality:** 93 dbt data tests on every run. Every change gets a full CI build in throwaway schemas.
 - **Governance:**
   - one identity per role, with least privilege and its own Athena workgroup;
   - column-level control of personal data through Lake Formation;
   - retention rules, and verified erasure on request across every layer and snapshot;
   - all data processing in the EU (eu-west-1);
   - no stored CI secrets (OIDC).
-- **Operations:** daily GitHub Actions run, infrastructure as code (Terraform), about $1–2/month in AWS costs.
+- **Operations:** daily GitHub Actions run, infrastructure as code (Terraform), about $1.20–2.40/month in AWS costs.
 
 ## Stack
 dlt · Amazon S3 · Apache Iceberg · AWS Glue · Amazon Athena · AWS Lake Formation · dbt Core (dbt-athena) · Terraform · GitHub Actions on AWS CodeBuild · Power BI (Import mode)
@@ -27,7 +27,7 @@ To stay free, the demo refreshes Power BI by hand. In production, Athena would f
 **All data is synthetic.** The "Westport Coffee" chain and its customers are generated; exchange rates and weather are real public data.
 
 ## Beyond this demo
-This project is deliberately lean: a complete, automated and governed data platform that runs for about $1–2 a month in cloud costs. It shows how much a well-designed platform can deliver on a modest budget.
+This project is deliberately lean: a complete, automated and governed data platform that runs for about $1.20–2.40 a month in cloud costs. It shows how much a well-designed platform can deliver on a modest budget.
 
 Westport Horizon LLC also delivers **enterprise-grade data platforms on Snowflake** and other leading cloud data platforms, for organisations that need greater scale, stricter security and compliance controls, and an operating model that fits their teams.
 

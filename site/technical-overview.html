@@ -287,7 +287,7 @@
       <div class="aud"><span>Data engineers</span><span>Analytics engineers</span><span>BI developers</span><span>Platform and security</span><span>Data governance</span></div>
     </div>
     <div class="steps">
-      <div class="step" style="background:#D8EDF5;border-color:#A9D6E8"><div class="n" style="background:#20677F">1</div><div><b>Ingest · dlt</b><span>3 sources → raw Iceberg tables in <code>sde_bronze</code></span></div></div>
+      <div class="step" style="background:#D8EDF5;border-color:#A9D6E8"><div class="n" style="background:#20677F">1</div><div><b>Ingest · dlt</b><span>4 sources → raw Iceberg tables in <code>sde_bronze</code></span></div></div>
       <div class="step-link"></div>
       <div class="step" style="background:#F2DCCB;border-color:#DDB496"><div class="n" style="background:#8E5634">2</div><div><b>Land · S3 + Iceberg + Glue</b><span>One bucket in eu-west-1, one catalog</span></div></div>
       <div class="step-link"></div>
@@ -297,12 +297,12 @@
     </div>
   </div>
   <div class="stats">
-    <div class="stat"><div class="v">3</div><div class="k">sources: 1 mock, 2 public APIs</div></div>
-    <div class="stat"><div class="v">21</div><div class="k">tables: 7 bronze, 8 silver, 6 gold</div></div>
-    <div class="stat"><div class="v">50</div><div class="k">dbt data tests on every build</div></div>
+    <div class="stat"><div class="v">4</div><div class="k">sources: 2 mock, 2 public APIs</div></div>
+    <div class="stat"><div class="v">43</div><div class="k">tables: 14 bronze, 17 silver, 12 gold</div></div>
+    <div class="stat"><div class="v">93</div><div class="k">dbt data tests on every build</div></div>
     <div class="stat"><div class="v">5</div><div class="k">identities, least privilege each</div></div>
     <div class="stat"><div class="v">0</div><div class="k">stored secrets in CI (OIDC)</div></div>
-    <div class="stat"><div class="v">≈ $1–2</div><div class="k">AWS cost per month</div></div>
+    <div class="stat"><div class="v">≈ $1–2.40</div><div class="k">AWS cost per month</div></div>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
@@ -343,7 +343,7 @@
         <tr><td>Open table format</td><td>Every layer is Apache Iceberg (Parquet, zstd) on S3</td></tr>
         <tr><td>Medallion in dbt</td><td>Bronze (raw) → silver (clean) → gold (star schema)</td></tr>
         <tr><td>BI as the front end</td><td>Power BI Desktop imports gold through Athena ODBC</td></tr>
-        <tr><td>Only AWS costs money</td><td>≈ $1–2 per month at demo scale; GitHub within its free quotas</td></tr>
+        <tr><td>Only AWS costs money</td><td>≈ $1.20–2.40 per month at demo scale; GitHub within its free quotas</td></tr>
       </table>
       <div class="g3" style="grid-template-columns:1fr; gap:12px;">
         <div class="card" style="--c:var(--accent);--r:#C38966"><div class="role">Data plane</div><div class="tool">Sources → bronze → silver → gold → Power BI</div>
@@ -380,7 +380,7 @@
         <p>2 facts, 4 dimensions, rebuilt in full each run. SCD2 customers.</p><div class="by">dbt-athena CTAS</div></div>
       <div class="chev">›</div>
       <div class="lay" style="--lc:var(--pc);--ls:var(--pc-soft)"><div class="name">Power BI</div><div class="what">SalesDemo.pbip</div>
-        <p>Import mode. 6 tables, 6 relationships, 89 measures, 2 pages, 5 tooltips.</p><div class="by">Athena ODBC 2.x</div></div>
+        <p>Import mode. 9 tables, 9 relationships, 98 measures, 3 pages, 6 tooltips.</p><div class="by">Athena ODBC 2.x</div></div>
     </div>
     <div class="g4">
       <div class="card" style="--c:var(--aws);--r:#3BBCE6"><div class="role">Storage and compute</div><div class="tool">S3 · Glue · Athena v3</div>
@@ -523,7 +523,7 @@
     <tr><td><code>athena-results/</code></td><td><span class="pill p-aws">S3</span></td><td>Result set of <b>every</b> query, including Power BI imports; one prefix per workgroup</td><td>CSV + metadata</td><td>7 days (lifecycle)</td><td>Own prefix only (data admin: all)</td></tr>
     <tr><td>Glue Data Catalog</td><td><span class="pill p-aws">AWS</span></td><td>Database and table definitions, S3 locations</td><td>Metadata</td><td>Lifetime of the table</td><td>Per database, by IAM</td></tr>
     <tr><td><code>ci_&lt;run&gt;_silver/gold</code></td><td><span class="pill p-aws">S3 + Glue</span></td><td>Full CI build from real bronze</td><td>Iceberg</td><td>Dropped at the end of the run</td><td>Pipeline role</td></tr>
-    <tr><td>Power BI import</td><td><span class="pill p-pc">Workstation</span></td><td>Full copy of the 6 gold tables, including customer columns</td><td>VertiPaq, <code>cache.abf</code></td><td>Until deleted locally</td><td>Whoever has the file</td></tr>
+    <tr><td>Power BI import</td><td><span class="pill p-pc">Workstation</span></td><td>Full copy of the 9 gold tables it imports, including customer columns</td><td>VertiPaq, <code>cache.abf</code></td><td>Until deleted locally</td><td>Whoever has the file</td></tr>
     <tr><td>Actions artifacts</td><td><span class="pill p-gh">GitHub</span></td><td>dbt run metadata and logs; dbt docs</td><td>JSON, HTML</td><td>14 days</td><td>Repo readers</td></tr>
     <tr><td>Terraform state</td><td><span class="pill p-aws">S3</span></td><td>Resource configuration. No data, no secrets</td><td>JSON</td><td>30 days of old versions</td><td>Admins</td></tr>
   </table>
@@ -820,7 +820,7 @@ silver:
       <text class="tm" x="960" y="234">fct_daily_store_weather</text>
       <line x1="960" y1="252" x2="1136" y2="252" stroke="#7FC0DA"/>
       <text class="tm" x="960" y="276">Granularity</text><text class="tms" x="1048" y="276">field param</text>
-      <text class="tm" x="960" y="298">_Measures</text><text class="tms" x="1048" y="298">89 DAX</text>
+      <text class="tm" x="960" y="298">_Measures</text><text class="tms" x="1048" y="298">98 DAX</text>
       <text class="t2" x="960" y="330">2 report pages,</text>
       <text class="t2" x="960" y="348">5 tooltip pages</text>
       <text class="t2" x="960" y="380">Source: Athena ODBC,</text>
@@ -883,7 +883,7 @@ silver:
     <tr><td><code>gross_margin_eur</code></td><td><code>line_amount_eur − cost_eur</code> if completed, else 0</td><td>Derived in gold</td><td>–</td></tr>
   </table>
   <div class="g2" style="margin-top:14px">
-    <div class="banner"><div><b>Power BI continues the chain:</b> <code>[Net Revenue] = SUM(fct_sales[net_revenue_eur])</code>; the other 88 measures build on the same columns.</div></div>
+    <div class="banner"><div><b>Power BI continues the chain:</b> <code>[Net Revenue] = SUM(fct_sales[net_revenue_eur])</code>; the other sales measures build on the same columns.</div></div>
     <div class="banner"><div><b>Trace a row:</b> order_line_id → <code>slv_order_lines._dlt_load_id</code> → <code>_dlt_loads</code> names the run that loaded it.</div></div>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
@@ -949,9 +949,9 @@ silver:
       <div style="display:flex; flex-direction:column; gap:12px;">
         <div class="g2">
           <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Semantic model · TMDL</div>
-            <ul><li>6 gold tables, 6 single-direction relationships</li><li><code>dim_date</code> marked as date table; auto date/time off</li><li>89 measures in 8 display folders</li><li><code>Granularity</code> field parameter: Daily, Weekly, Monthly</li></ul></div>
+            <ul><li>9 gold tables, 9 single-direction relationships</li><li><code>dim_date</code> marked as date table; auto date/time off</li><li>98 measures in 9 display folders</li><li><code>Granularity</code> field parameter: Daily, Weekly, Monthly</li></ul></div>
           <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Report · PBIR JSON</div>
-            <ul><li>Overview and Trends pages</li><li>5 hidden 360 × 300 tooltip pages</li><li>Westport Coffee theme and logo</li><li>Rules tested in CI: natural names, no (Blank) cards, real subtitles</li></ul></div>
+            <ul><li>Overview, Trends and Financial statements pages</li><li>6 hidden 360 × 300 tooltip pages</li><li>Westport Coffee theme and logo</li><li>Rules tested in CI: natural names, no (Blank) cards, real subtitles</li></ul></div>
         </div>
         <div class="banner"><b>Governance by format:</b><span>the project is saved as <code>.pbip</code>. Model and report are text in git; data never is. <code>*.pbix</code> and <code>cache.abf</code> are git-ignored because they embed the imported rows.</span></div>
         <div class="banner warn"><b>Freshness:</b><span>data is as fresh as the last manual Refresh. Scheduled refresh in the Service would need Pro plus a gateway, and would move a copy into the Power BI tenant's region. <b>In production:</b> scheduled refresh through a managed gateway, or a warehouse with a native Power BI connector (e.g. Snowflake) where BI is central and queries are live.</span></div>
@@ -973,7 +973,7 @@ silver:
       <div class="tl-step"><div class="dot">1</div><b>OIDC login</b><span>CodeBuild runner in eu-west-1 assumes <code>sde-demo-github-pipeline</code></span></div>
       <div class="tl-step"><div class="dot">2</div><b>Ingest</b><span><code>run.py mock fx weather</code> into bronze; erased customers skipped</span></div>
       <div class="tl-step"><div class="dot">3</div><b>Privacy</b><span><code>privacy.py apply</code>; Sundays: the retention job</span></div>
-      <div class="tl-step"><div class="dot">4</div><b>Build</b><span>Freshness (warn only), then <code>dbt build</code>: silver MERGE, gold, 50 tests</span></div>
+      <div class="tl-step"><div class="dot">4</div><b>Build</b><span>Freshness (warn only), then <code>dbt build</code>: silver MERGE, gold, 93 tests</span></div>
       <div class="tl-step"><div class="dot">5</div><b>Lake Formation</b><span>Re-tag bronze and silver, opt the analyst in</span></div>
       <div class="tl-step"><div class="dot">6</div><b>Maintain</b><span>Sundays: <code>OPTIMIZE</code> and <code>VACUUM</code> on silver</span></div>
       <div class="tl-step"><div class="dot">7</div><b>Artifacts, docs</b><span>dbt artifacts; then <code>docs.yml</code> builds the <code>dbt-docs</code> artifact (14 days)</span></div>
@@ -1042,7 +1042,7 @@ silver:
       <div class="card" style="--c:var(--silver);--r:#9AAAB3"><div class="role">Silver</div><div class="tool">Keys and domains</div>
         <ul><li><code>unique</code> and <code>not_null</code> on merge keys</li><li><code>accepted_values</code> for order status, segment, currency</li><li><code>accepted_range</code> for prices, quantities, FX rates</li></ul></div>
       <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Gold</div><div class="tool">Integrity</div>
-        <ul><li><code>relationships</code> from facts to every dimension</li><li>Singular test: order totals equal the sum of their lines</li><li>50 data tests in all</li></ul></div>
+        <ul><li><code>relationships</code> from facts to every dimension</li><li>Singular test: order totals equal the sum of their lines</li><li>93 data tests in all</li></ul></div>
       <div class="card" style="--c:var(--pc);--r:#20677F"><div class="role">Report</div><div class="tool">Rules as tests</div>
         <ul><li>No raw model names on visuals or filters</li><li>Cards never show (Blank)</li><li>Subtitles never repeat titles</li><li>Every chart has a custom tooltip</li></ul></div>
     </div>

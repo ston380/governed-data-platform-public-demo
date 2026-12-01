@@ -71,6 +71,21 @@ resource "aws_lakeformation_lf_tag" "sensitivity" {
   depends_on = [aws_lakeformation_data_lake_settings.this]
 }
 
+# Being a data lake admin doesn't let the pipeline attach a tag that another principal created:
+# AddLFTagsToResource needs ASSOCIATE on the tag itself. Without this grant every table the
+# pipeline creates stays untagged, and so unreadable for the analyst (lessons-learned D10).
+resource "aws_lakeformation_permissions" "pipeline_tag_associate" {
+  principal   = aws_iam_role.pipeline.arn
+  permissions = ["ASSOCIATE", "DESCRIBE"]
+
+  lf_tag {
+    key    = aws_lakeformation_lf_tag.sensitivity.key
+    values = aws_lakeformation_lf_tag.sensitivity.values
+  }
+
+  depends_on = [aws_lakeformation_data_lake_settings.this]
+}
+
 resource "aws_lakeformation_permissions" "restricted_describe_db" {
   for_each    = { for pair in setproduct(local.lf_restricted_users, local.lf_governed_databases) : "${pair[0]}|${pair[1]}" => pair }
   principal   = each.value[0]

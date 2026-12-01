@@ -1,7 +1,7 @@
 """Run one or more bronze ingestion pipelines.
 
 uv run python -m ingestion.pipelines.run              # all sources
-uv run python -m ingestion.pipelines.run mock fx      # a subset
+uv run python -m ingestion.pipelines.run mock erp     # a subset
 uv run python -m ingestion.pipelines.run mock --end-date 2026-01-31
 uv run python -m ingestion.pipelines.run mock --refresh   # rebuild mock history from scratch
 """
@@ -17,16 +17,19 @@ from ingestion.config import load_settings
 from ingestion.destination import make_pipeline
 from ingestion.erasures import erased_customer_ids
 from ingestion.sources.frankfurter import frankfurter_source
+from ingestion.sources.mock_erp import mock_erp_source
 from ingestion.sources.mock_retail import mock_retail_source
 from ingestion.sources.open_meteo import open_meteo_source
 
-SOURCES = ("mock", "fx", "weather")
+SOURCES = ("mock", "erp", "fx", "weather")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("sources", nargs="*", choices=SOURCES, help="default: all")
-    parser.add_argument("--end-date", type=date.fromisoformat, help="mock data: last day to generate")
+    parser.add_argument(
+        "--end-date", type=date.fromisoformat, help="mock data (sales and ERP): last day to generate"
+    )
     parser.add_argument(
         "--refresh",
         action="store_true",
@@ -43,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
             # the erasure list (scripts/privacy.py): erased customers never re-enter bronze
             erased_customers=erased_customer_ids(region=settings.region, workgroup=settings.athena_workgroup),
         ),
+        "erp": lambda: mock_erp_source(start_date=settings.start_date, end_date=args.end_date),
         "fx": lambda: frankfurter_source(start_date=settings.start_date),
         "weather": lambda: open_meteo_source(start_date=settings.start_date),
     }

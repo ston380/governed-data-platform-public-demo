@@ -1,0 +1,30 @@
+account_code,account_name,account_type,statement,statement_line,indirect_cash_flow_line,is_intercompany
+1100,Property plant and equipment - cost,asset,BS,BS10,CI60,false
+1190,Accumulated depreciation,asset,BS,BS10,CI20,false
+1300,Investments in subsidiaries,asset,BS,BS15,CI65,true
+1400,Inventories,asset,BS,BS20,CI30,false
+1500,Card settlements receivable,asset,BS,BS30,CI40,false
+1560,Input VAT receivable,asset,BS,BS30,CI40,false
+1900,Cash at bank,asset,BS,BS40,,false
+2000,Share capital,equity,BS,BS60,CI75,false
+2090,Retained earnings,equity,BS,BS62,CI75,false
+2300,Loans from credit institutions,liability,BS,BS70,CI70,false
+2400,Trade payables,liability,BS,BS80,CI50,false
+2500,Output VAT payable,liability,BS,BS80,CI50,false
+2600,Income tax payable,liability,BS,BS85,CI55,false
+2700,Payroll liabilities,liability,BS,BS80,CI50,false
+3000,Revenue,revenue,PL,PL10,CI10,false
+3900,Management fee income (intercompany),revenue,PL,PL12,CI10,true
+4000,Cost of goods sold,expense,PL,PL20,CI10,false
+5000,Wages and salaries,expense,PL,PL30,CI10,false
+5100,Social security costs,expense,PL,PL30,CI10,false
+6000,Rent,expense,PL,PL40,CI10,false
+6100,Utilities,expense,PL,PL50,CI10,false
+6200,Repairs maintenance and supplies,expense,PL,PL50,CI10,false
+6300,Marketing,expense,PL,PL50,CI10,false
+6400,Card and payment fees,expense,PL,PL50,CI10,false
+6500,Professional fees and software,expense,PL,PL50,CI10,false
+6900,Management fees (intercompany),expense,PL,PL55,CI10,true
+7000,Depreciation,expense,PL,PL70,CI10,false
+8000,Interest expense,expense,PL,PL80,CI10,false
+8900,Income tax,expense,PL,PL90,CI55,false

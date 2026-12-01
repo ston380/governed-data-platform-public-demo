@@ -178,7 +178,7 @@ def test_cards_never_show_blank():
     assert not problems, "\n".join(problems)
 
 
-CHART_TYPES = {"clusteredBarChart", "lineChart", "lineClusteredColumnComboChart", "tableEx"}
+CHART_TYPES = {"clusteredBarChart", "lineChart", "lineClusteredColumnComboChart", "pivotTable", "tableEx"}
 
 
 def _literal_prop(entries: list, key: str):

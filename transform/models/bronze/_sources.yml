@@ -34,6 +34,34 @@ sources:
         description: Order headers (mock), one per order, in the store's local currency.
       - name: order_lines
         description: Order lines (mock).
+      - name: erp_legal_entities
+        description: Legal entities (mock ERP), the parent and one subsidiary per country. Loaded on the first run only.
+        config:
+          freshness: null
+      - name: erp_opening_balances
+        description: Opening balance sheet lines (mock ERP), dated the day before SDE_START_DATE. Loaded on the first run only. Fixed assets and retained earnings are added in dbt.
+        config:
+          freshness: null
+      - name: erp_fixed_assets
+        description: Fixed-asset register (mock ERP). Opening assets on the first run, then capital purchases on the day they are made.
+        config:
+          freshness: null
+      - name: erp_ap_invoices
+        description: Supplier invoices for operating costs (mock ERP), in the entity's currency.
+      - name: erp_payroll_runs
+        description: Monthly payroll per store and for head office (mock ERP). Aggregated, so no personal data.
+        config:
+          freshness:
+            warn_after: { count: 35, period: day }
+            error_after: { count: 70, period: day }
+      - name: erp_financing_transactions
+        description: Bank loan interest and repayments of the parent (mock ERP).
+        config:
+          freshness: null
+      - name: erp_intercompany_charges
+        description: Monthly management fees from the parent to each subsidiary, in EUR (mock ERP).
+        config:
+          freshness: null
       - name: fx_rates
         description: ECB reference rates, base EUR, from the Frankfurter API. Business days only.
       - name: weather_daily
