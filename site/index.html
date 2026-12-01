@@ -5,105 +5,106 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Governed Data Platform · Westport Horizon LLC</title>
 <meta name="description" content="A governed, production-style analytics platform on AWS: dlt, Apache Iceberg, Athena, dbt and Power BI, with column-level privacy controls, verified erasure and EU-only processing.">
+<link rel="icon" type="image/svg+xml" href="assets/westport-anchor.svg">
+<link rel="stylesheet" href="assets/westport-horizon.css">
 <style>
   :root {
-    --ink: #0f172a; --ink-2: #334155; --ink-3: #64748b;
-    --line: #e2e8f0; --panel: #f8fafc; --bg: #ffffff;
-    --accent: #0f766e; --accent-soft: #ccfbf1; --accent-2: #4338ca; --accent-2-soft: #e0e7ff;
-    --bronze: #b4682f; --bronze-soft: #fbeee3; --silver: #64748b; --silver-soft: #eef2f6;
-    --gold: #b88a00; --gold-soft: #fdf5d8; --aws: #c2410c;
-    --font: "Segoe UI", "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-    --mono: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+    --ink: var(--fg); --ink-2: var(--fg-2); --ink-3: var(--fg-muted);
+    --line: var(--border); --panel: var(--surface);
+    --accent-2: var(--wph-dusk-400);
+    --bronze: var(--wph-copper-600); --silver: var(--wph-slate-400); --gold: var(--wph-sand-600);
+    --aws: var(--wph-copper-400); --pc: var(--wph-horizon);
+    --font: var(--font-sans); --mono: var(--font-mono);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; line-height: 1.55; }
+  body { font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; line-height: 1.6; }
   a { color: var(--accent); }
+  b { font-weight: 600; color: var(--ink); }
   .wrap { max-width: 1120px; margin: 0 auto; padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px)); }
-  section { padding-block: 64px; }
-  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; margin: 10px 0 18px; }
-  h1 span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  h2 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; margin: 8px 0 12px; }
-  h3 { font-size: 17px; margin-bottom: 6px; }
-  .lead { font-size: 18px; color: var(--ink-2); max-width: 66ch; text-wrap: pretty; }
+  section { padding-block: 72px; border-top: 1px solid var(--line); }
+  .eyebrow { font-family: var(--mono); font-size: 12px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; color: var(--meta); }
+  .eyebrow::before { content: "// "; }
+  h1, h2, h3 { font-family: var(--mono); }
+  h1 { font-size: clamp(30px, 4.4vw, 48px); font-weight: 600; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; margin: 12px 0 20px; color: var(--ink); }
+  h1 span { color: var(--accent); }
+  h2 { font-size: clamp(22px, 2.6vw, 28px); font-weight: 600; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; margin: 10px 0 14px; color: var(--accent); }
+  h2::after { content: ""; display: block; width: 3rem; border-top: 2.5px solid var(--accent); margin-top: 16px; }
+  h3 { font-size: 15px; font-weight: 600; letter-spacing: .04em; margin-bottom: 8px; color: var(--c, var(--accent)); }
+  .lead { font-size: 17px; font-weight: 300; color: var(--ink-2); max-width: 68ch; text-wrap: pretty; }
   p { text-wrap: pretty; }
 
   /* top bar */
-  .top { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); z-index: 10; }
-  .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; gap: 16px; }
-  .brand { font-weight: 700; display: flex; align-items: center; gap: 10px; }
-  .brand i { width: 10px; height: 28px; border-radius: 3px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); display: inline-block; }
-  .top nav { display: flex; gap: 20px; font-size: 14px; }
-  .top nav a { color: var(--ink-2); text-decoration: none; }
-  .top nav a:hover { color: var(--accent); }
-  @media (max-width: 720px) { .top nav { display: none; } }
+  .top { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 10; }
+  .top .wrap { display: flex; align-items: stretch; justify-content: space-between; height: 60px; gap: 16px; }
+  .top .wph-mark { align-self: center; }
+  .top nav { display: flex; gap: 6px; }
+  .top nav a { display: inline-flex; align-items: center; height: 100%; padding: 0 10px; font-family: var(--mono); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); text-decoration: none; transition: color .15s ease; }
+  .top nav a:hover { color: var(--wph-slate-200); }
+  @media (max-width: 880px) { .top nav { display: none; } }
 
   /* hero */
-  .hero { padding-block: 72px 48px; background: linear-gradient(180deg, #f0fdfa 0%, #fff 100%); }
-  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-  .btn { display: inline-block; padding: 12px 20px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 15px; }
-  .btn.primary { background: var(--accent); color: #fff; }
-  .btn.primary:hover { background: #115e59; }
-  .btn.ghost { border: 1px solid var(--line); color: var(--ink); background: #fff; }
-  .btn.ghost:hover { border-color: var(--accent); }
-  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 44px; }
-  .stat { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .stat .v { font-size: 26px; font-weight: 700; color: var(--accent); }
-  .stat .k { font-size: 13px; color: var(--ink-3); line-height: 1.35; }
+  .hero { padding-block: 88px 64px; border-top: 0; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .btn { display: inline-flex; align-items: center; padding: 11px 20px; border-radius: var(--r-md); font-family: var(--mono); font-size: 13px; letter-spacing: .05em; text-decoration: none; border: 1px solid var(--border-strong); color: var(--accent); background: transparent; transition: border-color .15s ease, background-color .15s ease; }
+  .btn:hover { border-color: var(--accent); background: var(--accent-hover); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--fg-on-copper); }
+  .btn.primary:hover { background: var(--wph-copper-600); border-color: var(--wph-copper-600); }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 24px 20px; margin-top: 56px; }
+  .stat { border-left: 2px solid var(--divider); padding-left: 14px; }
+  .stat .v { font-family: var(--mono); font-size: 24px; font-weight: 600; color: var(--accent); }
+  .stat .k { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 2px; }
   @media (max-width: 900px) { .stats { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 
   /* flow */
-  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 28px; }
-  .step { border-radius: 12px; padding: 20px; border: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; }
-  .step .n { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; margin-bottom: 12px; }
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 36px; }
+  .step { border-left: 2px solid var(--c, var(--divider)); padding-left: 18px; min-width: 0; }
+  .step .n { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--c); color: var(--c); font-family: var(--mono); font-weight: 600; display: grid; place-items: center; font-size: 14px; margin-bottom: 14px; }
   .step p { font-size: 14.5px; color: var(--ink-2); }
-  .step .tools { margin-top: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); }
+  .step .tools { margin-top: 12px; font-family: var(--mono); font-size: 12px; color: var(--meta); }
   @media (max-width: 900px) { .flow { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 520px) { .flow { grid-template-columns: 1fr; } }
 
   /* governance */
-  .alt { background: var(--panel); border-block: 1px solid var(--line); }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; border-top: 4px solid var(--c, var(--accent)); min-width: 0; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 28px; margin-top: 36px; }
+  .card { border-left: 2px solid var(--c, var(--divider)); padding-left: 18px; min-width: 0; }
   .card p { font-size: 14.5px; color: var(--ink-2); }
   @media (max-width: 900px) { .grid3 { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 600px) { .grid3 { grid-template-columns: 1fr; } }
 
   /* report */
-  .report { margin-top: 24px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 16px 40px rgba(15,23,42,.08); }
+  .report { margin-top: 28px; border: 1px solid var(--line); background: var(--surface-alt); }
   .report iframe { display: block; width: 100%; aspect-ratio: 16 / 9.6; border: 0; max-width: 100%; }
-  .report .bar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--line); }
-  .report .soon { padding: 40px 28px; text-align: center; color: var(--ink-2); }
+  .report .bar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; font-family: var(--mono); font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); }
+  .report .bar a { text-decoration: none; }
 
   /* explore */
-  .links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 28px; }
-  .link { display: block; text-decoration: none; color: inherit; border: 1px solid var(--line); border-radius: 12px; padding: 22px; background: #fff; transition: border-color .15s, transform .15s; }
-  .link:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .link .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-2); }
+  .links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 36px; }
+  .link { display: block; text-decoration: none; color: inherit; border: 1px solid var(--line); padding: 22px 24px; transition: border-color .15s ease, background-color .15s ease; }
+  .link:hover { border-color: var(--accent); background: var(--accent-hover); }
+  .link .tag { font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--meta); margin-bottom: 8px; }
   .link p { font-size: 14.5px; color: var(--ink-2); margin-top: 4px; }
   @media (max-width: 700px) { .links { grid-template-columns: 1fr; } }
 
   /* stack */
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-  .chip { font-size: 13.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .chip { font-family: var(--mono); font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); color: var(--ink-2); }
 
   /* contact */
-  .contact { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; border-radius: 16px; padding: 40px; }
-  .contact h2 { color: #fff; }
-  .contact p { color: #e0f2f1; max-width: 68ch; }
-  .contact p + p { margin-top: 10px; }
-  .contact .ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
-  .contact .way { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); color: #fff; padding: 12px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; word-break: break-all; }
-  .contact a.way:hover { background: rgba(255,255,255,.24); border-color: #fff; }
-  footer { padding-block: 28px 40px; font-size: 13px; color: var(--ink-3); }
+  .contact { border-left: 2px solid var(--accent); padding: 8px 0 8px 28px; }
+  .contact p { color: var(--ink-2); max-width: 68ch; }
+  .contact p + p { margin-top: 12px; }
+  .contact .ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .contact .way { overflow-wrap: anywhere; }
+  .contact .way svg { margin-right: 8px; flex: none; }
+  footer { border-top: 1px solid var(--line); padding-block: 28px 40px; font-size: 13px; color: var(--ink-3); }
 </style>
 </head>
 <body>
 
 <header class="top">
   <div class="wrap">
-    <div class="brand"><i></i>Westport Horizon LLC</div>
+    <a class="wph-mark" href="#" aria-label="Westport Horizon"><img src="assets/westport-anchor.svg" alt=""><span class="wm">Westport Horizon</span></a>
     <nav>
       <a href="#how">How it works</a>
       <a href="#governance">Governance</a>
@@ -122,8 +123,8 @@
     <p class="lead">Every morning, this platform collects sales, exchange rates and weather, lands them in a cloud data lake and turns them into tested report-ready tables for Power BI. Personal data is controlled at column level, can be erased on request and never leaves the EU. It runs unattended for about the price of a coffee a month.</p>
     <div class="cta">
       <a class="btn primary" href="#report">See the report</a>
-      <a class="btn ghost" href="presentation.html">Five-minute overview</a>
-      <a class="btn ghost" href="technical-overview.html">Technical overview</a>
+      <a class="btn" href="presentation.html">Five-minute overview</a>
+      <a class="btn" href="technical-overview.html">Technical overview</a>
     </div>
     <div class="stats">
       <div class="stat"><div class="v">3</div><div class="k">data sources: 2 public APIs, 1 retail system</div></div>
@@ -142,15 +143,15 @@
     <h2>Four steps, every day, without anyone touching it</h2>
     <p class="lead">A fictional coffee and bakery chain, 49 stores in 8 European countries, about 1,200 orders a day. The same design fits any business with operational data and reporting needs.</p>
     <div class="flow">
-      <div class="step"><div class="n" style="background:#0f766e">1</div><h3>Collect</h3><p>New orders, customers and products, plus real ECB exchange rates and daily weather for every store city. Loads are incremental and safe to rerun.</p><div class="tools">dlt · Python</div></div>
-      <div class="step" style="background:var(--bronze-soft)"><div class="n" style="background:var(--bronze)">2</div><h3>Store</h3><p>A raw, append-only copy in an open-format lake: every load traceable, history kept, nothing locked into a vendor.</p><div class="tools">S3 · Apache Iceberg · Glue</div></div>
-      <div class="step" style="background:var(--silver-soft)"><div class="n" style="background:var(--silver)">3</div><h3>Clean and model</h3><p>Deduplicated, typed, history-aware tables, then a star schema with point-in-time prices, customer segments and exchange rates. Tested on every run.</p><div class="tools">dbt · Athena · SQL</div></div>
-      <div class="step" style="background:var(--gold-soft)"><div class="n" style="background:var(--gold)">4</div><h3>Report</h3><p>Revenue, margin, customers and trends in Power BI, with 89 business measures and fast imported data: no query cost per click. The report itself is refreshed by hand, not daily.</p><div class="tools">Power BI · DAX</div></div>
+      <div class="step" style="--c:var(--accent)"><div class="n">1</div><h3>Collect</h3><p>New orders, customers and products, plus real ECB exchange rates and daily weather for every store city. Loads are incremental and safe to rerun.</p><div class="tools">dlt · Python</div></div>
+      <div class="step" style="--c:var(--bronze)"><div class="n">2</div><h3>Store</h3><p>A raw, append-only copy in an open-format lake: every load traceable, history kept, nothing locked into a vendor.</p><div class="tools">S3 · Apache Iceberg · Glue</div></div>
+      <div class="step" style="--c:var(--silver)"><div class="n">3</div><h3>Clean and model</h3><p>Deduplicated, typed, history-aware tables, then a star schema with point-in-time prices, customer segments and exchange rates. Tested on every run.</p><div class="tools">dbt · Athena · SQL</div></div>
+      <div class="step" style="--c:var(--gold)"><div class="n">4</div><h3>Report</h3><p>Revenue, margin, customers and trends in Power BI, with 89 business measures and fast imported data: no query cost per click. The report itself is refreshed by hand, not daily.</p><div class="tools">Power BI · DAX</div></div>
     </div>
   </div>
 </section>
 
-<section id="governance" class="alt">
+<section id="governance">
   <div class="wrap">
     <div class="eyebrow">Governance built in, not bolted on</div>
     <h2>Ready for personal data before personal data arrives</h2>
@@ -179,7 +180,7 @@
   </div>
 </section>
 
-<section id="explore" class="alt">
+<section id="explore">
   <div class="wrap">
     <div class="eyebrow">Explore</div>
     <h2>Look under the hood</h2>
@@ -198,14 +199,14 @@
 <section id="contact">
   <div class="wrap">
     <div class="contact">
-      <div class="eyebrow" style="color:#ccfbf1">Beyond this demo</div>
+      <div class="eyebrow">Beyond this demo</div>
       <h2>From a lean start to an enterprise platform</h2>
       <p>This demo is deliberately lean: a complete, governed platform for a dollar or two a month, built to show what a well-designed platform delivers on a modest budget.</p>
-      <p>Westport Horizon LLC also delivers <b style="color:#fff">enterprise-grade data platforms on Snowflake</b> and other leading cloud data platforms, with the scale, security and compliance controls that larger organisations need.</p>
+      <p>Westport Horizon LLC also delivers <b>enterprise-grade data platforms on Snowflake</b> and other leading cloud data platforms, with the scale, security and compliance controls that larger organisations need.</p>
       <p>Whatever your scope and budget, we're ready to build a robust data platform around your business needs, governed from day one and handed over documented so your team can run it. Let's talk about your data.</p>
       <div class="ways">
-        <a class="way" href="mailto:vesa.valinen@westporthorizon.com">✉ vesa.valinen@westporthorizon.com</a>
-        <a class="way" href="https://fi.linkedin.com/in/vesavalinen" target="_blank" rel="noopener">LinkedIn ↗</a>
+        <a class="btn primary way" href="mailto:vesa.valinen@westporthorizon.com"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>vesa.valinen@westporthorizon.com</a>
+        <a class="btn way" href="https://fi.linkedin.com/in/vesavalinen" target="_blank" rel="noopener">LinkedIn ↗</a>
       </div>
     </div>
   </div>

@@ -4,48 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simple Data Environment · Technical Overview</title>
+<link rel="icon" type="image/svg+xml" href="assets/westport-anchor.svg">
+<link rel="stylesheet" href="assets/westport-horizon.css">
 <style>
-  /* Layout: fixed 1280×720 slides scaled to the window; same visual language as presentation.html */
+  /* Layout: fixed 1280×720 slides scaled to the window; same visual language as presentation.html.
+     Colours and fonts come from assets/westport-horizon.css (Westport Horizon design system). */
   :root {
-    --ink: #0f172a;
-    --ink-2: #334155;
-    --ink-3: #64748b;
-    --line: #e2e8f0;
-    --panel: #f8fafc;
-    --paper: #ffffff;
-    --ground: #e7ebf0;
-    --accent: #0f766e;
-    --accent-soft: #ccfbf1;
-    --accent-ink: #134e4a;
-    --accent-2: #4338ca;
-    --bronze: #b4682f;
-    --bronze-soft: #fbeee3;
-    --silver: #64748b;
-    --silver-soft: #eef2f6;
-    --gold: #a37a00;
-    --gold-soft: #fdf5d8;
-    --aws: #c2410c;
-    --aws-soft: #fff1e8;
-    --gh: #1f2937;
-    --gh-soft: #f1f5f9;
-    --pc: #0369a1;
-    --pc-soft: #e0f2fe;
-    --warn: #b45309;
-    --warn-soft: #fef3c7;
-    --bad: #b91c1c;
-    --bad-soft: #fee2e2;
-    --good: #15803d;
-    --good-soft: #dcfce7;
-    --font: "Segoe UI", "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-    --mono: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
-    color-scheme: light;
+    --ink: var(--fg); --ink-2: var(--fg-2); --ink-3: var(--fg-muted);
+    --line: var(--border); --panel: var(--surface); --paper: var(--bg); --ground: var(--surface-alt);
+    --accent-soft: rgba(195,137,102,.10); --accent-ink: var(--fg);
+    --accent-2: var(--wph-dusk-400);
+    --bronze: var(--wph-copper-600); --bronze-soft: rgba(210,167,140,.10);
+    --silver: var(--wph-slate-400); --silver-soft: rgba(165,178,185,.08);
+    --gold: var(--wph-sand-600); --gold-soft: rgba(198,188,173,.10);
+    --aws: var(--wph-copper-400); --aws-soft: rgba(225,196,179,.10);
+    --gh: var(--fg); --gh-soft: rgba(232,224,216,.06);
+    --pc: var(--wph-horizon); --pc-soft: rgba(59,188,230,.08);
+    /* status: no red/green pairs (brand accessibility rule); every status also has a text label */
+    --warn: var(--wph-sand-400); --warn-soft: rgba(217,210,200,.10);
+    --bad: var(--wph-copper-400); --bad-soft: rgba(225,196,179,.12);
+    --good: var(--wph-horizon); --good-soft: rgba(59,188,230,.10);
+    --font: var(--font-sans); --mono: var(--font-mono);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
-  body {
-    font-family: var(--font); color: var(--ink); background: var(--ground);
-    -webkit-font-smoothing: antialiased; overflow: hidden;
-  }
+  body { font-family: var(--font); color: var(--ink); background: var(--ground); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  b { font-weight: 600; color: var(--ink); }
 
   /* ---------- deck frame ---------- */
   .stage { position: fixed; inset: 0 0 52px 0; display: grid; place-items: center; }
@@ -53,30 +37,28 @@
   .slide {
     position: absolute; inset: 0; width: 1280px; height: 720px; background: var(--paper);
     padding: 44px 64px 46px; display: none; flex-direction: column;
-    box-shadow: 0 20px 60px rgba(15, 23, 42, .18); border-radius: 6px; overflow: hidden;
+    border: 1px solid var(--line); overflow: hidden;
   }
   .slide.active { display: flex; }
-  .slide::before {
-    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
-    background: linear-gradient(180deg, var(--accent), var(--accent-2));
-  }
   .sfoot {
     position: absolute; left: 64px; right: 64px; bottom: 14px;
     display: flex; justify-content: space-between; align-items: center;
-    font-size: 11.5px; color: var(--ink-3); letter-spacing: .01em;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--meta);
   }
-  .sfoot .co { font-weight: 700; color: var(--ink-2); }
-  .sfoot .sep { margin: 0 8px; color: #cbd5e1; }
+  .sfoot .co { color: var(--accent); }
+  .sfoot .sep { margin: 0 10px; color: var(--divider); }
 
-  .eyebrow { font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-  h1 { font-size: 56px; line-height: 1.05; letter-spacing: -.02em; font-weight: 750; text-wrap: balance; }
-  h2 { font-size: 29px; line-height: 1.15; letter-spacing: -.01em; font-weight: 700; margin-top: 5px; text-wrap: balance; }
-  h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
-  .lead { font-size: 16.5px; line-height: 1.5; color: var(--ink-2); }
+  .eyebrow { font-family: var(--mono); font-size: 11.5px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; color: var(--meta); }
+  .eyebrow::before { content: "// "; }
+  h1, h2 { font-family: var(--mono); font-weight: 400; text-wrap: balance; }
+  h1 { font-size: 54px; line-height: 1.08; letter-spacing: .01em; color: var(--ink); }
+  h2 { font-size: 27px; line-height: 1.2; letter-spacing: .01em; margin-top: 5px; color: var(--accent); }
+  h3 { font-family: var(--mono); font-size: 14px; font-weight: 600; letter-spacing: .03em; margin-bottom: 6px; color: var(--accent); }
+  .lead { font-size: 16.5px; font-weight: 300; line-height: 1.5; color: var(--ink-2); }
   .head { margin-bottom: 16px; }
   .head .lead { margin-top: 6px; max-width: 1060px; font-size: 15px; }
   .body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
-  code, .m { font-family: var(--mono); font-size: .88em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--ink); white-space: nowrap; }
+  code, .m { font-family: var(--mono); font-size: .86em; background: var(--accent-10); border-radius: 0; padding: 0 4px; color: var(--accent-warm); white-space: nowrap; }
   .small { font-size: 12.5px; color: var(--ink-3); line-height: 1.45; }
 
   /* ---------- grids ---------- */
@@ -88,124 +70,105 @@
   .g-5-7 { display: grid; grid-template-columns: 5fr 7fr; gap: 22px; }
   .g-7-5 > *, .g-5-7 > * { min-width: 0; }
 
-  /* ---------- cards ---------- */
-  .card {
-    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 12px;
-    display: flex; flex-direction: column; background: var(--paper); position: relative;
-  }
-  .card::after {
-    content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 3px; border-radius: 0 0 3px 3px;
-    background: var(--c, var(--accent));
-  }
-  .card .role { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--c, var(--accent)); }
-  .card .tool { font-size: 17px; font-weight: 700; margin-top: 4px; line-height: 1.2; }
+  /* ---------- cards: no chrome, a left rule in the card's colour ---------- */
+  .card { border-left: 2px solid var(--c, var(--divider)); padding: 3px 0 3px 14px; display: flex; flex-direction: column; position: relative; }
+  .card .role { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--c, var(--accent)); }
+  .card .tool { font-family: var(--mono); font-size: 15px; font-weight: 600; margin-top: 4px; line-height: 1.25; color: var(--ink); }
   .card p { font-size: 13px; line-height: 1.45; color: var(--ink-2); margin-top: 6px; }
   .card ul, .plain { list-style: none; margin-top: 6px; }
-  .card li, .plain li {
-    font-size: 13px; line-height: 1.42; color: var(--ink-2); padding: 3px 0 3px 14px; position: relative;
-  }
-  .card li::before, .plain li::before {
-    content: ""; position: absolute; left: 1px; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--accent));
-  }
+  .card li, .plain li { font-size: 13px; line-height: 1.42; color: var(--ink-2); padding: 3px 0 3px 14px; position: relative; }
+  .card li::before, .plain li::before { content: ""; position: absolute; left: 1px; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: var(--c, var(--accent)); }
   .tags { margin-top: auto; padding-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
-  .tag { font-family: var(--mono); font-size: 10.5px; padding: 2px 6px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); }
+  .tag { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border: 1px solid var(--line); color: var(--ink-3); }
 
-  .banner {
-    display: flex; align-items: center; gap: 12px; background: var(--accent-soft); color: var(--accent-ink);
-    border-radius: 10px; padding: 10px 16px; font-size: 14px; line-height: 1.45;
-  }
-  .banner.warn { background: var(--warn-soft); color: #78350f; }
-  .banner b { font-weight: 700; }
+  .banner { display: block; background: var(--accent-10); border-left: 2px solid var(--accent); color: var(--ink-2); padding: 9px 16px; font-size: 14px; line-height: 1.45; }
+  .banner > b { margin-right: 4px; }
+  .banner.warn { background: var(--warn-soft); border-left-color: var(--warn); }
 
   /* ---------- tables ---------- */
   .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.38; }
-  .tbl th {
-    text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-    color: var(--ink-3); padding: 6px 8px; border-bottom: 2px solid var(--line); background: var(--panel);
-  }
+  .tbl th { text-align: left; font-family: var(--mono); font-size: 10.5px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); padding: 6px 8px; border-bottom: 1px solid var(--accent-40, rgba(195,137,102,.4)); background: var(--accent-10); }
   .tbl td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
-  .tbl td:first-child { color: var(--ink); font-weight: 600; }
+  .tbl td:first-child { color: var(--ink); font-weight: 500; }
   .tbl.tight td { padding: 4px 8px; }
-  .tbl code { font-size: 11px; white-space: normal; overflow-wrap: anywhere; }
+  .tbl code { font-size: 10.5px; white-space: normal; overflow-wrap: anywhere; }
+  .tbl td:first-child code { white-space: nowrap; }
   .tbl .num { font-variant-numeric: tabular-nums; text-align: right; }
 
-  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+  .pill { display: inline-block; font-family: var(--mono); font-size: 10px; letter-spacing: .04em; padding: 0 6px; border: 1px solid currentColor; white-space: nowrap; }
   .p-aws { background: var(--aws-soft); color: var(--aws); }
-  .p-gh { background: var(--gh-soft); color: var(--gh); border: 1px solid var(--line); }
+  .p-gh { background: var(--gh-soft); color: var(--gh); }
   .p-pc { background: var(--pc-soft); color: var(--pc); }
   .p-ext { background: var(--silver-soft); color: var(--silver); }
   .p-good { background: var(--good-soft); color: var(--good); }
   .p-warn { background: var(--warn-soft); color: var(--warn); }
   .p-bad { background: var(--bad-soft); color: var(--bad); }
-  .yes { color: var(--good); font-weight: 700; }
-  .no { color: #94a3b8; }
-  .rw { color: var(--accent-2); font-weight: 700; }
+  .yes { color: var(--good); font-weight: 600; }
+  .no { color: var(--ink-3); }
+  .rw { color: var(--accent); font-weight: 600; }
 
   /* ---------- code blocks ---------- */
-  pre.code {
-    font-family: var(--mono); font-size: 11.8px; line-height: 1.5; background: #0f172a; color: #e2e8f0;
-    border-radius: 10px; padding: 12px 14px; overflow-x: auto; white-space: pre;
-  }
-  pre.code .c { color: #94a3b8; }
-  pre.code .k { color: #5eead4; }
-  pre.code .s { color: #fcd34d; }
+  pre.code { font-family: var(--mono); font-size: 11.5px; line-height: 1.5; background: var(--surface-alt); color: var(--fg); border: 1px solid var(--line); padding: 12px 14px; overflow-x: auto; white-space: pre; }
+  pre.code .c { color: var(--meta); }
+  pre.code .k { color: var(--accent); }
+  pre.code .s { color: var(--wph-sand-600); }
 
   /* ---------- svg diagrams ---------- */
   svg text { font-family: var(--font); }
-  .bx { fill: var(--paper); stroke: #cbd5e1; stroke-width: 1.2; }
-  .t1 { font-size: 14px; font-weight: 700; fill: var(--ink); }
-  .t2 { font-size: 11.5px; fill: var(--ink-3); }
-  .t3 { font-size: 11px; font-weight: 700; letter-spacing: .1em; fill: var(--ink-3); }
-  .tm { font-family: var(--mono); font-size: 11.5px; fill: var(--ink); }
-  .tms { font-family: var(--mono); font-size: 10px; fill: var(--ink-3); }
-  .arrow { fill: none; stroke: #64748b; stroke-width: 1.6; }
-  .arrow.dash { stroke-dasharray: 5 4; stroke: #94a3b8; }
+  svg rect { rx: 0; ry: 0; }
+  .bx { fill: var(--surface); stroke: var(--divider); stroke-width: 1; }
+  .t1 { font-size: 14px; font-weight: 600; fill: var(--ink); }
+  .t2 { font-size: 11px; letter-spacing: -.02em; fill: var(--ink-3); }
+  .t3 { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; fill: var(--meta); }
+  .tm { font-family: var(--mono); font-size: 11px; fill: var(--ink); }
+  .tms { font-family: var(--mono); font-size: 9.5px; fill: var(--ink-3); }
+  .arrow { fill: none; stroke: var(--wph-navy-400); stroke-width: 1.5; }
+  .arrow.dash { stroke-dasharray: 5 4; stroke: var(--wph-slate-600); }
 
   /* ---------- title slide ---------- */
   .s1 { padding-top: 84px; }
-  .brand { position: absolute; top: 36px; left: 64px; right: 64px; display: flex; align-items: center; gap: 12px; }
-  .brand .name { font-size: 19px; font-weight: 700; color: var(--ink); }
-  .brand .name small { font-weight: 600; color: var(--ink-3); font-size: 19px; }
+  .brand { position: absolute; top: 34px; left: 64px; right: 64px; display: flex; align-items: center; gap: 12px; }
   .s1-grid { display: grid; grid-template-columns: 1fr 420px; gap: 56px; align-items: center; flex: 1; }
   .s1 h1 { margin-top: 14px; }
   .s1 h1 span { color: var(--accent); }
-  .s1 .lead { margin-top: 20px; max-width: 640px; font-size: 18px; }
+  .s1 h1::after { content: ""; display: block; width: 4.5rem; border-top: 2.5px solid var(--accent); margin-top: 22px; }
+  .s1 .lead { margin-top: 20px; max-width: 640px; font-size: 17px; }
   .aud { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
-  .aud span { font-size: 13px; padding: 5px 11px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); }
+  .aud span { font-family: var(--mono); font-size: 11.5px; padding: 4px 10px; border: 1px solid var(--line); color: var(--ink-2); }
   .steps { display: flex; flex-direction: column; }
-  .step { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; padding: 11px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
-  .step .n { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 17px; color: #fff; }
-  .step b { display: block; font-size: 15.5px; }
+  .step { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: center; padding: 10px 14px; border: 1px solid var(--line); }
+  .step .n { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-weight: 600; font-size: 16px; color: var(--fg-on-copper); }
+  .step b { display: block; font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--accent); }
   .step span { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
-  .step-link { height: 12px; margin-left: 37px; border-left: 2px dashed #cbd5e1; }
+  .step-link { height: 12px; margin-left: 33px; border-left: 1px dashed var(--divider); }
   .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 26px; }
-  .stat { border-top: 3px solid var(--accent); padding-top: 9px; }
-  .stat .v { font-size: 27px; font-weight: 750; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .stat { border-left: 2px solid var(--divider); padding-left: 12px; }
+  .stat .v { font-family: var(--mono); font-size: 25px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
   .stat .k { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; line-height: 1.35; }
 
   /* ---------- agenda ---------- */
-  .agenda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: 1; }
-  .ag { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: var(--paper); }
-  .ag .part { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
-  .ag b { display: block; font-size: 18px; margin-top: 4px; }
+  .agenda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+  .ag { border-left: 2px solid var(--c); padding: 4px 0 4px 18px; }
+  .ag .part { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
+  .ag b { display: block; font-family: var(--mono); font-size: 16px; font-weight: 600; margin-top: 4px; }
   .ag ol { margin-top: 10px; padding-left: 0; list-style: none; counter-reset: s var(--start); }
   .ag li { counter-increment: s; font-size: 13.5px; color: var(--ink-2); padding: 4px 0 4px 34px; position: relative; border-top: 1px solid var(--line); }
-  .ag li::before { content: counter(s); position: absolute; left: 0; top: 4px; width: 24px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-3); font-weight: 700; font-size: 12.5px; }
+  .ag li::before { content: counter(s); position: absolute; left: 0; top: 4px; width: 24px; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--meta); font-size: 12px; }
 
   /* ---------- layer strip ---------- */
   .strip { display: grid; grid-template-columns: 1fr 18px 1fr 18px 1fr 18px 1fr 18px 1fr; align-items: stretch; }
-  .lay { border-radius: 12px; padding: 12px 13px; border: 1px solid var(--lc); background: var(--ls); min-width: 0; }
-  .lay .name { font-size: 16px; font-weight: 750; color: var(--lc); }
-  .lay .what { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-top: 2px; }
+  .lay { padding: 11px 12px; border: 1px solid var(--lc); border-top-width: 2px; background: var(--ls); min-width: 0; }
+  .lay .name { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--lc); }
+  .lay .what { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--meta); margin-top: 2px; }
   .lay p { font-size: 12.5px; line-height: 1.42; color: var(--ink-2); margin-top: 7px; }
-  .lay .by { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-top: 7px; }
-  .chev { display: grid; place-items: center; color: #94a3b8; font-size: 18px; }
+  .lay .by { font-family: var(--mono); font-size: 10px; color: var(--ink-3); margin-top: 7px; }
+  .chev { display: grid; place-items: center; color: var(--wph-slate-600); font-size: 18px; }
 
   /* ---------- timeline ---------- */
   .tl { display: grid; grid-template-columns: repeat(7, 1fr); position: relative; margin-top: 4px; }
-  .tl::before { content: ""; position: absolute; left: calc(100% / 14); right: calc(100% / 14); top: 17px; height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .tl::before { content: ""; position: absolute; left: calc(100% / 14); right: calc(100% / 14); top: 17px; border-top: 2px solid var(--divider); }
   .tl-step { text-align: center; position: relative; padding: 0 6px; }
-  .tl-step .dot { width: 36px; height: 36px; margin: 0 auto; border-radius: 50%; background: var(--paper); border: 2px solid var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--accent); position: relative; }
+  .tl-step .dot { width: 36px; height: 36px; margin: 0 auto; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--accent); display: grid; place-items: center; font-family: var(--mono); font-size: 14px; color: var(--accent); position: relative; }
   .tl-step b { display: block; font-size: 13.5px; margin-top: 8px; }
   .tl-step span { display: block; font-size: 12px; color: var(--ink-3); margin-top: 3px; line-height: 1.38; }
   .tl-step .loc { display: inline-block; margin-top: 6px; }
@@ -214,21 +177,21 @@
   .controls {
     position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
     display: flex; align-items: center; gap: 10px; z-index: 10;
-    background: rgba(15, 23, 42, .82); color: #fff; padding: 6px 8px; border-radius: 999px;
-    font-size: 13px; opacity: .55; transition: opacity .2s;
+    background: var(--bg); border: 1px solid var(--line); color: var(--accent); padding: 6px 8px; border-radius: var(--r-md);
+    font-family: var(--mono); font-size: 12.5px; opacity: .7; transition: opacity .15s ease;
   }
   .controls:hover, .controls:focus-within { opacity: 1; }
-  .controls button { background: transparent; border: 0; color: #fff; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 16px; }
-  .controls button:hover { background: rgba(255,255,255,.15); }
-  .controls button:focus-visible { outline: 2px solid #5eead4; outline-offset: 1px; }
-  .controls .count { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+  .controls button { background: transparent; border: 0; color: var(--accent); width: 30px; height: 30px; border-radius: var(--r-md); cursor: pointer; font-size: 16px; }
+  .controls button:hover { background: var(--accent-hover); }
+  .controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .controls .count { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 
   @page { size: 1280px 720px; margin: 0; }
   @media print {
-    html, body { height: auto; overflow: visible; background: #fff; }
+    html, body { height: auto; overflow: visible; background: var(--bg); }
     .stage { position: static; display: block; }
     .deck { transform: none !important; width: 1280px; height: auto; }
-    .slide { display: flex !important; position: relative; box-shadow: none; border-radius: 0; page-break-after: always; break-after: page; }
+    .slide { display: flex !important; position: relative; border: 0; page-break-after: always; break-after: page; }
     .slide:last-child { page-break-after: auto; break-after: auto; }
     .controls { display: none; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -241,7 +204,7 @@
 
 <!-- ======================= 1. TITLE ======================= -->
 <section class="slide s1">
-  <div class="brand"><div class="name">Westport Horizon <small>LLC</small></div></div>
+  <div class="brand"><span class="wph-mark"><img src="assets/westport-anchor.svg" alt=""><span class="wm">Westport Horizon</span></span></div>
   <div class="s1-grid">
     <div>
       <div class="eyebrow">Technical deep dive</div>
@@ -350,7 +313,7 @@
         <p>One lake bucket, one Glue catalog, one Athena workgroup per identity, each with a 1 GB scan cap and its own enforced result prefix.</p></div>
       <div class="card" style="--c:var(--gh)"><div class="role">Orchestration</div><div class="tool">GitHub Actions</div>
         <p><code>pipeline</code> daily at 05:30 UTC, <code>ci</code> on push and PR, <code>docs</code> after each pipeline. Auth to AWS by OIDC.</p></div>
-      <div class="card" style="--c:#7c3aed"><div class="role">Infrastructure</div><div class="tool">Terraform</div>
+      <div class="card" style="--c:#908792"><div class="role">Infrastructure</div><div class="tool">Terraform</div>
         <p>Bootstrap stack (state bucket, local state) and main stack (bucket, Glue, Athena, IAM, budget) with an S3 backend.</p></div>
       <div class="card" style="--c:var(--pc)"><div class="role">Developer desktop</div><div class="tool">uv · dbt · DBeaver · PBI</div>
         <p>Same code runs locally and in CI. DBeaver over JDBC for ad-hoc SQL. Power BI Desktop for the model and report.</p></div>
@@ -370,17 +333,17 @@
   <div style="flex:1; display:flex; align-items:center;">
     <svg viewBox="0 0 1152 440" width="1152" height="440" role="img" aria-label="Residency map: external APIs, GitHub runner and services, the AWS account with the S3 lake bucket, and the developer workstation, with arrows showing data movement.">
       <defs>
-        <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+        <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8A9095"/></marker>
       </defs>
       <!-- zones -->
-      <rect x="0" y="20" width="172" height="410" rx="14" fill="#eef2f6" stroke="#cbd5e1"/>
+      <rect x="0" y="20" width="172" height="410" rx="14" fill="#202D35" stroke="rgba(195,137,102,.35)"/>
       <text class="t3" x="14" y="44">EXTERNAL</text>
-      <rect x="190" y="20" width="270" height="410" rx="14" fill="#f1f5f9" stroke="#cbd5e1"/>
+      <rect x="190" y="20" width="270" height="410" rx="14" fill="#1D2A33" stroke="rgba(195,137,102,.35)"/>
       <text class="t3" x="204" y="44">GITHUB (HOSTED)</text>
-      <rect x="478" y="20" width="432" height="410" rx="14" fill="#fff1e8" stroke="#f4c3a5"/>
-      <text class="t3" x="492" y="44" style="fill:#c2410c">AWS ACCOUNT · EU-WEST-1 (IRELAND)</text>
-      <rect x="928" y="20" width="224" height="410" rx="14" fill="#e0f2fe" stroke="#a5d8f3"/>
-      <text class="t3" x="942" y="44" style="fill:#0369a1">WORKSTATION</text>
+      <rect x="478" y="20" width="432" height="410" rx="14" fill="#1E2931" stroke="rgba(225,196,179,.45)"/>
+      <text class="t3" x="492" y="44" style="fill:#E1C4B3">AWS ACCOUNT · EU-WEST-1 (IRELAND)</text>
+      <rect x="928" y="20" width="224" height="410" rx="14" fill="#172C37" stroke="rgba(59,188,230,.45)"/>
+      <text class="t3" x="942" y="44" style="fill:#3BBCE6">WORKSTATION</text>
 
       <!-- external -->
       <rect class="bx" x="12" y="66" width="148" height="62" rx="10"/>
@@ -399,7 +362,7 @@
       <text class="t2" x="218" y="130">• dlt load packages on local disk</text>
       <text class="t2" x="218" y="148">• dbt target/ and logs</text>
       <text class="t2" x="218" y="166">• AWS session creds (≤ 1 h)</text>
-      <text class="t2" x="218" y="194" style="font-weight:700; fill:#b45309">Wiped when the job ends</text>
+      <text class="t2" x="218" y="194" style="font-weight:700; fill:#F0E2D9">Wiped when the job ends</text>
       <rect class="bx" x="204" y="232" width="242" height="62" rx="10"/>
       <text class="t1" x="218" y="256">Actions artifacts · 14 days</text>
       <text class="t2" x="218" y="276">run_results, manifest, dbt logs</text>
@@ -410,20 +373,20 @@
       <text class="t2" x="204" y="412">.pbix, cache.abf, .env git-ignored.</text>
 
       <!-- aws: bucket -->
-      <rect x="492" y="60" width="256" height="358" rx="12" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+      <rect x="492" y="60" width="256" height="358" rx="12" fill="#1A2A35" stroke="#E1C4B3" stroke-width="1.4"/>
       <text class="t1" x="506" y="84">S3 lake bucket</text>
       <text class="t2" x="610" y="84">SSE-S3 · no public access</text>
-      <rect x="506" y="98" width="228" height="38" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+      <rect x="506" y="98" width="228" height="38" rx="8" fill="#1A2A35" stroke="rgba(195,137,102,.35)"/>
       <text class="tm" x="518" y="122">sde_bronze_staging/</text><text class="t2" x="690" y="122">7 d</text>
-      <rect x="506" y="150" width="228" height="38" rx="8" fill="#fbeee3" stroke="#e7b893"/>
+      <rect x="506" y="150" width="228" height="38" rx="8" fill="#272E34" stroke="rgba(210,167,140,.55)"/>
       <text class="tm" x="518" y="174">sde_bronze/</text><text class="t2" x="652" y="174">retention rules</text>
-      <rect x="506" y="202" width="228" height="38" rx="8" fill="#eef2f6" stroke="#cbd5e1"/>
+      <rect x="506" y="202" width="228" height="38" rx="8" fill="#202D35" stroke="rgba(195,137,102,.35)"/>
       <text class="tm" x="518" y="226">sde_silver/</text><text class="t2" x="652" y="226">retention rules</text>
-      <rect x="506" y="254" width="228" height="38" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/>
+      <rect x="506" y="254" width="228" height="38" rx="8" fill="#263037" stroke="rgba(198,188,173,.55)"/>
       <text class="tm" x="518" y="278">sde_gold/</text><text class="t2" x="634" y="278">rebuilt daily</text>
-      <rect x="506" y="306" width="228" height="38" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+      <rect x="506" y="306" width="228" height="38" rx="8" fill="#1A2A35" stroke="rgba(195,137,102,.35)"/>
       <text class="tm" x="518" y="330">sde_sandbox/</text><text class="t2" x="652" y="330">user-managed</text>
-      <rect x="506" y="358" width="228" height="38" rx="8" fill="#fef3c7" stroke="#f5d27a"/>
+      <rect x="506" y="358" width="228" height="38" rx="8" fill="#263038" stroke="rgba(240,226,217,.40)"/>
       <text class="tm" x="518" y="382">athena-results/</text><text class="t2" x="690" y="382">7 d</text>
       <path class="arrow" d="M620,136 L620,148" marker-end="url(#a5)"/>
       <path class="arrow" d="M620,188 L620,200" marker-end="url(#a5)"/>
@@ -730,49 +693,49 @@ silver:
   <div style="flex:1; display:flex; align-items:center;">
     <svg viewBox="0 0 1152 448" width="1152" height="448" role="img" aria-label="Lineage graph: seven bronze tables flow into eight silver models, which feed six gold tables, which load into the Power BI semantic model.">
       <defs>
-        <marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+        <marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8A9095"/></marker>
       </defs>
-      <text class="t3" x="0" y="12" style="fill:#b4682f">BRONZE · DLT</text>
+      <text class="t3" x="0" y="12" style="fill:#D2A78C">BRONZE · DLT</text>
       <text class="tms" x="0" y="26">s3://…/sde_bronze/&lt;table&gt;/</text>
-      <text class="t3" x="300" y="12" style="fill:#64748b">SILVER · DBT INCREMENTAL</text>
+      <text class="t3" x="300" y="12" style="fill:#8A9095">SILVER · DBT INCREMENTAL</text>
       <text class="tms" x="300" y="26">s3://…/sde_silver/&lt;model&gt;/&lt;uuid&gt;/</text>
-      <text class="t3" x="620" y="12" style="fill:#a37a00">GOLD · DBT TABLE</text>
+      <text class="t3" x="620" y="12" style="fill:#C6BCAD">GOLD · DBT TABLE</text>
       <text class="tms" x="620" y="26">s3://…/sde_gold/&lt;model&gt;/&lt;uuid&gt;/</text>
-      <text class="t3" x="944" y="12" style="fill:#0369a1">POWER BI · IMPORT</text>
+      <text class="t3" x="944" y="12" style="fill:#3BBCE6">POWER BI · IMPORT</text>
       <text class="tms" x="944" y="26">workstation: .pbi/cache.abf</text>
 
       <!-- bronze boxes: centers 62..398 step 56 -->
       <g>
-        <rect x="0" y="46" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="67">stores</text>
-        <rect x="0" y="102" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="123">products</text>
-        <rect x="0" y="158" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="179">customers</text>
-        <rect x="0" y="214" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="235">orders</text>
-        <rect x="0" y="270" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="291">order_lines</text>
-        <rect x="0" y="326" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="347">fx_rates</text>
-        <rect x="0" y="382" width="180" height="32" rx="8" fill="#fbeee3" stroke="#e7b893"/><text class="tm" x="12" y="403">weather_daily</text>
+        <rect x="0" y="46" width="180" height="32" rx="8" fill="#272E34" stroke="rgba(210,167,140,.55)"/><text class="tm" x="12" y="67">stores</text>
+        <rect x="0" y="102" width="180" height="32" rx="8" fill="#272E34" stroke="rgba(210,167,140,.55)"/><text class="tm" x="12" y="123">products</text>
+        <rect x="0" y="158" width="180" height="32" rx="8" fill="#272E34" stroke="rgba(210,167,140,.55)"/><text class="tm" x="12" y="179">customers</text>
+        <rect x="0" y="214" width="180" height="32" rx="8" fill="#272E34" stroke="rgba(210,167,140,.55)"/><text class="tm" x="12" y="235">orders</text>
+        <rect x="0" y="270" width="180" height="32" rx="8" fill="#272E34" stroke="rgba(210,167,140,.55)"/><text class="tm" x="12" y="291">order_lines</text>
+        <rect x="0" y="326" width="180" height="32" rx="8" fill="#272E34" stroke="rgba(210,167,140,.55)"/><text class="tm" x="12" y="347">fx_rates</text>
+        <rect x="0" y="382" width="180" height="32" rx="8" fill="#272E34" stroke="rgba(210,167,140,.55)"/><text class="tm" x="12" y="403">weather_daily</text>
       </g>
       <!-- silver boxes -->
       <g>
-        <rect x="300" y="46" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="67">slv_stores</text>
-        <rect x="300" y="102" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="123">slv_product_versions</text>
-        <rect x="300" y="158" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="179">slv_customer_versions</text>
-        <rect x="300" y="214" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="235">slv_orders</text>
-        <rect x="300" y="270" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="291">slv_order_lines</text>
-        <rect x="300" y="326" width="100" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="308" y="347">slv_fx_rates</text>
-        <rect x="300" y="382" width="210" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="312" y="403">slv_weather_daily</text>
-        <rect x="418" y="326" width="92" height="32" rx="8" fill="#eef2f6" stroke="#cbd5e1"/><text class="tm" x="424" y="340" style="font-size:9.5px">slv_fx_rates</text><text class="tm" x="424" y="352" style="font-size:9.5px">_daily</text>
+        <rect x="300" y="46" width="210" height="32" rx="8" fill="#202D35" stroke="rgba(195,137,102,.35)"/><text class="tm" x="312" y="67">slv_stores</text>
+        <rect x="300" y="102" width="210" height="32" rx="8" fill="#202D35" stroke="rgba(195,137,102,.35)"/><text class="tm" x="312" y="123">slv_product_versions</text>
+        <rect x="300" y="158" width="210" height="32" rx="8" fill="#202D35" stroke="rgba(195,137,102,.35)"/><text class="tm" x="312" y="179">slv_customer_versions</text>
+        <rect x="300" y="214" width="210" height="32" rx="8" fill="#202D35" stroke="rgba(195,137,102,.35)"/><text class="tm" x="312" y="235">slv_orders</text>
+        <rect x="300" y="270" width="210" height="32" rx="8" fill="#202D35" stroke="rgba(195,137,102,.35)"/><text class="tm" x="312" y="291">slv_order_lines</text>
+        <rect x="300" y="326" width="100" height="32" rx="8" fill="#202D35" stroke="rgba(195,137,102,.35)"/><text class="tm" x="308" y="347">slv_fx_rates</text>
+        <rect x="300" y="382" width="210" height="32" rx="8" fill="#202D35" stroke="rgba(195,137,102,.35)"/><text class="tm" x="312" y="403">slv_weather_daily</text>
+        <rect x="418" y="326" width="92" height="32" rx="8" fill="#202D35" stroke="rgba(195,137,102,.35)"/><text class="tm" x="424" y="340" style="font-size:9.5px">slv_fx_rates</text><text class="tm" x="424" y="352" style="font-size:9.5px">_daily</text>
       </g>
       <!-- gold boxes -->
       <g>
-        <rect x="620" y="46" width="210" height="32" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/><text class="tm" x="632" y="67">dim_store</text>
-        <rect x="620" y="102" width="210" height="32" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/><text class="tm" x="632" y="123">dim_product</text>
-        <rect x="620" y="158" width="210" height="32" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/><text class="tm" x="632" y="179">dim_customer (SCD2)</text>
-        <rect x="620" y="240" width="210" height="40" rx="8" fill="#fdf5d8" stroke="#a37a00" stroke-width="1.6"/><text class="tm" x="632" y="265" style="font-weight:700">fct_sales</text>
-        <rect x="620" y="326" width="210" height="32" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/><text class="tm" x="632" y="347">dim_date</text><text class="tms" x="730" y="347">generated</text>
-        <rect x="620" y="382" width="210" height="32" rx="8" fill="#fdf5d8" stroke="#e6cf7a"/><text class="tm" x="632" y="403">fct_daily_store_weather</text>
+        <rect x="620" y="46" width="210" height="32" rx="8" fill="#263037" stroke="rgba(198,188,173,.55)"/><text class="tm" x="632" y="67">dim_store</text>
+        <rect x="620" y="102" width="210" height="32" rx="8" fill="#263037" stroke="rgba(198,188,173,.55)"/><text class="tm" x="632" y="123">dim_product</text>
+        <rect x="620" y="158" width="210" height="32" rx="8" fill="#263037" stroke="rgba(198,188,173,.55)"/><text class="tm" x="632" y="179">dim_customer (SCD2)</text>
+        <rect x="620" y="240" width="210" height="40" rx="8" fill="#263037" stroke="#C6BCAD" stroke-width="1.6"/><text class="tm" x="632" y="265" style="font-weight:700">fct_sales</text>
+        <rect x="620" y="326" width="210" height="32" rx="8" fill="#263037" stroke="rgba(198,188,173,.55)"/><text class="tm" x="632" y="347">dim_date</text><text class="tms" x="730" y="347">generated</text>
+        <rect x="620" y="382" width="210" height="32" rx="8" fill="#263037" stroke="rgba(198,188,173,.55)"/><text class="tm" x="632" y="403">fct_daily_store_weather</text>
       </g>
       <!-- power bi -->
-      <rect x="944" y="46" width="208" height="368" rx="12" fill="#e0f2fe" stroke="#7cc3ea"/>
+      <rect x="944" y="46" width="208" height="368" rx="12" fill="#172C37" stroke="rgba(59,188,230,.55)"/>
       <text class="t1" x="960" y="72">SalesDemo model</text>
       <text class="t2" x="960" y="92">TMDL · Import mode</text>
       <text class="tm" x="960" y="124">dim_store</text>
@@ -781,7 +744,7 @@ silver:
       <text class="tm" x="960" y="190">fct_sales</text>
       <text class="tm" x="960" y="212">dim_date</text>
       <text class="tm" x="960" y="234">fct_daily_store_weather</text>
-      <line x1="960" y1="252" x2="1136" y2="252" stroke="#7cc3ea"/>
+      <line x1="960" y1="252" x2="1136" y2="252" stroke="rgba(59,188,230,.55)"/>
       <text class="tm" x="960" y="276">Granularity</text><text class="tms" x="1048" y="276">field param</text>
       <text class="tm" x="960" y="298">_Measures</text><text class="tms" x="1048" y="298">89 DAX</text>
       <text class="t2" x="960" y="330">2 report pages,</text>

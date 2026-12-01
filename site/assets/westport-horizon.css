@@ -1,0 +1,60 @@
+/* Westport Horizon brand tokens, shared by every page in site/.
+   Values come from the Westport Horizon design system (tokens.json). Pages map their own
+   variables onto these, so a brand change happens here once. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+/* Daniel: logo wordmark only. Never for headings or body text. */
+@font-face { font-family: 'Daniel'; src: url('fonts/Daniel.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+
+  /* palette */
+  --wph-navy: #14212A;
+  --wph-copper: #C38966;
+  --wph-copper-600: #D2A78C;
+  --wph-copper-400: #E1C4B3;
+  --wph-copper-200: #F0E2D9;
+  --wph-slate: #4A6572;
+  --wph-slate-600: #778C95;
+  --wph-slate-400: #A5B2B9;
+  --wph-slate-200: #D2D9DC;
+  --wph-dusk-600: #908792;
+  --wph-dusk-400: #B5AFB7;
+  --wph-sand: #B3A591;
+  --wph-sand-600: #C6BCAD;
+  --wph-sand-400: #D9D2C8;
+  --wph-navy-400: #8A9095;
+  --wph-horizon: #3BBCE6;
+  --wph-white: #FFFFFF;
+
+  /* semantic */
+  --bg: var(--wph-navy);
+  --surface: #1A2A35;
+  --surface-alt: #0F1A22;
+  --fg: #E8E0D8;
+  --fg-2: rgba(232, 224, 216, 0.82);
+  --fg-muted: rgba(232, 224, 216, 0.60);
+  --fg-on-copper: #14212A;
+  --accent: var(--wph-copper);
+  --accent-warm: #D2A78C;
+  --accent-10: rgba(195, 137, 102, 0.10);
+  --accent-hover: rgba(195, 137, 102, 0.10);
+  --meta: #908792;
+  --border: rgba(195, 137, 102, 0.20);
+  --border-strong: rgba(195, 137, 102, 0.50);
+  --divider: rgba(195, 137, 102, 0.35);
+
+  --r-md: 5px;
+  --font-display: 'Daniel', 'Caveat', cursive;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Brand lockup: anchor mark + live Daniel wordmark */
+.wph-mark { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.wph-mark img { width: 30px; height: 30px; display: block; }
+.wph-mark .wm { font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1; color: var(--wph-white); white-space: nowrap; margin-top: 6px; }
+
+/* Brand divider: the line at the horizon */
+.wph-divider { width: 3rem; height: 0; border: 0; border-top: 2.5px solid var(--accent); margin: 0; }

@@ -4,83 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simple Data Environment: architecture and tech stack</title>
+<link rel="icon" type="image/svg+xml" href="assets/westport-anchor.svg">
+<link rel="stylesheet" href="assets/westport-horizon.css">
 <style>
   :root {
-    --ink: #0f172a;
-    --ink-2: #334155;
-    --ink-3: #64748b;
-    --line: #e2e8f0;
-    --panel: #f8fafc;
-    --accent: #0f766e;
-    --accent-soft: #ccfbf1;
-    --accent-2: #4338ca;
-    --bronze: #b4682f;
-    --bronze-soft: #fbeee3;
-    --silver: #64748b;
-    --silver-soft: #eef2f6;
-    --gold: #b88a00;
-    --gold-soft: #fdf5d8;
-    --aws: #c2410c;
-    --font: "Segoe UI", "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-    --mono: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+    --ink: var(--fg); --ink-2: var(--fg-2); --ink-3: var(--fg-muted);
+    --line: var(--border); --panel: var(--surface);
+    --accent-soft: rgba(195,137,102,.12);
+    --accent-2: var(--wph-dusk-400);
+    --bronze: var(--wph-copper-600); --bronze-soft: rgba(210,167,140,.10);
+    --silver: var(--wph-slate-400); --silver-soft: rgba(165,178,185,.08);
+    --gold: var(--wph-sand-600); --gold-soft: rgba(198,188,173,.10);
+    --aws: var(--wph-copper-400);
+    --font: var(--font-sans); --mono: var(--font-mono);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
-  body {
-    font-family: var(--font);
-    color: var(--ink);
-    background: #e7ebf0;
-    -webkit-font-smoothing: antialiased;
-    overflow: hidden;
-  }
+  body { font-family: var(--font); color: var(--ink); background: var(--surface-alt); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  b { font-weight: 600; color: var(--ink); }
 
   /* ---------- deck frame ---------- */
   .stage { position: fixed; inset: 0 0 52px 0; display: grid; place-items: center; }
   .deck { width: 1280px; height: 720px; position: relative; transform-origin: center center; }
   .slide {
-    position: absolute; inset: 0;
-    width: 1280px; height: 720px;
-    background: #fff;
-    padding: 52px 64px 44px;
-    display: none;
-    flex-direction: column;
-    box-shadow: 0 20px 60px rgba(15, 23, 42, .18);
-    border-radius: 6px;
-    overflow: hidden;
+    position: absolute; inset: 0; width: 1280px; height: 720px; background: var(--bg);
+    padding: 52px 64px 44px; display: none; flex-direction: column;
+    border: 1px solid var(--line); overflow: hidden;
   }
   .slide.active { display: flex; }
-  .slide::before {
-    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
-    background: linear-gradient(180deg, var(--accent), var(--accent-2));
-  }
-  .foot {
-    margin-top: auto;
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 12.5px; color: var(--ink-3);
-    padding-top: 14px; border-top: 1px solid var(--line);
-  }
-  .foot b { color: var(--ink-2); font-weight: 600; }
-
   .sfoot {
     position: absolute; left: 64px; right: 64px; bottom: 14px;
     display: flex; justify-content: space-between; align-items: center;
-    font-size: 11.5px; color: var(--ink-3); letter-spacing: .01em;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--meta);
   }
-  .sfoot .co { font-weight: 700; color: var(--ink-2); }
-  .sfoot .sep { margin: 0 8px; color: #cbd5e1; }
-  .brand {
-    position: absolute; top: 36px; left: 64px; right: 64px;
-    display: flex; align-items: center; gap: 12px;
-  }
-  .brand .name { font-size: 19px; font-weight: 700; letter-spacing: .01em; color: var(--ink); }
-  .brand .name small { font-weight: 600; color: var(--ink-3); font-size: 19px; }
-  .eyebrow {
-    font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
-    color: var(--accent);
-  }
-  h1 { font-size: 58px; line-height: 1.05; letter-spacing: -.02em; font-weight: 750; }
-  h2 { font-size: 32px; line-height: 1.15; letter-spacing: -.01em; font-weight: 700; margin-top: 6px; }
-  .lead { font-size: 17px; line-height: 1.5; color: var(--ink-2); }
+  .sfoot .co { color: var(--accent); }
+  .sfoot .sep { margin: 0 10px; color: var(--divider); }
+  .brand { position: absolute; top: 34px; left: 64px; right: 64px; display: flex; align-items: center; gap: 12px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; color: var(--meta); }
+  .eyebrow::before { content: "// "; }
+  h1, h2 { font-family: var(--mono); font-weight: 400; color: var(--accent); }
+  h1 { font-size: 54px; line-height: 1.08; letter-spacing: .01em; color: var(--ink); }
+  h2 { font-size: 30px; line-height: 1.2; letter-spacing: .02em; margin-top: 6px; }
+  .lead { font-size: 17px; font-weight: 300; line-height: 1.55; color: var(--ink-2); }
   .head { margin-bottom: 22px; }
   .head .lead { margin-top: 8px; max-width: 980px; font-size: 16px; }
 
@@ -89,133 +54,95 @@
   .s1-grid { display: grid; grid-template-columns: 1fr 400px; gap: 56px; align-items: center; flex: 1; }
   .s1 h1 { margin-top: 14px; }
   .s1 h1 span { color: var(--accent); }
-  .s1 .lead { margin-top: 22px; max-width: 640px; font-size: 18.5px; }
+  .s1 h1::after { content: ""; display: block; width: 4.5rem; border-top: 2.5px solid var(--accent); margin-top: 22px; }
+  .s1 .lead { margin-top: 22px; max-width: 640px; font-size: 18px; }
   .s1 .example {
-    margin-top: 26px; display: inline-flex; gap: 12px; align-items: center;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-    padding: 12px 16px; font-size: 14.5px; color: var(--ink-2); max-width: 640px;
+    margin-top: 24px; display: inline-flex; gap: 12px; align-items: center;
+    border-left: 2px solid var(--divider); padding: 4px 0 4px 16px; font-size: 14.5px; color: var(--ink-2); max-width: 640px;
   }
-  .s1 .example .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; }
-  .s1 .caveat { margin-top: 10px; max-width: 640px; font-size: 13px; line-height: 1.45; color: var(--ink-2); font-style: italic; }
+  .s1 .example .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wph-horizon); flex: none; }
+  .s1 .caveat { margin-top: 10px; max-width: 640px; font-size: 13px; line-height: 1.45; color: var(--ink-3); font-style: italic; }
   .steps { display: flex; flex-direction: column; gap: 0; }
-  .step {
-    display: grid; grid-template-columns: 48px 1fr; gap: 16px; align-items: center;
-    padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
-  }
-  .step .n {
-    width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center;
-    font-weight: 700; font-size: 18px; color: #fff;
-  }
-  .step b { display: block; font-size: 16.5px; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: center; padding: 12px 16px; border: 1px solid var(--line); }
+  .step .n { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-weight: 600; font-size: 17px; color: var(--fg-on-copper); }
+  .step b { display: block; font-family: var(--mono); font-weight: 600; font-size: 15px; letter-spacing: .03em; color: var(--accent); }
   .step span { display: block; font-size: 13.5px; color: var(--ink-3); margin-top: 2px; }
-  .step-link { height: 18px; margin-left: 41px; border-left: 2px dashed #cbd5e1; }
+  .step-link { height: 18px; margin-left: 35px; border-left: 1px dashed var(--divider); }
   .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 30px; }
-  .stat { border-top: 3px solid var(--accent); padding-top: 10px; }
-  .stat .v { font-size: 30px; font-weight: 750; letter-spacing: -.01em; }
+  .stat { border-left: 2px solid var(--divider); padding-left: 14px; }
+  .stat .v { font-family: var(--mono); font-size: 28px; font-weight: 600; color: var(--accent); }
   .stat .k { font-size: 13px; color: var(--ink-3); margin-top: 2px; line-height: 1.35; }
 
   /* ---------- svg diagrams ---------- */
   svg text { font-family: var(--font); }
-  .bx { fill: #fff; stroke: #cbd5e1; stroke-width: 1.2; }
-  .t1 { font-size: 15px; font-weight: 700; fill: var(--ink); }
+  svg rect { rx: 0; ry: 0; }
+  .bx { fill: var(--surface); stroke: var(--divider); stroke-width: 1; }
+  .t1 { font-size: 15px; font-weight: 600; fill: var(--ink); }
   .t2 { font-size: 12.5px; fill: var(--ink-3); }
-  .t3 { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; fill: var(--ink-3); }
+  .t3 { font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; fill: var(--meta); }
   .mono { font-family: var(--mono); font-size: 11px; fill: var(--ink-3); }
-  .arrow { fill: none; stroke: #64748b; stroke-width: 1.8; }
-  .arrow.dash { stroke-dasharray: 5 4; stroke: #94a3b8; }
+  .arrow { fill: none; stroke: var(--wph-navy-400); stroke-width: 1.6; }
+  .arrow.dash { stroke-dasharray: 5 4; stroke: var(--wph-slate-600); }
 
   .arch-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px; }
-  .note { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
-  .note .i {
-    width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
-    display: grid; place-items: center; font-weight: 700; font-size: 13px;
-  }
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 10px; margin-bottom: 14px; }
+  .note { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+  .note .i { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-family: var(--mono); font-size: 12px; }
 
   /* ---------- slide 3: stack ---------- */
-  .stack { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 16px; flex: 1; }
-  .card {
-    border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px 14px;
-    display: flex; flex-direction: column; background: #fff; position: relative;
-  }
-  .card .role { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--c, var(--accent)); }
-  .card .tool { font-size: 19px; font-weight: 700; margin-top: 6px; line-height: 1.2; }
+  .stack { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 22px 18px; flex: 1; }
+  .card { border-left: 2px solid var(--c, var(--divider)); padding: 4px 0 4px 16px; display: flex; flex-direction: column; position: relative; min-width: 0; }
+  .card .role { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--c, var(--accent)); }
+  .card .tool { font-family: var(--mono); font-size: 16px; font-weight: 600; margin-top: 6px; line-height: 1.25; color: var(--ink); }
   .card p { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); margin-top: 8px; }
   .tags { margin-top: auto; padding-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag {
-    font-family: var(--mono); font-size: 11px; padding: 3px 7px; border-radius: 6px;
-    background: var(--panel); border: 1px solid var(--line); color: var(--ink-2);
-  }
-  .card::after {
-    content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 3px 3px;
-    background: var(--c, var(--accent));
-  }
-  .banner {
-    margin-top: 16px; display: flex; align-items: center; gap: 12px;
-    background: var(--accent-soft); color: #134e4a; border-radius: 10px; padding: 11px 16px; font-size: 14.5px;
-  }
-  .banner b { font-weight: 700; }
+  .tag { font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border: 1px solid var(--line); color: var(--ink-3); }
+  .banner { margin-top: 18px; display: flex; align-items: center; gap: 12px; background: var(--accent-10); border-left: 2px solid var(--accent); color: var(--ink-2); padding: 11px 16px; font-size: 14.5px; }
 
   /* ---------- slide 4: data flow ---------- */
   .s4-grid { display: grid; grid-template-columns: 1fr 470px; gap: 36px; flex: 1; min-height: 0; }
   .layers { display: grid; grid-template-columns: 1fr 22px 1fr 22px 1fr; align-items: stretch; }
-  .layer { border-radius: 12px; padding: 16px 16px; border: 1px solid var(--lc); background: var(--ls); }
-  .layer .name { font-size: 18px; font-weight: 750; color: var(--lc); }
-  .layer .what { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-top: 2px; }
+  .layer { padding: 14px 16px; border: 1px solid var(--lc); border-top-width: 2px; background: var(--ls); }
+  .layer .name { font-family: var(--mono); font-size: 17px; font-weight: 600; color: var(--lc); }
+  .layer .what { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--meta); margin-top: 2px; }
   .layer p { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); margin-top: 10px; }
   .layer .by { font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-top: 10px; }
-  .chev { display: grid; place-items: center; color: #94a3b8; }
-  .panel-title { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 10px; }
+  .chev { display: grid; place-items: center; color: var(--wph-slate-600); }
+  .panel-title { font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--meta); margin-bottom: 10px; }
   .reports { margin-top: 20px; }
-  .rp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .rp { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-  .rp b { display: block; font-size: 14.5px; }
+  .rp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .rp { border-left: 2px solid var(--divider); padding: 2px 0 2px 14px; }
+  .rp b { display: block; font-family: var(--mono); font-size: 14px; color: var(--accent); }
   .rp span { display: block; font-size: 13px; color: var(--ink-2); margin-top: 4px; line-height: 1.45; }
   .star-cap { font-size: 13px; color: var(--ink-3); line-height: 1.45; margin-top: 8px; }
 
   .timeline { margin-top: 22px; }
   .tl { display: grid; grid-template-columns: repeat(6, 1fr); position: relative; }
-  .tl::before {
-    content: ""; position: absolute; left: calc(100% / 12); right: calc(100% / 12); top: 17px; height: 2px;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  }
+  .tl::before { content: ""; position: absolute; left: calc(100% / 12); right: calc(100% / 12); top: 17px; height: 0; border-top: 2px solid var(--divider); }
   .tl-step { text-align: center; position: relative; padding: 0 8px; }
-  .tl-step .dot {
-    width: 36px; height: 36px; margin: 0 auto; border-radius: 50%; background: #fff;
-    border: 2px solid var(--accent); display: grid; place-items: center;
-    font-weight: 700; font-size: 14px; color: var(--accent); position: relative;
-  }
+  .tl-step .dot { width: 36px; height: 36px; margin: 0 auto; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--accent); display: grid; place-items: center; font-family: var(--mono); font-size: 14px; color: var(--accent); position: relative; }
   .tl-step b { display: block; font-size: 14px; margin-top: 8px; }
   .tl-step span { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; line-height: 1.35; }
 
   /* ---------- slide 5 ---------- */
-  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  .pillar { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; background: #fff; }
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .pillar { border-left: 2px solid var(--pc); padding: 2px 0 2px 20px; }
   .pillar .ph { display: flex; align-items: center; gap: 12px; }
-  .pillar .ic {
-    width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none;
-    background: var(--ps); color: var(--pc);
-  }
-  .pillar .ph b { font-size: 19px; }
-  .pillar .big { font-size: 30px; font-weight: 750; margin-top: 14px; color: var(--pc); letter-spacing: -.01em; }
-  .pillar .big small { font-size: 14px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; margin-left: 4px; }
+  .pillar .ic { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--pc); display: grid; place-items: center; flex: none; color: var(--pc); }
+  .pillar .ph b { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--pc); }
+  .pillar .big { font-family: var(--mono); font-size: 28px; font-weight: 600; margin-top: 14px; color: var(--ink); }
+  .pillar .big small { font-family: var(--font); font-size: 14px; font-weight: 400; color: var(--ink-3); margin-left: 4px; }
   .pillar ul { list-style: none; margin-top: 10px; }
-  .pillar li {
-    font-size: 13.5px; line-height: 1.45; color: var(--ink-2); padding: 7px 0 7px 18px; position: relative;
-    border-top: 1px solid var(--line);
-  }
-  .pillar li::before {
-    content: ""; position: absolute; left: 2px; top: 14px; width: 7px; height: 7px; border-radius: 50%; background: var(--pc);
-  }
-  .choices { margin-top: 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .choice { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-  .choice b { display: block; font-size: 14px; }
+  .pillar li { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); padding: 7px 0 7px 18px; position: relative; border-top: 1px solid var(--line); }
+  .pillar li::before { content: ""; position: absolute; left: 2px; top: 14px; width: 6px; height: 6px; border-radius: 50%; background: var(--pc); }
+  .choices { margin-top: 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .choice { border: 1px solid var(--line); padding: 12px 14px; }
+  .choice b { display: block; font-family: var(--mono); font-size: 13px; color: var(--accent); }
   .choice span { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 3px; line-height: 1.4; }
 
   /* ---------- appendix: tool guide ---------- */
-  .apx { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; flex: 1; min-height: 0; margin-bottom: 18px; }
-  .apx .card { padding: 16px 20px 14px; }
-  .apx .card .tool { font-size: 18px; }
+  .apx { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 22px 28px; flex: 1; min-height: 0; margin-bottom: 18px; }
+  .apx .card .tool { font-size: 17px; }
   .apx .card p { font-size: 13.5px; line-height: 1.5; margin-top: 7px; }
   .apx .card .tags { padding-top: 8px; }
 
@@ -223,27 +150,21 @@
   .controls {
     position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
     display: flex; align-items: center; gap: 10px; z-index: 10;
-    background: rgba(15, 23, 42, .82); color: #fff; padding: 6px 8px; border-radius: 999px;
-    font-size: 13px; opacity: .55; transition: opacity .2s;
+    background: var(--bg); border: 1px solid var(--line); color: var(--accent); padding: 6px 8px; border-radius: var(--r-md);
+    font-family: var(--mono); font-size: 12.5px; opacity: .7; transition: opacity .15s ease;
   }
-  .controls:hover { opacity: 1; }
-  .controls button {
-    background: transparent; border: 0; color: #fff; width: 30px; height: 30px; border-radius: 50%;
-    cursor: pointer; font-size: 16px;
-  }
-  .controls button:hover { background: rgba(255,255,255,.15); }
-  .controls .count { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+  .controls:hover, .controls:focus-within { opacity: 1; }
+  .controls button { background: transparent; border: 0; color: var(--accent); width: 30px; height: 30px; border-radius: var(--r-md); cursor: pointer; font-size: 16px; }
+  .controls button:hover { background: var(--accent-hover); }
+  .controls .count { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 
   /* ---------- print: one slide per page ---------- */
   @page { size: 1280px 720px; margin: 0; }
   @media print {
-    html, body { height: auto; overflow: visible; background: #fff; }
+    html, body { height: auto; overflow: visible; background: var(--bg); }
     .stage { position: static; display: block; }
     .deck { transform: none !important; width: 1280px; height: auto; }
-    .slide {
-      display: flex !important; position: relative; box-shadow: none; border-radius: 0;
-      page-break-after: always; break-after: page;
-    }
+    .slide { display: flex !important; position: relative; border: 0; page-break-after: always; break-after: page; }
     .slide:last-child { page-break-after: auto; break-after: auto; }
     .controls { display: none; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -257,7 +178,7 @@
 <!-- ======================= 1. TITLE ======================= -->
 <section class="slide s1">
   <div class="brand">
-    <div class="name">Westport Horizon <small>LLC</small></div>
+    <span class="wph-mark"><img src="assets/westport-anchor.svg" alt=""><span class="wm">Westport Horizon</span></span>
   </div>
   <div class="s1-grid">
     <div>
@@ -268,7 +189,7 @@
       <p class="caveat">We know that a real coffee shop can't identify most of its customers, even with an extensive loyalty program. This is a technical demo, and we ask for some suspension of disbelief.</p>
     </div>
     <div class="steps">
-      <div class="step"><div class="n" style="background:#0f766e">1</div><div><b>Collect</b><span>Get new data from three sources</span></div></div>
+      <div class="step"><div class="n" style="background:#C38966">1</div><div><b>Collect</b><span>Get new data from three sources</span></div></div>
       <div class="step-link"></div>
       <div class="step"><div class="n" style="background:var(--bronze)">2</div><div><b>Store</b><span>Keep a raw copy in a cloud data lake</span></div></div>
       <div class="step-link"></div>
@@ -298,10 +219,10 @@
     <svg viewBox="0 0 1152 416" width="1152" height="416" role="img" aria-label="Architecture diagram: three sources flow through dlt into bronze, silver and gold layers in Amazon S3, then into Power BI. GitHub Actions starts the daily run and Terraform creates the AWS resources.">
       <defs>
         <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+          <path d="M0,0 L10,5 L0,10 z" fill="#8A9095"/>
         </marker>
         <marker id="ahl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+          <path d="M0,0 L10,5 L0,10 z" fill="#778C95"/>
         </marker>
       </defs>
 
@@ -329,36 +250,36 @@
       <path class="arrow" d="M200,247 C226,247 222,174 248,174" marker-end="url(#ah)"/>
 
       <!-- dlt -->
-      <rect x="250" y="105" width="140" height="94" rx="12" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.5"/>
+      <rect x="250" y="105" width="140" height="94" rx="12" fill="#292D31" stroke="#C38966" stroke-width="1.5"/>
       <text class="t1" x="320" y="146" text-anchor="middle" style="font-size:18px">dlt</text>
       <text class="t2" x="320" y="168" text-anchor="middle">Python loader</text>
 
       <!-- AWS container -->
-      <rect x="436" y="24" width="528" height="290" rx="14" fill="#fffaf5" stroke="#f3c9a8" stroke-width="1.5" stroke-dasharray="6 4"/>
-      <text x="456" y="49" style="font-size:13px;font-weight:700;fill:#c2410c">AWS cloud</text>
+      <rect x="436" y="24" width="528" height="290" rx="14" fill="#1E2931" stroke="rgba(225,196,179,.45)" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="456" y="49" style="font-size:13px;font-weight:700;fill:#E1C4B3">AWS cloud</text>
       <text x="530" y="49" class="t2">· eu-west-1</text>
 
       <!-- S3 panel -->
-      <rect x="456" y="62" width="488" height="150" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1.2"/>
-      <text x="474" y="86" style="font-size:13px;font-weight:700;fill:#0f172a">Amazon S3 data lake</text>
+      <rect x="456" y="62" width="488" height="150" rx="10" fill="#1A2A35" stroke="rgba(195,137,102,.20)" stroke-width="1.2"/>
+      <text x="474" y="86" style="font-size:13px;font-weight:700;fill:#E8E0D8">Amazon S3 data lake</text>
       <text x="612" y="86" class="t2">· Parquet files in Apache Iceberg tables</text>
 
-      <rect x="474" y="104" width="130" height="92" rx="10" fill="#fbeee3" stroke="#b4682f" stroke-width="1.4"/>
-      <text x="539" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:750;fill:#b4682f">Bronze</text>
+      <rect x="474" y="104" width="130" height="92" rx="10" fill="#272E34" stroke="#D2A78C" stroke-width="1.4"/>
+      <text x="539" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:600;fill:#D2A78C">Bronze</text>
       <text x="539" y="165" text-anchor="middle" class="t2">raw data</text>
 
-      <rect x="638" y="104" width="130" height="92" rx="10" fill="#eef2f6" stroke="#64748b" stroke-width="1.4"/>
-      <text x="703" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:750;fill:#475569">Silver</text>
+      <rect x="638" y="104" width="130" height="92" rx="10" fill="#202D35" stroke="#8A9095" stroke-width="1.4"/>
+      <text x="703" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:600;fill:#A5B2B9">Silver</text>
       <text x="703" y="165" text-anchor="middle" class="t2">cleaned</text>
 
-      <rect x="802" y="104" width="130" height="92" rx="10" fill="#fdf5d8" stroke="#b88a00" stroke-width="1.4"/>
-      <text x="867" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:750;fill:#946f00">Gold</text>
+      <rect x="802" y="104" width="130" height="92" rx="10" fill="#263037" stroke="#C6BCAD" stroke-width="1.4"/>
+      <text x="867" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:600;fill:#C6BCAD">Gold</text>
       <text x="867" y="165" text-anchor="middle" class="t2">report-ready</text>
 
       <path class="arrow" d="M604,160 L636,160" marker-end="url(#ah)"/>
       <path class="arrow" d="M768,160 L800,160" marker-end="url(#ah)"/>
-      <text x="620" y="148" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#4338ca">dbt</text>
-      <text x="784" y="148" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#4338ca">dbt</text>
+      <text x="620" y="148" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#B5AFB7">dbt</text>
+      <text x="784" y="148" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#B5AFB7">dbt</text>
 
       <!-- dlt → bronze -->
       <path class="arrow" d="M390,152 L472,152" marker-end="url(#ah)"/>
@@ -376,19 +297,19 @@
       <path class="arrow" d="M932,152 L988,152" marker-end="url(#ah)"/>
 
       <!-- Power BI -->
-      <rect x="990" y="105" width="162" height="94" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+      <rect x="990" y="105" width="162" height="94" rx="12" fill="#263037" stroke="#C6BCAD" stroke-width="1.5"/>
       <text class="t1" x="1071" y="146" text-anchor="middle" style="font-size:17px">Power BI</text>
       <text class="t2" x="1071" y="168" text-anchor="middle">Reports and KPIs</text>
 
       <!-- control plane -->
-      <line x1="0" y1="330" x2="1152" y2="330" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="0" y1="330" x2="1152" y2="330" stroke="rgba(195,137,102,.20)" stroke-width="1"/>
       <text class="t3" x="0" y="352">AUTOMATION</text>
 
-      <rect x="180" y="342" width="420" height="68" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+      <rect x="180" y="342" width="420" height="68" rx="10" fill="#1A2A35" stroke="rgba(195,137,102,.35)" stroke-width="1.2"/>
       <text class="t1" x="200" y="370">GitHub Actions</text>
       <text class="t2" x="200" y="392">Runs the pipeline daily and tests each code change</text>
 
-      <rect x="640" y="342" width="304" height="68" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+      <rect x="640" y="342" width="304" height="68" rx="10" fill="#1A2A35" stroke="rgba(195,137,102,.35)" stroke-width="1.2"/>
       <text class="t1" x="660" y="370">Terraform</text>
       <text class="t2" x="660" y="392">Creates all AWS resources from code</text>
 
@@ -412,49 +333,49 @@
     <p class="lead">Each tool is a well-known industry standard. All parts are defined as code and kept in git, so each change is easy to review and repeat.</p>
   </div>
   <div class="stack">
-    <div class="card" style="--c:#0f766e">
+    <div class="card" style="--c:#C38966">
       <div class="role">Collect</div>
       <div class="tool">dlt (data load tool)</div>
       <p>Gets new data from each source and loads it into the lake. It remembers the last load, so each run gets only new data.</p>
       <div class="tags"><span class="tag">Python 3.12</span><span class="tag">REST APIs</span></div>
     </div>
-    <div class="card" style="--c:#b4682f">
+    <div class="card" style="--c:#D2A78C">
       <div class="role">Store</div>
       <div class="tool">Amazon S3 +&nbsp;Apache&nbsp;Iceberg</div>
       <p>Low-cost cloud storage. Iceberg adds database features to plain files: safe updates, version history and schema changes.</p>
       <div class="tags"><span class="tag">Parquet</span><span class="tag">zstd</span></div>
     </div>
-    <div class="card" style="--c:#c2410c">
+    <div class="card" style="--c:#E1C4B3">
       <div class="role">Query</div>
       <div class="tool">Amazon Athena +&nbsp;AWS&nbsp;Glue</div>
       <p>Runs SQL directly on the files in S3. Glue keeps the list of tables. You pay only for the data that each query reads.</p>
       <div class="tags"><span class="tag">Trino SQL</span><span class="tag">serverless</span></div>
     </div>
-    <div class="card" style="--c:#4338ca">
+    <div class="card" style="--c:#B5AFB7">
       <div class="role">Transform</div>
       <div class="tool">dbt Core</div>
       <p>Turns raw data into clean tables with SQL. It adds tests, documentation and a lineage graph of all tables.</p>
       <div class="tags"><span class="tag">dbt-athena</span><span class="tag">SQL</span></div>
     </div>
-    <div class="card" style="--c:#b88a00">
+    <div class="card" style="--c:#C6BCAD">
       <div class="role">Report</div>
       <div class="tool">Power BI Desktop</div>
       <p>Dashboards for revenue, margin, customers and trends. The model and report are stored as text files in git.</p>
       <div class="tags"><span class="tag">DAX</span><span class="tag">.pbip</span><span class="tag">ODBC</span></div>
     </div>
-    <div class="card" style="--c:#1f2937">
+    <div class="card" style="--c:#E8E0D8">
       <div class="role">Automate</div>
       <div class="tool">GitHub Actions</div>
       <p>Starts the pipeline each day and checks each code change. Jobs that touch data run on AWS in Ireland. There is no separate scheduling server.</p>
       <div class="tags"><span class="tag">cron</span><span class="tag">CI/CD</span><span class="tag">OIDC</span></div>
     </div>
-    <div class="card" style="--c:#7c3aed">
+    <div class="card" style="--c:#908792">
       <div class="role">Infrastructure</div>
       <div class="tool">Terraform</div>
       <p>Defines all cloud resources as code: storage, catalog, SQL engine, access rights and cost alerts.</p>
       <div class="tags"><span class="tag">AWS IAM</span><span class="tag">IaC</span></div>
     </div>
-    <div class="card" style="--c:#0369a1">
+    <div class="card" style="--c:#3BBCE6">
       <div class="role">Code quality</div>
       <div class="tool">uv, ruff, sqlfluff, pytest</div>
       <p>Checks the Python and SQL code before each change goes live. The same checks run on the developer PC and in CI.</p>
@@ -462,7 +383,7 @@
     </div>
   </div>
   <div class="banner">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C38966" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
     <span><b>Only AWS costs money.</b> All other tools are free or open source.</span>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>3 / 5</span></div>
@@ -478,21 +399,21 @@
     <div>
       <div class="panel-title">Three quality layers (medallion design)</div>
       <div class="layers">
-        <div class="layer" style="--lc:#b4682f;--ls:#fbeee3">
+        <div class="layer" style="--lc:#D2A78C;--ls:rgba(210,167,140,.10)">
           <div class="name">Bronze</div>
           <div class="what">Raw copy</div>
           <p>Data exactly as it arrives. Nothing is changed or deleted, so the full history stays available.</p>
           <div class="by">written by dlt</div>
         </div>
         <div class="chev"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d="M3 3l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <div class="layer" style="--lc:#475569;--ls:#eef2f6">
+        <div class="layer" style="--lc:#A5B2B9;--ls:rgba(165,178,185,.08)">
           <div class="name">Silver</div>
           <div class="what">Clean</div>
           <p>Correct data types and no duplicates. Each run merges only the new data. Changes to customers and prices are kept as history.</p>
           <div class="by">built by dbt</div>
         </div>
         <div class="chev"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d="M3 3l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <div class="layer" style="--lc:#946f00;--ls:#fdf5d8">
+        <div class="layer" style="--lc:#C6BCAD;--ls:rgba(198,188,173,.10)">
           <div class="name">Gold</div>
           <div class="what">Report-ready</div>
           <p>A star schema for reports. Sales are in local currency and in euro, at the exchange rate of that day.</p>
@@ -511,10 +432,10 @@
       <div class="panel-title">Gold layer: star schema</div>
       <svg viewBox="0 0 470 262" width="470" height="262" role="img" aria-label="Star schema: the Sales fact table in the middle connects to the Date, Customer, Product and Store dimension tables.">
         <!-- connectors first -->
-        <line x1="235" y1="131" x2="80" y2="33" stroke="#94a3b8" stroke-width="1.6"/>
-        <line x1="235" y1="131" x2="390" y2="33" stroke="#94a3b8" stroke-width="1.6"/>
-        <line x1="235" y1="131" x2="80" y2="229" stroke="#94a3b8" stroke-width="1.6"/>
-        <line x1="235" y1="131" x2="390" y2="229" stroke="#94a3b8" stroke-width="1.6"/>
+        <line x1="235" y1="131" x2="80" y2="33" stroke="#778C95" stroke-width="1.6"/>
+        <line x1="235" y1="131" x2="390" y2="33" stroke="#778C95" stroke-width="1.6"/>
+        <line x1="235" y1="131" x2="80" y2="229" stroke="#778C95" stroke-width="1.6"/>
+        <line x1="235" y1="131" x2="390" y2="229" stroke="#778C95" stroke-width="1.6"/>
 
         <rect class="bx" x="0" y="2" width="160" height="62" rx="10"/>
         <text class="t1" x="16" y="28">Date</text>
@@ -532,8 +453,8 @@
         <text class="t1" x="326" y="224">Store</text>
         <text class="t2" x="326" y="245">country and currency</text>
 
-        <rect x="140" y="90" width="190" height="82" rx="12" fill="#fdf5d8" stroke="#b88a00" stroke-width="1.6"/>
-        <text x="235" y="122" text-anchor="middle" style="font-size:17px;font-weight:750;fill:#0f172a">Sales</text>
+        <rect x="140" y="90" width="190" height="82" rx="12" fill="#263037" stroke="#C6BCAD" stroke-width="1.6"/>
+        <text x="235" y="122" text-anchor="middle" style="font-size:17px;font-weight:600;fill:#E8E0D8">Sales</text>
         <text x="235" y="143" text-anchor="middle" class="t2">one row per order line</text>
         <text x="235" y="160" text-anchor="middle" class="mono">fct_sales</text>
       </svg>
@@ -561,7 +482,7 @@
     <h2>Tested, secure and low cost</h2>
   </div>
   <div class="pillars">
-    <div class="pillar" style="--pc:#0f766e;--ps:#ccfbf1">
+    <div class="pillar" style="--pc:#C38966;--ps:rgba(195,137,102,.12)">
       <div class="ph">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
         <b>Tested</b>
@@ -574,7 +495,7 @@
         <li>Style checks for Python, SQL, Terraform and the Power BI report run on each change.</li>
       </ul>
     </div>
-    <div class="pillar" style="--pc:#4338ca;--ps:#e0e7ff">
+    <div class="pillar" style="--pc:#B5AFB7;--ps:rgba(181,175,183,.12)">
       <div class="ph">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
         <b>Secure</b>
@@ -588,7 +509,7 @@
         <li>Each tool and person has a separate identity. A lost key affects only one role.</li>
       </ul>
     </div>
-    <div class="pillar" style="--pc:#c2410c;--ps:#ffedd5">
+    <div class="pillar" style="--pc:#E1C4B3;--ps:rgba(225,196,179,.10)">
       <div class="ph">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg></div>
         <b>Low cost</b>
@@ -618,28 +539,28 @@
     <h2>Language, loading and storage</h2>
   </div>
   <div class="apx">
-    <div class="card" style="--c:#0369a1">
+    <div class="card" style="--c:#3BBCE6">
       <div class="role">Programming language</div>
       <div class="tool">Python</div>
       <p>Python is a general-purpose programming language. Guido van Rossum released the first version in 1991. Its code is short and easy to read, so it is a common first language and a common language for experts.</p>
       <p>Python is the most popular language for data work. A very large set of free libraries covers data loading, analysis, machine learning and automation. Most data tools have a Python interface.</p>
       <div class="tags"><span class="tag">Python Software Foundation</span><span class="tag">open source</span></div>
     </div>
-    <div class="card" style="--c:#0f766e">
+    <div class="card" style="--c:#C38966">
       <div class="role">Data loading</div>
       <div class="tool">dlt (data load tool)</div>
       <p>dlt is an open-source Python library that moves data from a source to a destination. Sources can be REST APIs, databases or files. Destinations can be data warehouses, databases or data lakes.</p>
       <p>dlt reads the incoming data and creates the table structure automatically. It changes nested JSON into flat tables, adapts when new fields appear, and can load only the data that is new since the last run.</p>
       <div class="tags"><span class="tag">dltHub</span><span class="tag">Apache 2.0</span></div>
     </div>
-    <div class="card" style="--c:#b4682f">
+    <div class="card" style="--c:#D2A78C">
       <div class="role">Cloud storage</div>
       <div class="tool">Amazon S3</div>
       <p>Amazon Simple Storage Service (S3) is the object storage service of Amazon Web Services. It started in 2006 and was one of the first AWS services. Files are stored as objects in containers called buckets.</p>
       <p>S3 is designed for very high durability, and there is no limit on the total size of the data. You pay for the gigabytes that you store and for the requests. Many data lakes on AWS use S3 as their storage layer.</p>
       <div class="tags"><span class="tag">AWS</span><span class="tag">managed service</span></div>
     </div>
-    <div class="card" style="--c:#b4682f">
+    <div class="card" style="--c:#D2A78C">
       <div class="role">File format</div>
       <div class="tool">Apache Parquet</div>
       <p>Parquet is an open file format for tables of data. It started in 2013 as a joint project of Twitter and Cloudera and is now part of the Apache Software Foundation.</p>
@@ -657,28 +578,28 @@
     <h2>Tables, catalog, query and transform</h2>
   </div>
   <div class="apx">
-    <div class="card" style="--c:#b4682f">
+    <div class="card" style="--c:#D2A78C">
       <div class="role">Table format</div>
       <div class="tool">Apache Iceberg</div>
       <p>Iceberg is an open table format for very large data sets. Netflix created it and gave it to the Apache Software Foundation in 2018. It keeps track of which data files make up a table, and of each version of the table.</p>
       <p>Iceberg gives plain files in a data lake the features of a database table: safe updates and deletes, schema changes, and "time travel" to read older versions. Many engines can use the same table, for example Spark, Trino, Flink, Snowflake and Athena.</p>
       <div class="tags"><span class="tag">Apache Software Foundation</span><span class="tag">Apache 2.0</span></div>
     </div>
-    <div class="card" style="--c:#c2410c">
+    <div class="card" style="--c:#E1C4B3">
       <div class="role">Metadata catalog</div>
       <div class="tool">AWS Glue Data Catalog</div>
       <p>The Glue Data Catalog is a central list of the data sets in an AWS account. For each table it stores the name, the columns and their data types, and the place where the files are kept.</p>
       <p>The catalog is part of AWS Glue, which also offers serverless data-processing jobs. Many AWS services, such as Athena, EMR and Redshift Spectrum, use the same catalog, so all of them see the same tables.</p>
       <div class="tags"><span class="tag">AWS</span><span class="tag">managed service</span></div>
     </div>
-    <div class="card" style="--c:#c2410c">
+    <div class="card" style="--c:#E1C4B3">
       <div class="role">SQL query engine</div>
       <div class="tool">Amazon Athena</div>
       <p>Athena is a serverless service that runs SQL queries directly on files in Amazon S3. It started in 2016 and is based on the open-source engines Presto and Trino.</p>
       <p>There are no servers to set up or keep running. Athena starts when a query arrives and stops when the query is done. The price depends on the amount of data that each query reads, so compressed columnar files make queries cheaper.</p>
       <div class="tags"><span class="tag">AWS</span><span class="tag">serverless</span></div>
     </div>
-    <div class="card" style="--c:#4338ca">
+    <div class="card" style="--c:#B5AFB7">
       <div class="role">Data transformation</div>
       <div class="tool">dbt Core</div>
       <p>dbt (data build tool) is an open-source tool that transforms data that is already in a warehouse or lake. Each data model is a SQL SELECT statement. dbt builds the models in the correct order, as tables or views.</p>
@@ -696,28 +617,28 @@
     <h2>Reporting, automation and infrastructure</h2>
   </div>
   <div class="apx">
-    <div class="card" style="--c:#b88a00">
+    <div class="card" style="--c:#C6BCAD">
       <div class="role">Business intelligence</div>
       <div class="tool">Power BI Desktop</div>
       <p>Power BI is the business intelligence platform of Microsoft. Power BI Desktop is the free Windows application for building reports. It connects to many data sources, prepares the data with Power Query and calculates measures with the DAX formula language.</p>
       <p>Reports can be shared through the Power BI Service in the cloud, which needs a paid licence for most sharing. A newer project format saves the model and the report as text files, so they can be kept in version control.</p>
       <div class="tags"><span class="tag">Microsoft</span><span class="tag">free desktop app</span></div>
     </div>
-    <div class="card" style="--c:#1f2937">
+    <div class="card" style="--c:#E8E0D8">
       <div class="role">Automation and CI/CD</div>
       <div class="tool">GitHub Actions</div>
       <p>GitHub Actions is the automation service built into GitHub. A workflow is a YAML file in the repository. It runs when an event happens, for example a push, a pull request or a fixed time schedule.</p>
       <p>Jobs run on virtual machines with Linux, Windows or macOS that GitHub hosts, or on your own machines. A large marketplace offers ready-made steps. Teams use it to test, build and deploy code, and to run scheduled tasks.</p>
       <div class="tags"><span class="tag">GitHub</span><span class="tag">hosted runners</span></div>
     </div>
-    <div class="card" style="--c:#7c3aed">
+    <div class="card" style="--c:#908792">
       <div class="role">Infrastructure as code</div>
       <div class="tool">Terraform</div>
       <p>Terraform is a tool for infrastructure as code. HashiCorp released it in 2014. You describe servers, storage, networks and access rights in text files, and Terraform creates or changes them to match.</p>
       <p>Before each change, "terraform plan" shows exactly what will be added, changed or removed. Providers connect Terraform to AWS, Azure, Google Cloud and hundreds of other services. OpenTofu is an open-source fork of Terraform.</p>
       <div class="tags"><span class="tag">HashiCorp</span><span class="tag">HCL</span><span class="tag">BSL 1.1</span></div>
     </div>
-    <div class="card" style="--c:#0369a1">
+    <div class="card" style="--c:#3BBCE6">
       <div class="role">Python package manager</div>
       <div class="tool">uv</div>
       <p>uv is a package and project manager for Python, written in Rust by the company Astral. It was released in 2024. It is often 10 to 100 times faster than pip.</p>
@@ -735,28 +656,28 @@
     <h2>Code quality and testing</h2>
   </div>
   <div class="apx">
-    <div class="card" style="--c:#0369a1">
+    <div class="card" style="--c:#3BBCE6">
       <div class="role">Python linter and formatter</div>
       <div class="tool">Ruff</div>
       <p>Ruff is a linter and code formatter for Python, also from Astral and also written in Rust. A linter finds possible bugs and style problems. A formatter rewrites the code into one consistent layout.</p>
       <p>Ruff has more than 800 rules and replaces older tools such as Flake8, isort and Black. It is so fast that it can check a large project in less than a second, so it is easy to run on each save.</p>
       <div class="tags"><span class="tag">Astral</span><span class="tag">MIT</span></div>
     </div>
-    <div class="card" style="--c:#4338ca">
+    <div class="card" style="--c:#B5AFB7">
       <div class="role">SQL linter and formatter</div>
       <div class="tool">SQLFluff</div>
       <p>SQLFluff is an open-source linter and formatter for SQL, written in Python. It finds style problems and errors in SQL code and can fix many of them automatically.</p>
       <p>It supports many SQL dialects, for example Postgres, Snowflake, BigQuery and Trino. It also understands templated SQL, such as Jinja in dbt models, so teams can keep one SQL style across a whole project.</p>
       <div class="tags"><span class="tag">community project</span><span class="tag">MIT</span></div>
     </div>
-    <div class="card" style="--c:#0f766e">
+    <div class="card" style="--c:#C38966">
       <div class="role">Test framework</div>
       <div class="tool">pytest</div>
       <p>pytest is the most widely used test framework for Python. A test is a normal Python function with plain "assert" statements. pytest finds the tests, runs them and shows clear reports when a test fails.</p>
       <p>Fixtures give tests the data and resources that they need, and parametrization runs one test with many inputs. More than a thousand plugins add features such as coverage reports and parallel runs.</p>
       <div class="tags"><span class="tag">pytest-dev</span><span class="tag">MIT</span></div>
     </div>
-    <div class="card" style="--c:#1f2937">
+    <div class="card" style="--c:#E8E0D8">
       <div class="role">Git hook manager</div>
       <div class="tool">pre-commit</div>
       <p>pre-commit is a framework that runs checks automatically before each git commit. The checks are listed in one configuration file in the repository. If a check fails, the commit stops until the problem is fixed.</p>
