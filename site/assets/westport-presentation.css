@@ -1,0 +1,54 @@
+/* Westport Horizon: light presentation theme ("Paper").
+   For demo pages, case studies and other presentation-type content shown on a light background.
+   Mirrors the "Presentation (light)" section of the Westport Horizon design system.
+   Load westport-horizon.css first: this file reuses its palette and font stacks. */
+
+:root {
+  color-scheme: light;
+
+  /* paper surfaces: warm off-whites, never pure white */
+  --wph-paper: #FAF8F5;         /* main page background */
+  --wph-paper-warm: #F4ECE5;    /* top of the hero gradient (copper-tinted) */
+  --wph-paper-panel: #F3EFE9;   /* alternate section band */
+  --wph-paper-card: #FFFDFA;    /* cards, stats, embeds: a step lighter than the page */
+  --wph-paper-line: #E5DED5;    /* hairline borders on paper */
+
+  /* deep accents: brand hues darkened so text passes 4.5:1 on paper */
+  --wph-copper-800: #7F5942;    /* copper text and links on paper: 5.8:1 */
+  --wph-copper-900: #6B4B38;    /* hover for copper-800 */
+  --wph-sand-800: #746B5E;      /* sand text on paper: 4.9:1 */
+  --wph-horizon-800: #20677F;   /* horizon text on paper: 6.0:1, callouts only */
+
+  /* brass: a warm metallic gold that sits between copper and sand */
+  --wph-brass: #C9A04A;         /* decorative rules and markers on paper (not for text) */
+  --wph-brass-800: #856518;     /* brass text or a disc on paper: 5.1:1 */
+
+  /* process steps and data layers on paper: disc colour, fill, border */
+  --step-source: var(--wph-horizon-800);  --step-source-soft: #D8EDF5;  --step-source-line: #A9D6E8;
+  --wph-bronze: #8E5634;                  --wph-bronze-soft: #F2DCCB;   --wph-bronze-line: #DDB496;
+  --wph-silver: var(--wph-slate);         --wph-silver-soft: #DCE4E9;   --wph-silver-line: #B3C3CC;
+  --wph-gold: var(--wph-brass-800);       --wph-gold-soft: #F3E6C4;     --wph-gold-line: #DCC385;
+
+  /* six top-rule colours for a card grid, chosen to differ in hue AND lightness */
+  --rule-1: var(--wph-copper);    /* warm mid */
+  --rule-2: var(--wph-slate);     /* cool dark */
+  --rule-3: var(--wph-horizon);   /* bright blue */
+  --rule-4: var(--wph-navy);      /* near black */
+  --rule-5: var(--wph-brass);     /* gold */
+  --rule-6: #8C7A94;              /* dusk, lifted: violet-grey */
+
+  /* semantic, light */
+  --paper-bg: var(--wph-paper);
+  --paper-panel: var(--wph-paper-panel);
+  --paper-card: var(--wph-paper-card);
+  --paper-line: var(--wph-paper-line);
+  --paper-ink: var(--wph-navy);      /* headings and body: 15.5:1 */
+  --paper-ink-2: #3D4A53;            /* lead and card text: 8.6:1 */
+  --paper-ink-3: #5E6870;            /* captions, meta: 5.4:1 */
+  --paper-accent: var(--wph-copper-800);
+  --paper-accent-2: var(--wph-slate);
+  --paper-accent-soft: var(--wph-copper-200);
+  --paper-hero: linear-gradient(180deg, var(--wph-paper-warm) 0%, var(--wph-paper) 100%);
+  --paper-radius: 10px;
+  --paper-shadow-embed: 0 16px 40px rgba(20, 33, 42, 0.08);
+}

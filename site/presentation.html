@@ -6,6 +6,7 @@
 <title>Simple Data Environment: architecture and tech stack</title>
 <link rel="icon" type="image/svg+xml" href="assets/westport-anchor.svg">
 <link rel="stylesheet" href="assets/westport-horizon.css">
+<link rel="stylesheet" href="assets/westport-presentation.css">
 <style>
   :root {
     --ink: var(--fg); --ink-2: var(--fg-2); --ink-3: var(--fg-muted);
@@ -78,7 +79,6 @@
 
   /* ---------- svg diagrams ---------- */
   svg text { font-family: var(--font); }
-  svg rect { rx: 0; ry: 0; }
   .bx { fill: var(--surface); stroke: var(--divider); stroke-width: 1; }
   .t1 { font-size: 15px; font-weight: 600; fill: var(--ink); }
   .t2 { font-size: 12.5px; fill: var(--ink-3); }
@@ -93,7 +93,7 @@
   .note .i { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-family: var(--mono); font-size: 12px; }
 
   /* ---------- slide 3: stack ---------- */
-  .stack { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 22px 18px; flex: 1; }
+  .stack { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 16px 16px; flex: 1; }
   .card { border-left: 2px solid var(--c, var(--divider)); padding: 4px 0 4px 16px; display: flex; flex-direction: column; position: relative; min-width: 0; }
   .card .role { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--c, var(--accent)); }
   .card .tool { font-family: var(--mono); font-size: 16px; font-weight: 600; margin-top: 6px; line-height: 1.25; color: var(--ink); }
@@ -174,6 +174,67 @@
     .controls { display: none; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
+
+  /* ================= Paper (light presentation theme) =================
+     Same look as the demo page (index.html): off-white paper, Inter headings,
+     copper-800 accents, rounded tinted cards. Tokens: assets/westport-presentation.css. */
+  :root {
+    color-scheme: light;
+    --bg: var(--wph-paper); --surface: var(--wph-paper-card); --surface-alt: #ECE6DE;
+    --fg: var(--paper-ink); --fg-2: var(--paper-ink-2); --fg-muted: var(--paper-ink-3); --meta: var(--paper-ink-3);
+    --accent: var(--wph-copper-800); --accent-warm: var(--wph-copper-800);
+    --accent-10: rgba(195,137,102,.14); --accent-hover: rgba(195,137,102,.14); --accent-40: #D8C2B2;
+    --divider: #D8D0C6; --border: var(--wph-paper-line); --fg-on-copper: var(--wph-paper);
+    --accent-soft: #F0E2D9; --accent-2: var(--wph-slate);
+    --bronze: #8E5634; --bronze-soft: #F2DCCB;
+    --silver: var(--wph-slate); --silver-soft: #DCE4E9;
+    --gold: #7A5C17; --gold-soft: #F3E6C4;
+    --aws: #9A4A26; --aws-soft: #F8E3D6;
+    --gh: var(--wph-navy); --gh-soft: #ECE9E4;
+    --pc: var(--wph-horizon-800); --pc-soft: #D8EDF5;
+    --warn: #7A5C17; --warn-soft: #F3E6C4;
+    --bad: #9A4A26; --bad-soft: #F8E3D6;
+    --good: var(--wph-horizon-800); --good-soft: #D8EDF5;
+  }
+  .slide { background: var(--wph-paper); border-color: var(--wph-paper-line); }
+  .slide.s1 { background: linear-gradient(180deg, var(--wph-paper-warm) 0%, var(--wph-paper) 75%); }
+  .wph-mark .wm { color: var(--paper-ink); }
+  .eyebrow { color: var(--accent); font-weight: 500; letter-spacing: .12em; }
+  h1, h2, h3 { font-family: var(--font-sans); font-weight: 600; color: var(--ink); }
+  h1 { letter-spacing: -.025em; }
+  h2 { letter-spacing: -.015em; color: var(--ink); }
+  h3 { font-size: 15px; letter-spacing: -.005em; }
+  .s1 h1 span { color: var(--accent); }
+  .s1 h1::after { display: none; }
+  .lead { font-weight: 400; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--c, var(--accent)); border-radius: 12px; padding: 12px 16px 14px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .step { background: var(--surface); border-radius: 10px; }
+  .step .n { color: var(--wph-paper); }
+  .step b { font-family: var(--font-sans); color: var(--ink); }
+  .banner { background: #D8EDF5; border: 1px solid #A9D6E8; border-left: 5px solid var(--wph-horizon-800); border-radius: 12px; color: var(--ink-2); }
+  .banner.warn { background: var(--gold-soft); border-color: #DCC385; border-left-color: var(--gold); }
+  .layer, .lay { border-radius: 10px; }
+  .tag, .aud span { border-radius: 999px; background: var(--surface); padding-inline: 8px; }
+  .pill { border-radius: 999px; }
+  .choice { background: var(--surface); border-radius: 10px; }
+  .choice b, .rp b { font-family: var(--font-sans); font-weight: 600; }
+  .pillar, .ag { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--pc, var(--c)); border-radius: 12px; padding: 14px 18px 12px; }
+  .ag { border-top-color: var(--c); }
+  .pillar .ph b, .ag b { font-family: var(--font-sans); }
+  code, .m { background: rgba(195,137,102,.14); color: var(--wph-copper-900); border-radius: 4px; }
+  pre.code { background: var(--wph-paper-panel); color: var(--ink); border-radius: 10px; }
+  pre.code .s { color: #7A5C17; }
+  .tbl th { color: var(--accent); }
+  .controls { background: var(--wph-paper-card); }
+  .tl-step .dot { background: var(--wph-paper); }
+  .caveat-box { margin-top: 14px; max-width: 640px; background: #D8EDF5; border: 1px solid #A9D6E8; border-left: 5px solid var(--wph-horizon-800); border-radius: 12px; padding: 10px 14px; }
+  .caveat-box .lbl { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--wph-horizon-800); margin-bottom: 4px; }
+  .caveat-box p { font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .card { border-top-color: var(--r, var(--c, var(--accent))); }
+  .ag { border-top-color: var(--r, var(--c)); }
+  .card .tool { font-family: var(--font-sans); font-weight: 600; letter-spacing: -.005em; }
+  .banner { margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -191,16 +252,16 @@
       <h1>Simple Data<br><span>Environment</span></h1>
       <p class="lead">A complete analytics platform in the cloud. Every day, it collects data, cleans it and makes it ready for business reports. It runs automatically and costs about $1–2 per month.</p>
       <div class="example"><span class="dot"></span><span>Example business: a fictional coffee and bakery chain with 49 stores in 36 cities across 8 European countries (3 to 10 stores per country) and about 1,200 orders a day, plus real exchange rates and real weather data.</span></div>
-      <p class="caveat">We know that a real coffee shop can't identify most of its customers, even with an extensive loyalty program. This is a technical demo, and we ask for some suspension of disbelief.</p>
+      <div class="caveat-box"><div class="lbl">A note on the customers</div><p>We know that a real coffee shop can't identify most of its customers, even with an extensive loyalty program. This is a technical demo, and we ask for some suspension of disbelief.</p></div>
     </div>
     <div class="steps">
-      <div class="step"><div class="n" style="background:#C38966">1</div><div><b>Collect</b><span>Get new data from three sources</span></div></div>
+      <div class="step" style="background:#D8EDF5;border-color:#A9D6E8"><div class="n" style="background:#20677F">1</div><div><b>Collect</b><span>Get new data from three sources</span></div></div>
       <div class="step-link"></div>
-      <div class="step"><div class="n" style="background:var(--bronze)">2</div><div><b>Store</b><span>Keep a raw copy in a cloud data lake</span></div></div>
+      <div class="step" style="background:#F2DCCB;border-color:#DDB496"><div class="n" style="background:#8E5634">2</div><div><b>Store</b><span>Keep a raw copy in a cloud data lake</span></div></div>
       <div class="step-link"></div>
-      <div class="step"><div class="n" style="background:var(--silver)">3</div><div><b>Clean and model</b><span>Make tested, report-ready tables</span></div></div>
+      <div class="step" style="background:#DCE4E9;border-color:#B3C3CC"><div class="n" style="background:#4A6572">3</div><div><b>Clean and model</b><span>Make tested, report-ready tables</span></div></div>
       <div class="step-link"></div>
-      <div class="step"><div class="n" style="background:var(--gold)">4</div><div><b>Report</b><span>Show KPIs and trends in Power BI</span></div></div>
+      <div class="step" style="background:#F3E6C4;border-color:#DCC385"><div class="n" style="background:#856518">4</div><div><b>Report</b><span>Show KPIs and trends in Power BI</span></div></div>
     </div>
   </div>
   <div class="stats">
@@ -224,10 +285,10 @@
     <svg viewBox="0 0 1152 416" width="1152" height="416" role="img" aria-label="Architecture diagram: three sources flow through dlt into bronze, silver and gold layers in Amazon S3, then into Power BI. GitHub Actions starts the daily run and Terraform creates the AWS resources.">
       <defs>
         <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0,0 L10,5 L0,10 z" fill="#8A9095"/>
+          <path d="M0,0 L10,5 L0,10 z" fill="#5E6870"/>
         </marker>
         <marker id="ahl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0,0 L10,5 L0,10 z" fill="#778C95"/>
+          <path d="M0,0 L10,5 L0,10 z" fill="#9AA5AC"/>
         </marker>
       </defs>
 
@@ -255,36 +316,36 @@
       <path class="arrow" d="M200,247 C226,247 222,174 248,174" marker-end="url(#ah)"/>
 
       <!-- dlt -->
-      <rect x="250" y="105" width="140" height="94" rx="12" fill="#292D31" stroke="#C38966" stroke-width="1.5"/>
+      <rect x="250" y="105" width="140" height="94" rx="12" fill="#D8EDF5" stroke="#7F5942" stroke-width="1.5"/>
       <text class="t1" x="320" y="146" text-anchor="middle" style="font-size:18px">dlt</text>
       <text class="t2" x="320" y="168" text-anchor="middle">Python loader</text>
 
       <!-- AWS container -->
-      <rect x="436" y="24" width="528" height="290" rx="14" fill="#1E2931" stroke="rgba(225,196,179,.45)" stroke-width="1.5" stroke-dasharray="6 4"/>
-      <text x="456" y="49" style="font-size:13px;font-weight:700;fill:#E1C4B3">AWS cloud</text>
+      <rect x="436" y="24" width="528" height="290" rx="14" fill="#FBEFE6" stroke="#E6B99B" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="456" y="49" style="font-size:13px;font-weight:700;fill:#9A4A26">AWS cloud</text>
       <text x="530" y="49" class="t2">· eu-west-1</text>
 
       <!-- S3 panel -->
-      <rect x="456" y="62" width="488" height="150" rx="10" fill="#1A2A35" stroke="rgba(195,137,102,.20)" stroke-width="1.2"/>
-      <text x="474" y="86" style="font-size:13px;font-weight:700;fill:#E8E0D8">Amazon S3 data lake</text>
+      <rect x="456" y="62" width="488" height="150" rx="10" fill="#FFFDFA" stroke="#E5DED5" stroke-width="1.2"/>
+      <text x="474" y="86" style="font-size:13px;font-weight:700;fill:#14212A">Amazon S3 data lake</text>
       <text x="612" y="86" class="t2">· Parquet files in Apache Iceberg tables</text>
 
-      <rect x="474" y="104" width="130" height="92" rx="10" fill="#272E34" stroke="#D2A78C" stroke-width="1.4"/>
-      <text x="539" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:600;fill:#D2A78C">Bronze</text>
+      <rect x="474" y="104" width="130" height="92" rx="10" fill="#F2DCCB" stroke="#8E5634" stroke-width="1.4"/>
+      <text x="539" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:600;fill:#8E5634">Bronze</text>
       <text x="539" y="165" text-anchor="middle" class="t2">raw data</text>
 
-      <rect x="638" y="104" width="130" height="92" rx="10" fill="#202D35" stroke="#8A9095" stroke-width="1.4"/>
-      <text x="703" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:600;fill:#A5B2B9">Silver</text>
+      <rect x="638" y="104" width="130" height="92" rx="10" fill="#DCE4E9" stroke="#5E6870" stroke-width="1.4"/>
+      <text x="703" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:600;fill:#3D4A53">Silver</text>
       <text x="703" y="165" text-anchor="middle" class="t2">cleaned</text>
 
-      <rect x="802" y="104" width="130" height="92" rx="10" fill="#263037" stroke="#C6BCAD" stroke-width="1.4"/>
-      <text x="867" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:600;fill:#C6BCAD">Gold</text>
+      <rect x="802" y="104" width="130" height="92" rx="10" fill="#F3E6C4" stroke="#7A5C17" stroke-width="1.4"/>
+      <text x="867" y="144" text-anchor="middle" style="font-size:15.5px;font-weight:600;fill:#7A5C17">Gold</text>
       <text x="867" y="165" text-anchor="middle" class="t2">report-ready</text>
 
       <path class="arrow" d="M604,160 L636,160" marker-end="url(#ah)"/>
       <path class="arrow" d="M768,160 L800,160" marker-end="url(#ah)"/>
-      <text x="620" y="148" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#B5AFB7">dbt</text>
-      <text x="784" y="148" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#B5AFB7">dbt</text>
+      <text x="620" y="148" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#4A6572">dbt</text>
+      <text x="784" y="148" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#4A6572">dbt</text>
 
       <!-- dlt → bronze -->
       <path class="arrow" d="M390,152 L472,152" marker-end="url(#ah)"/>
@@ -302,19 +363,19 @@
       <path class="arrow" d="M932,152 L988,152" marker-end="url(#ah)"/>
 
       <!-- Power BI -->
-      <rect x="990" y="105" width="162" height="94" rx="12" fill="#263037" stroke="#C6BCAD" stroke-width="1.5"/>
+      <rect x="990" y="105" width="162" height="94" rx="12" fill="#F3E6C4" stroke="#7A5C17" stroke-width="1.5"/>
       <text class="t1" x="1071" y="146" text-anchor="middle" style="font-size:17px">Power BI</text>
       <text class="t2" x="1071" y="168" text-anchor="middle">Reports and KPIs</text>
 
       <!-- control plane -->
-      <line x1="0" y1="330" x2="1152" y2="330" stroke="rgba(195,137,102,.20)" stroke-width="1"/>
+      <line x1="0" y1="330" x2="1152" y2="330" stroke="#E5DED5" stroke-width="1"/>
       <text class="t3" x="0" y="352">AUTOMATION</text>
 
-      <rect x="180" y="342" width="420" height="68" rx="10" fill="#1A2A35" stroke="rgba(195,137,102,.35)" stroke-width="1.2"/>
+      <rect x="180" y="342" width="420" height="68" rx="10" fill="#FFFDFA" stroke="#D8D0C6" stroke-width="1.2"/>
       <text class="t1" x="200" y="370">GitHub Actions</text>
       <text class="t2" x="200" y="392">Runs the pipeline daily and tests each code change</text>
 
-      <rect x="640" y="342" width="304" height="68" rx="10" fill="#1A2A35" stroke="rgba(195,137,102,.35)" stroke-width="1.2"/>
+      <rect x="640" y="342" width="304" height="68" rx="10" fill="#FFFDFA" stroke="#D8D0C6" stroke-width="1.2"/>
       <text class="t1" x="660" y="370">Terraform</text>
       <text class="t2" x="660" y="392">Creates all AWS resources from code</text>
 
@@ -338,49 +399,49 @@
     <p class="lead">Each tool is a well-known industry standard. All parts are defined as code and kept in git, so each change is easy to review and repeat.</p>
   </div>
   <div class="stack">
-    <div class="card" style="--c:#C38966">
+    <div class="card" style="--c:#7F5942;--r:#C38966">
       <div class="role">Collect</div>
       <div class="tool">dlt (data load tool)</div>
       <p>Gets new data from each source and loads it into the lake. It remembers the last load, so each run gets only new data.</p>
       <div class="tags"><span class="tag">Python 3.12</span><span class="tag">REST APIs</span></div>
     </div>
-    <div class="card" style="--c:#D2A78C">
+    <div class="card" style="--c:#8E5634;--r:#6E3F22">
       <div class="role">Store</div>
       <div class="tool">Amazon S3 +&nbsp;Apache&nbsp;Iceberg</div>
       <p>Low-cost cloud storage. Iceberg adds database features to plain files: safe updates, version history and schema changes.</p>
       <div class="tags"><span class="tag">Parquet</span><span class="tag">zstd</span></div>
     </div>
-    <div class="card" style="--c:#E1C4B3">
+    <div class="card" style="--c:#9A4A26;--r:#3BBCE6">
       <div class="role">Query</div>
       <div class="tool">Amazon Athena +&nbsp;AWS&nbsp;Glue</div>
       <p>Runs SQL directly on the files in S3. Glue keeps the list of tables. You pay only for the data that each query reads.</p>
       <div class="tags"><span class="tag">Trino SQL</span><span class="tag">serverless</span></div>
     </div>
-    <div class="card" style="--c:#B5AFB7">
+    <div class="card" style="--c:#4A6572;--r:#4A6572">
       <div class="role">Transform</div>
       <div class="tool">dbt Core</div>
       <p>Turns raw data into clean tables with SQL. It adds tests, documentation and a lineage graph of all tables.</p>
       <div class="tags"><span class="tag">dbt-athena</span><span class="tag">SQL</span></div>
     </div>
-    <div class="card" style="--c:#C6BCAD">
+    <div class="card" style="--c:#7A5C17;--r:#C9A04A">
       <div class="role">Report</div>
       <div class="tool">Power BI Desktop</div>
       <p>Dashboards for revenue, margin, customers and trends. The model and report are stored as text files in git.</p>
       <div class="tags"><span class="tag">DAX</span><span class="tag">.pbip</span><span class="tag">ODBC</span></div>
     </div>
-    <div class="card" style="--c:#E8E0D8">
+    <div class="card" style="--c:#14212A;--r:#14212A">
       <div class="role">Automate</div>
       <div class="tool">GitHub Actions</div>
       <p>Starts the pipeline each day and checks each code change. Jobs that touch data run on AWS in Ireland. There is no separate scheduling server.</p>
       <div class="tags"><span class="tag">cron</span><span class="tag">CI/CD</span><span class="tag">OIDC</span></div>
     </div>
-    <div class="card" style="--c:#908792">
+    <div class="card" style="--c:#6B5F6E;--r:#8C7A94">
       <div class="role">Infrastructure</div>
       <div class="tool">Terraform</div>
       <p>Defines all cloud resources as code: storage, catalog, SQL engine, access rights and cost alerts.</p>
       <div class="tags"><span class="tag">AWS IAM</span><span class="tag">IaC</span></div>
     </div>
-    <div class="card" style="--c:#3BBCE6">
+    <div class="card" style="--c:#20677F;--r:#20677F">
       <div class="role">Code quality</div>
       <div class="tool">uv, ruff, sqlfluff, pytest</div>
       <p>Checks the Python and SQL code before each change goes live. The same checks run on the developer PC and in CI.</p>
@@ -388,7 +449,7 @@
     </div>
   </div>
   <div class="banner">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C38966" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7F5942" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
     <span><b>Only AWS costs money.</b> All other tools are free or open source.</span>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>3 / 5</span></div>
@@ -404,21 +465,21 @@
     <div>
       <div class="panel-title">Three quality layers (medallion design)</div>
       <div class="layers">
-        <div class="layer" style="--lc:#D2A78C;--ls:rgba(210,167,140,.10)">
+        <div class="layer" style="--lc:#8E5634;--ls:#F2DCCB">
           <div class="name">Bronze</div>
           <div class="what">Raw copy</div>
           <p>Data exactly as it arrives. Nothing is changed or deleted, so the full history stays available.</p>
           <div class="by">written by dlt</div>
         </div>
         <div class="chev"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d="M3 3l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <div class="layer" style="--lc:#A5B2B9;--ls:rgba(165,178,185,.08)">
+        <div class="layer" style="--lc:#3D4A53;--ls:#DCE4E9">
           <div class="name">Silver</div>
           <div class="what">Clean</div>
           <p>Correct data types and no duplicates. Each run merges only the new data. Changes to customers and prices are kept as history.</p>
           <div class="by">built by dbt</div>
         </div>
         <div class="chev"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d="M3 3l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <div class="layer" style="--lc:#C6BCAD;--ls:rgba(198,188,173,.10)">
+        <div class="layer" style="--lc:#7A5C17;--ls:#F3E6C4">
           <div class="name">Gold</div>
           <div class="what">Report-ready</div>
           <p>A star schema for reports. Sales are in local currency and in euro, at the exchange rate of that day.</p>
@@ -437,10 +498,10 @@
       <div class="panel-title">Gold layer: star schema</div>
       <svg viewBox="0 0 470 262" width="470" height="262" role="img" aria-label="Star schema: the Sales fact table in the middle connects to the Date, Customer, Product and Store dimension tables.">
         <!-- connectors first -->
-        <line x1="235" y1="131" x2="80" y2="33" stroke="#778C95" stroke-width="1.6"/>
-        <line x1="235" y1="131" x2="390" y2="33" stroke="#778C95" stroke-width="1.6"/>
-        <line x1="235" y1="131" x2="80" y2="229" stroke="#778C95" stroke-width="1.6"/>
-        <line x1="235" y1="131" x2="390" y2="229" stroke="#778C95" stroke-width="1.6"/>
+        <line x1="235" y1="131" x2="80" y2="33" stroke="#9AA5AC" stroke-width="1.6"/>
+        <line x1="235" y1="131" x2="390" y2="33" stroke="#9AA5AC" stroke-width="1.6"/>
+        <line x1="235" y1="131" x2="80" y2="229" stroke="#9AA5AC" stroke-width="1.6"/>
+        <line x1="235" y1="131" x2="390" y2="229" stroke="#9AA5AC" stroke-width="1.6"/>
 
         <rect class="bx" x="0" y="2" width="160" height="62" rx="10"/>
         <text class="t1" x="16" y="28">Date</text>
@@ -458,8 +519,8 @@
         <text class="t1" x="326" y="224">Store</text>
         <text class="t2" x="326" y="245">country and currency</text>
 
-        <rect x="140" y="90" width="190" height="82" rx="12" fill="#263037" stroke="#C6BCAD" stroke-width="1.6"/>
-        <text x="235" y="122" text-anchor="middle" style="font-size:17px;font-weight:600;fill:#E8E0D8">Sales</text>
+        <rect x="140" y="90" width="190" height="82" rx="12" fill="#F3E6C4" stroke="#7A5C17" stroke-width="1.6"/>
+        <text x="235" y="122" text-anchor="middle" style="font-size:17px;font-weight:600;fill:#14212A">Sales</text>
         <text x="235" y="143" text-anchor="middle" class="t2">one row per order line</text>
         <text x="235" y="160" text-anchor="middle" class="mono">fct_sales</text>
       </svg>
@@ -487,7 +548,7 @@
     <h2>Tested, secure and low cost</h2>
   </div>
   <div class="pillars">
-    <div class="pillar" style="--pc:#C38966;--ps:rgba(195,137,102,.12)">
+    <div class="pillar" style="--pc:#7F5942;--ps:#F0E2D9">
       <div class="ph">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
         <b>Tested</b>
@@ -500,7 +561,7 @@
         <li>Style checks for Python, SQL, Terraform and the Power BI report run on each change.</li>
       </ul>
     </div>
-    <div class="pillar" style="--pc:#B5AFB7;--ps:rgba(181,175,183,.12)">
+    <div class="pillar" style="--pc:#4A6572;--ps:#E3E8EC">
       <div class="ph">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
         <b>Secure</b>
@@ -514,7 +575,7 @@
         <li>Each tool and person has a separate identity. A lost key affects only one role.</li>
       </ul>
     </div>
-    <div class="pillar" style="--pc:#E1C4B3;--ps:rgba(225,196,179,.10)">
+    <div class="pillar" style="--pc:#9A4A26;--ps:#F8E3D6">
       <div class="ph">
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg></div>
         <b>Low cost</b>
@@ -544,28 +605,28 @@
     <h2>Language, loading and storage</h2>
   </div>
   <div class="apx">
-    <div class="card" style="--c:#3BBCE6">
+    <div class="card" style="--c:#20677F;--r:#20677F">
       <div class="role">Programming language</div>
       <div class="tool">Python</div>
       <p>Python is a general-purpose programming language. Guido van Rossum released the first version in 1991. Its code is short and easy to read, so it is a common first language and a common language for experts.</p>
       <p>Python is the most popular language for data work. A very large set of free libraries covers data loading, analysis, machine learning and automation. Most data tools have a Python interface.</p>
       <div class="tags"><span class="tag">Python Software Foundation</span><span class="tag">open source</span></div>
     </div>
-    <div class="card" style="--c:#C38966">
+    <div class="card" style="--c:#7F5942;--r:#C38966">
       <div class="role">Data loading</div>
       <div class="tool">dlt (data load tool)</div>
       <p>dlt is an open-source Python library that moves data from a source to a destination. Sources can be REST APIs, databases or files. Destinations can be data warehouses, databases or data lakes.</p>
       <p>dlt reads the incoming data and creates the table structure automatically. It changes nested JSON into flat tables, adapts when new fields appear, and can load only the data that is new since the last run.</p>
       <div class="tags"><span class="tag">dltHub</span><span class="tag">Apache 2.0</span></div>
     </div>
-    <div class="card" style="--c:#D2A78C">
+    <div class="card" style="--c:#8E5634;--r:#6E3F22">
       <div class="role">Cloud storage</div>
       <div class="tool">Amazon S3</div>
       <p>Amazon Simple Storage Service (S3) is the object storage service of Amazon Web Services. It started in 2006 and was one of the first AWS services. Files are stored as objects in containers called buckets.</p>
       <p>S3 is designed for very high durability, and there is no limit on the total size of the data. You pay for the gigabytes that you store and for the requests. Many data lakes on AWS use S3 as their storage layer.</p>
       <div class="tags"><span class="tag">AWS</span><span class="tag">managed service</span></div>
     </div>
-    <div class="card" style="--c:#D2A78C">
+    <div class="card" style="--c:#8E5634;--r:#6E3F22">
       <div class="role">File format</div>
       <div class="tool">Apache Parquet</div>
       <p>Parquet is an open file format for tables of data. It started in 2013 as a joint project of Twitter and Cloudera and is now part of the Apache Software Foundation.</p>
@@ -583,28 +644,28 @@
     <h2>Tables, catalog, query and transform</h2>
   </div>
   <div class="apx">
-    <div class="card" style="--c:#D2A78C">
+    <div class="card" style="--c:#8E5634;--r:#6E3F22">
       <div class="role">Table format</div>
       <div class="tool">Apache Iceberg</div>
       <p>Iceberg is an open table format for very large data sets. Netflix created it and gave it to the Apache Software Foundation in 2018. It keeps track of which data files make up a table, and of each version of the table.</p>
       <p>Iceberg gives plain files in a data lake the features of a database table: safe updates and deletes, schema changes, and "time travel" to read older versions. Many engines can use the same table, for example Spark, Trino, Flink, Snowflake and Athena.</p>
       <div class="tags"><span class="tag">Apache Software Foundation</span><span class="tag">Apache 2.0</span></div>
     </div>
-    <div class="card" style="--c:#E1C4B3">
+    <div class="card" style="--c:#9A4A26;--r:#3BBCE6">
       <div class="role">Metadata catalog</div>
       <div class="tool">AWS Glue Data Catalog</div>
       <p>The Glue Data Catalog is a central list of the data sets in an AWS account. For each table it stores the name, the columns and their data types, and the place where the files are kept.</p>
       <p>The catalog is part of AWS Glue, which also offers serverless data-processing jobs. Many AWS services, such as Athena, EMR and Redshift Spectrum, use the same catalog, so all of them see the same tables.</p>
       <div class="tags"><span class="tag">AWS</span><span class="tag">managed service</span></div>
     </div>
-    <div class="card" style="--c:#E1C4B3">
+    <div class="card" style="--c:#9A4A26;--r:#3BBCE6">
       <div class="role">SQL query engine</div>
       <div class="tool">Amazon Athena</div>
       <p>Athena is a serverless service that runs SQL queries directly on files in Amazon S3. It started in 2016 and is based on the open-source engines Presto and Trino.</p>
       <p>There are no servers to set up or keep running. Athena starts when a query arrives and stops when the query is done. The price depends on the amount of data that each query reads, so compressed columnar files make queries cheaper.</p>
       <div class="tags"><span class="tag">AWS</span><span class="tag">serverless</span></div>
     </div>
-    <div class="card" style="--c:#B5AFB7">
+    <div class="card" style="--c:#4A6572;--r:#4A6572">
       <div class="role">Data transformation</div>
       <div class="tool">dbt Core</div>
       <p>dbt (data build tool) is an open-source tool that transforms data that is already in a warehouse or lake. Each data model is a SQL SELECT statement. dbt builds the models in the correct order, as tables or views.</p>
@@ -622,28 +683,28 @@
     <h2>Reporting, automation and infrastructure</h2>
   </div>
   <div class="apx">
-    <div class="card" style="--c:#C6BCAD">
+    <div class="card" style="--c:#7A5C17;--r:#C9A04A">
       <div class="role">Business intelligence</div>
       <div class="tool">Power BI Desktop</div>
       <p>Power BI is the business intelligence platform of Microsoft. Power BI Desktop is the free Windows application for building reports. It connects to many data sources, prepares the data with Power Query and calculates measures with the DAX formula language.</p>
       <p>Reports can be shared through the Power BI Service in the cloud, which needs a paid licence for most sharing. A newer project format saves the model and the report as text files, so they can be kept in version control.</p>
       <div class="tags"><span class="tag">Microsoft</span><span class="tag">free desktop app</span></div>
     </div>
-    <div class="card" style="--c:#E8E0D8">
+    <div class="card" style="--c:#14212A;--r:#14212A">
       <div class="role">Automation and CI/CD</div>
       <div class="tool">GitHub Actions</div>
       <p>GitHub Actions is the automation service built into GitHub. A workflow is a YAML file in the repository. It runs when an event happens, for example a push, a pull request or a fixed time schedule.</p>
       <p>Jobs run on virtual machines with Linux, Windows or macOS that GitHub hosts, or on your own machines. A large marketplace offers ready-made steps. Teams use it to test, build and deploy code, and to run scheduled tasks.</p>
       <div class="tags"><span class="tag">GitHub</span><span class="tag">hosted runners</span></div>
     </div>
-    <div class="card" style="--c:#908792">
+    <div class="card" style="--c:#6B5F6E;--r:#8C7A94">
       <div class="role">Infrastructure as code</div>
       <div class="tool">Terraform</div>
       <p>Terraform is a tool for infrastructure as code. HashiCorp released it in 2014. You describe servers, storage, networks and access rights in text files, and Terraform creates or changes them to match.</p>
       <p>Before each change, "terraform plan" shows exactly what will be added, changed or removed. Providers connect Terraform to AWS, Azure, Google Cloud and hundreds of other services. OpenTofu is an open-source fork of Terraform.</p>
       <div class="tags"><span class="tag">HashiCorp</span><span class="tag">HCL</span><span class="tag">BSL 1.1</span></div>
     </div>
-    <div class="card" style="--c:#3BBCE6">
+    <div class="card" style="--c:#20677F;--r:#20677F">
       <div class="role">Python package manager</div>
       <div class="tool">uv</div>
       <p>uv is a package and project manager for Python, written in Rust by the company Astral. It was released in 2024. It is often 10 to 100 times faster than pip.</p>
@@ -661,28 +722,28 @@
     <h2>Code quality and testing</h2>
   </div>
   <div class="apx">
-    <div class="card" style="--c:#3BBCE6">
+    <div class="card" style="--c:#20677F;--r:#20677F">
       <div class="role">Python linter and formatter</div>
       <div class="tool">Ruff</div>
       <p>Ruff is a linter and code formatter for Python, also from Astral and also written in Rust. A linter finds possible bugs and style problems. A formatter rewrites the code into one consistent layout.</p>
       <p>Ruff has more than 800 rules and replaces older tools such as Flake8, isort and Black. It is so fast that it can check a large project in less than a second, so it is easy to run on each save.</p>
       <div class="tags"><span class="tag">Astral</span><span class="tag">MIT</span></div>
     </div>
-    <div class="card" style="--c:#B5AFB7">
+    <div class="card" style="--c:#4A6572;--r:#4A6572">
       <div class="role">SQL linter and formatter</div>
       <div class="tool">SQLFluff</div>
       <p>SQLFluff is an open-source linter and formatter for SQL, written in Python. It finds style problems and errors in SQL code and can fix many of them automatically.</p>
       <p>It supports many SQL dialects, for example Postgres, Snowflake, BigQuery and Trino. It also understands templated SQL, such as Jinja in dbt models, so teams can keep one SQL style across a whole project.</p>
       <div class="tags"><span class="tag">community project</span><span class="tag">MIT</span></div>
     </div>
-    <div class="card" style="--c:#C38966">
+    <div class="card" style="--c:#7F5942;--r:#C38966">
       <div class="role">Test framework</div>
       <div class="tool">pytest</div>
       <p>pytest is the most widely used test framework for Python. A test is a normal Python function with plain "assert" statements. pytest finds the tests, runs them and shows clear reports when a test fails.</p>
       <p>Fixtures give tests the data and resources that they need, and parametrization runs one test with many inputs. More than a thousand plugins add features such as coverage reports and parallel runs.</p>
       <div class="tags"><span class="tag">pytest-dev</span><span class="tag">MIT</span></div>
     </div>
-    <div class="card" style="--c:#E8E0D8">
+    <div class="card" style="--c:#14212A;--r:#14212A">
       <div class="role">Git hook manager</div>
       <div class="tool">pre-commit</div>
       <p>pre-commit is a framework that runs checks automatically before each git commit. The checks are listed in one configuration file in the repository. If a check fails, the commit stops until the problem is fixed.</p>
