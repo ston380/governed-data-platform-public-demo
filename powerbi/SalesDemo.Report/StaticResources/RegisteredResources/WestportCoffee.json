@@ -159,6 +159,32 @@
           {
             "show": false
           }
+        ],
+        "visualHeader": [
+          {
+            "show": true,
+            "showCommentButton": false,
+            "showCopilotSummaryButton": false,
+            "showCopyVisualImageButton": false,
+            "showDrillDownExpandButton": false,
+            "showDrillDownLevelButton": false,
+            "showDrillRoleSelector": false,
+            "showDrillToggleButton": false,
+            "showDrillUpButton": false,
+            "showFilterRestatementButton": false,
+            "showFocusModeButton": true,
+            "showFollowVisualButton": false,
+            "showOptionsMenu": false,
+            "showPersonalizeVisualButton": false,
+            "showPinButton": false,
+            "showSeeDataLayoutToggleButton": false,
+            "showSetAlertButton": false,
+            "showSmartNarrativeButton": false,
+            "showTooltipButton": false,
+            "showVisualErrorButton": false,
+            "showVisualInformationButton": false,
+            "showVisualWarningButton": false
+          }
         ]
       }
     },
@@ -209,6 +235,29 @@
                 "color": "#93a1a1"
               }
             }
+          }
+        ],
+        "visualHeader": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "textbox": {
+      "*": {
+        "visualHeader": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "image": {
+      "*": {
+        "visualHeader": [
+          {
+            "show": false
           }
         ]
       }
