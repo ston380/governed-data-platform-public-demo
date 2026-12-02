@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read # download the production dbt manifest (breaking-change check)
 
 env:
   SDE_AWS_REGION: ${{ vars.AWS_REGION || 'eu-west-1' }}
@@ -35,6 +36,24 @@ jobs:
       - name: dbt parse
         working-directory: transform
         run: uv run dbt deps && uv run dbt parse
+      # Compares the gold contracts with production: the manifest of the latest successful
+      # pipeline run on main (artifact dbt-artifacts). Removing, renaming or retyping a contracted
+      # column, or deleting a contracted model, fails here. Metadata only, no row data.
+      - name: dbt contract breaking-change check
+        working-directory: transform
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pipeline --branch main \
+            --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ -z "$run_id" ] || ! gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
+              --name dbt-artifacts --dir prod-artifacts; then
+            echo "::notice::no production manifest available; breaking-change check skipped"
+            exit 0
+          fi
+          state_dir=$(dirname "$(find prod-artifacts -name manifest.json | head -1)")
+          uv run dbt ls --resource-type model --select state:modified --state "$state_dir" \
+            --warn-error-options '{"error": ["UnversionedBreakingChange"]}'
       - uses: hashicorp/setup-terraform@v4
       - name: terraform fmt / validate
         run: |
@@ -74,6 +93,13 @@ jobs:
       - name: dbt build (ci schemas)
         working-directory: transform
         run: uv run dbt deps && uv run dbt build
+      # every column Athena reports (ci models and the real bronze sources) must be documented
+      # and classified in the YAML
+      - name: catalog coverage
+        working-directory: transform
+        run: |
+          uv run dbt docs generate
+          uv run python ../scripts/check_catalog_coverage.py --target target
       - name: drop ci schemas
         if: always()
         working-directory: transform

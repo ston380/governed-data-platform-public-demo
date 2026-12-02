@@ -5,15 +5,16 @@ A production-style analytics platform on AWS, built end to end by **Westport Hor
 **See it in action:** https://demo.westporthorizon.com/
 - the Power BI report (a snapshot refreshed by hand, so it may be a few days behind the daily data),
 - the business and technical presentations,
-- the dbt lineage docs.
+- the dbt docs: lineage from source to report, and the data catalog with every column's classification and contract.
 
 ## What it shows
 - **Ingestion:** dlt pipelines for two public APIs (ECB exchange rates, Open-Meteo weather) and deterministic generators for the retail chain (49 stores, ~1,200 orders a day) and its ERP (nine legal entities: supplier invoices, payroll, fixed assets, financing).
 - **Lakehouse:** Apache Iceberg on S3, with the Glue Data Catalog and Athena engine v3. The layers are bronze (raw), silver (incremental `MERGE`, SCD2 history) and gold (star schema).
-- **Quality:** 93 dbt data tests on every run. Every change gets a full CI build in throwaway schemas.
+- **Quality:** 95 dbt data tests on every run. Every change gets a full CI build in throwaway schemas.
 - **Governance:**
   - one identity per role, with least privilege and its own Athena workgroup;
-  - column-level control of personal data through Lake Formation;
+  - every column described and classified (public, internal, confidential, PII), with personal and confidential data hidden column by column through Lake Formation;
+  - the gold layer published as dbt data contracts, with owners, access levels and CI that blocks breaking changes;
   - retention rules, and verified erasure on request across every layer and snapshot;
   - all data processing in the EU (eu-west-1);
   - no stored CI secrets (OIDC).

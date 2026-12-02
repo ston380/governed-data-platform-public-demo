@@ -1,63 +1,325 @@
 version: 2
 
-# Gold = star schema for Power BI. Only sde_gold is granted to the Power BI reader.
+# Gold = star schema for Power BI and analysts. Each model is a published data contract:
+#   - contract enforced: dbt checks every column name and data type before building, so a
+#     change to the shape fails the build instead of breaking the report;
+#   - access public, with an owning group; breaking changes fail CI (state:modified check);
+#   - constraints document keys (Athena doesn't enforce them; the data tests below do).
+# Gold holds no pii or confidential columns (data minimisation; tests/test_dbt_governance.py).
 models:
   - name: dim_date
-    description: Calendar dimension from var dim_date_start to one year ahead.
+    description: Calendar dimension from var dim_date_start to one year ahead. Weeks are ISO weeks (Monday to Sunday).
+    config:
+      group: sales_analytics
+      tags: [reference]
+      meta: { domain: reference }
     columns:
       - name: date_key
-        description: yyyymmdd integer key
+        description: yyyymmdd integer key.
+        data_type: integer
+        config: { meta: { sensitivity: public }, tags: [key] }
+        constraints: [{ type: primary_key, warn_unsupported: false }]
         data_tests: [unique, not_null]
+      - name: calendar_date
+        description: The date.
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: public } }
+      - name: year
+        description: Calendar year.
+        data_type: bigint
+        config: { meta: { sensitivity: public } }
+      - name: quarter
+        description: Calendar quarter, 1 to 4.
+        data_type: bigint
+        config: { meta: { sensitivity: public } }
+      - name: quarter_name
+        description: Quarter label, Q1 to Q4.
+        data_type: varchar
+        config: { meta: { sensitivity: public } }
+      - name: month
+        description: Month number, 1 to 12.
+        data_type: bigint
+        config: { meta: { sensitivity: public } }
+      - name: month_name
+        description: Month name, e.g. January.
+        data_type: varchar
+        config: { meta: { sensitivity: public } }
+      - name: month_short
+        description: Three-letter month name, e.g. Jan.
+        data_type: varchar
+        config: { meta: { sensitivity: public } }
+      - name: year_month
+        description: Year and month, yyyy-mm.
+        data_type: varchar
+        config: { meta: { sensitivity: public } }
+      - name: iso_week
+        description: ISO week number.
+        data_type: bigint
+        config: { meta: { sensitivity: public } }
+      - name: day_of_month
+        description: Day of the month, 1 to 31.
+        data_type: bigint
+        config: { meta: { sensitivity: public } }
+      - name: day_of_week
+        description: ISO day of the week, 1 = Monday to 7 = Sunday.
+        data_type: bigint
+        config: { meta: { sensitivity: public } }
+      - name: day_name
+        description: Weekday name, e.g. Monday.
+        data_type: varchar
+        config: { meta: { sensitivity: public } }
+      - name: is_weekend
+        description: True on Saturday and Sunday.
+        data_type: boolean
+        config: { meta: { sensitivity: public } }
       - name: week_start_date
-        description: Monday of the ISO week (axis value for the weekly granularity in Power BI)
+        description: Monday of the ISO week (axis value for the weekly granularity in Power BI).
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: public } }
         data_tests: [not_null]
       - name: week_end_date
-        description: Sunday of the ISO week (a week is complete once this day has sales data)
+        description: Sunday of the ISO week (a week is complete once this day has sales data).
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: public } }
         data_tests: [not_null]
+      - name: month_start_date
+        description: First day of the month.
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: public } }
       - name: month_end_date
-        description: Last day of the month (a month is complete once this day has sales data)
+        description: Last day of the month (a month is complete once this day has sales data).
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: public } }
         data_tests: [not_null]
+      - name: is_past
+        description: True for days before today (the build date).
+        data_type: boolean
+        config: { meta: { sensitivity: public } }
 
   - name: dim_store
-    description: Stores (Type 1).
+    description: Stores (Type 1), 49 stores in 8 countries.
+    config:
+      group: sales_analytics
+      tags: [reference]
+      meta: { domain: reference }
     columns:
       - name: store_key
+        description: Store key (the store id).
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints: [{ type: primary_key, warn_unsupported: false }]
         data_tests: [unique, not_null]
+      - name: store_id
+        description: "{{ doc('store_id') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: store_name
+        description: Store's display name.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: city
+        description: "{{ doc('city') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [location] }
+      - name: country_code
+        description: "{{ doc('country_code') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [location] }
+      - name: country_name
+        description: Country name in English.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [location] }
+      - name: region
+        description: Nordics (FI, SE, DK, NO) or Rest of Europe.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [location] }
+      - name: currency_code
+        description: Currency the store sells in.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: latitude
+        description: "{{ doc('latitude') }}"
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [location] }
+      - name: longitude
+        description: "{{ doc('longitude') }}"
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [location] }
+      - name: opened_date
+        description: Date the store opened.
+        data_type: date
+        config: { meta: { sensitivity: internal } }
 
   - name: dim_product
-    description: Products with their current attributes and price (Type 1).
+    description: Products with their current attributes and price (Type 1). The cost at the time of sale is in fct_sales.
+    config:
+      group: sales_analytics
+      tags: [reference]
+      meta: { domain: reference }
     columns:
       - name: product_key
+        description: Product key (the product id).
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints: [{ type: primary_key, warn_unsupported: false }]
         data_tests: [unique, not_null]
+      - name: product_id
+        description: "{{ doc('product_id') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: product_name
+        description: Product name as shown on the menu.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: category
+        description: Menu category, e.g. Coffee, Tea, Pastry, Retail.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: product_group
+        description: Beverages (Coffee, Tea), Food or Retail.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: current_list_price_eur
+        description: Current list price in EUR.
+        data_type: decimal(12,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: current_unit_cost_eur
+        description: Current unit cost of goods in EUR.
+        data_type: decimal(12,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: current_price_version
+        description: Price version now in effect.
+        data_type: integer
+        config: { meta: { sensitivity: internal } }
+      - name: is_active
+        description: True while the product is on sale.
+        data_type: boolean
+        config: { meta: { sensitivity: internal } }
 
   - name: dim_customer
     description: >
       Customers, SCD Type 2. One row per profile version, with valid_from/valid_to and is_current.
       customer_key = '-1' is the unknown member used for guest checkouts.
       Holds no direct identifiers (names, email): they stay in silver (data minimisation).
-    columns:
-      - name: customer_key
-        data_tests: [unique, not_null]
-      - name: customer_id
-        data_tests: [not_null]
+    config:
+      group: sales_analytics
+      tags: [customer]
+      meta: { domain: customer, contains_pii: false }
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "valid_from < valid_to"
+    columns:
+      - name: customer_key
+        description: Key of the profile version; '-1' for the unknown (guest) member.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints: [{ type: primary_key, warn_unsupported: false }]
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "{{ doc('customer_id') }} GUEST for the unknown member."
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        data_tests: [not_null]
+      - name: city
+        description: Customer's home city. Quasi-identifier.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [quasi_identifier, location] }
+      - name: country_code
+        description: "{{ doc('country_code') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [location] }
+      - name: home_store_id
+        description: "{{ doc('home_store_id') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: segment
+        description: "{{ doc('segment') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: marketing_opt_in
+        description: "{{ doc('marketing_opt_in') }}"
+        data_type: boolean
+        config: { meta: { sensitivity: internal } }
+      - name: birth_year
+        description: "{{ doc('birth_year') }}"
+        data_type: integer
+        config: { meta: { sensitivity: internal }, tags: [quasi_identifier] }
+      - name: age_band
+        description: Age band at build time (18-24, 25-34, 35-44, 45-54, 55+; Unknown for guests).
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: signup_date
+        description: "{{ doc('signup_date') }}"
+        data_type: date
+        config: { meta: { sensitivity: internal }, tags: [quasi_identifier] }
+      - name: version_number
+        description: Profile version, 1 for the first.
+        data_type: bigint
+        config: { meta: { sensitivity: internal } }
+      - name: valid_from
+        description: Start of the version's validity (1900-01-01 for the first version).
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: internal } }
+      - name: valid_to
+        description: End of the version's validity, exclusive (9999-12-31 for the current one).
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: internal } }
+      - name: is_current
+        description: True for the customer's latest version.
+        data_type: boolean
+        config: { meta: { sensitivity: internal } }
 
   - name: fct_sales
-    description: Sales at order-line grain. EUR amounts use the daily ECB rate for the order date.
+    description: >
+      Sales at order-line grain. EUR amounts use the daily ECB rate for the order date; cost uses
+      the product's price version at the time of the order. net_revenue_eur and gross_margin_eur
+      count completed orders only.
+    config:
+      group: sales_analytics
+      tags: [sales]
+      meta: { domain: sales, grain: order line }
     columns:
-      - name: order_line_id
-        data_tests: [unique, not_null]
       - name: date_key
+        description: "{{ doc('date_key') }} The order date."
+        data_type: integer
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_date'), to_columns: [date_key], warn_unsupported: false }
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: date_key
+      - name: order_line_id
+        description: "{{ doc('order_line_id') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints: [{ type: primary_key, warn_unsupported: false }]
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: "{{ doc('order_id') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: line_number
+        description: Position of the line within its order, from 1.
+        data_type: integer
+        config: { meta: { sensitivity: internal } }
+      - name: order_date
+        description: "{{ doc('order_date') }}"
+        data_type: date
+        config: { meta: { sensitivity: internal } }
+      - name: ordered_at
+        description: "{{ doc('ordered_at') }}"
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: internal } }
       - name: customer_key
+        description: Customer version valid at the time of the order; '-1' for guests.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_customer'), to_columns: [customer_key], warn_unsupported: false }
         data_tests:
           - not_null
           - relationships:
@@ -65,39 +327,169 @@ models:
                 to: ref('dim_customer')
                 field: customer_key
       - name: product_key
+        description: Product sold. Joins dim_product.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_product'), to_columns: [product_key], warn_unsupported: false }
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_product')
                 field: product_key
       - name: store_key
+        description: "{{ doc('store_key') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_store'), to_columns: [store_key], warn_unsupported: false }
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_store')
                 field: store_key
+      - name: channel
+        description: "{{ doc('channel') }} Use channel_name in reports."
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: channel_name
+        description: Sales channel as shown in reports (In store, Mobile app, Web). `channel` keeps the raw value.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['In store', 'Mobile app', 'Web']
+      - name: payment_method
+        description: "{{ doc('payment_method') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: order_status
+        description: "{{ doc('order_status') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: is_completed
+        description: True if the order status is completed.
+        data_type: boolean
+        config: { meta: { sensitivity: internal } }
+      - name: currency_code
+        description: Currency of the local amounts (the store's).
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: quantity
+        description: "{{ doc('quantity') }}"
+        data_type: integer
+        config: { meta: { sensitivity: internal } }
+      - name: unit_price_local
+        description: Unit price charged, in the store's currency.
+        data_type: decimal(12,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: discount_amount_local
+        description: Discount on the line, in the store's currency.
+        data_type: decimal(12,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: line_amount_local
+        description: Line total after discount, in the store's currency.
+        data_type: decimal(14,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
       - name: eur_rate
-        description: Missing means no FX rate was available for the order date.
+        description: "{{ doc('eur_rate') }} Missing means no FX rate was available for the order date."
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
         data_tests: [not_null]
+      - name: line_amount_eur
+        description: Line total after discount in EUR, whatever the order status.
+        data_type: decimal(14,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: discount_amount_eur
+        description: Discount on the line in EUR.
+        data_type: decimal(14,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
       - name: cost_eur
+        description: Cost of goods in EUR (quantity x unit cost of the price version valid at the order time).
+        data_type: decimal(14,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
         data_tests: [not_null]
+      - name: net_revenue_eur
+        description: line_amount_eur for completed orders, 0 for returned and cancelled ones.
+        data_type: decimal(14,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: gross_margin_eur
+        description: net revenue less cost for completed orders, 0 otherwise.
+        data_type: decimal(15,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
 
   - name: fct_daily_store_weather
-    description: Store x day weather alongside that day's sales.
+    description: Store x day weather alongside that day's sales, for weather-impact analysis.
+    config:
+      group: sales_analytics
+      tags: [sales, external]
+      meta: { domain: sales, grain: store x day }
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [store_key, date_key]
     columns:
       - name: date_key
+        description: "{{ doc('date_key') }}"
+        data_type: integer
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_date'), to_columns: [date_key], warn_unsupported: false }
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: date_key
       - name: store_key
+        description: "{{ doc('store_key') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_store'), to_columns: [store_key], warn_unsupported: false }
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_store')
                 field: store_key
+      - name: weather_date
+        description: "{{ doc('weather_date') }}"
+        data_type: date
+        config: { meta: { sensitivity: public } }
+      - name: temp_min_c
+        description: "{{ doc('temp_min_c') }}"
+        data_type: double
+        config: { meta: { sensitivity: public } }
+      - name: temp_max_c
+        description: "{{ doc('temp_max_c') }}"
+        data_type: double
+        config: { meta: { sensitivity: public } }
+      - name: temp_mean_c
+        description: "{{ doc('temp_mean_c') }}"
+        data_type: double
+        config: { meta: { sensitivity: public } }
+      - name: precipitation_mm
+        description: "{{ doc('precipitation_mm') }}"
+        data_type: double
+        config: { meta: { sensitivity: public } }
+      - name: temperature_band
+        description: Mean temperature band, numbered for sorting (1. Freezing to 4. Warm).
+        data_type: varchar
+        config: { meta: { sensitivity: public } }
+      - name: is_rainy_day
+        description: True with at least 1 mm of precipitation.
+        data_type: boolean
+        config: { meta: { sensitivity: public } }
+      - name: completed_orders
+        description: Completed orders at the store that day.
+        data_type: bigint
+        config: { meta: { sensitivity: internal } }
+      - name: units_sold
+        description: Units sold in completed orders that day.
+        data_type: bigint
+        config: { meta: { sensitivity: internal } }
+      - name: net_revenue_eur
+        description: Net revenue in EUR that day (completed orders).
+        data_type: decimal(38,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }

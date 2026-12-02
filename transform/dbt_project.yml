@@ -17,23 +17,57 @@ vars:
   dim_date_start: "2025-01-01"
   dim_date_years_ahead: 1
 
+# Governance (see the docs overview page, models/docs/overview.md):
+#   - every column is classified in the YAML (meta.sensitivity + tags); CI checks it;
+#   - silver is protected, gold is public and contract-enforced, finance postings are private;
+#   - descriptions are written to the Glue catalog (persist_docs), so Athena shows them too;
+#   - node colours mark the layer in the lineage graph.
 models:
   sde:
     +table_type: iceberg
     +format: parquet
     +write_compression: zstd
+    +persist_docs:
+      relation: true
+      columns: true
     silver:
       +schema: silver
       +materialized: incremental
       +incremental_strategy: merge
       +on_schema_change: append_new_columns
+      +access: protected
+      +tags: [silver]
+      +meta:
+        layer: silver
+        refresh: daily, pipeline at 05:30 UTC
+      +docs:
+        node_color: "#5B6E7A"
     gold:
       +schema: gold
       +materialized: table
+      +access: public
+      +contract:
+        enforced: true
+      +tags: [gold]
+      +meta:
+        layer: gold
+        certified: true
+        refresh: daily, pipeline at 05:30 UTC
+        consumers: Power BI report, analysts (sde_gold)
+      +docs:
+        node_color: "#7A5C17"
       finance:
+        +group: finance
         postings:
           # inlined as CTEs into fct_gl_journal_lines: no tables, no extra Athena queries
           +materialized: ephemeral
+          +access: private
+          +contract:
+            enforced: false
+          +meta:
+            certified: false
+          +docs:
+            node_color: "#A89060"
 
 # Reference data for the finance models (chart of accounts, statement layout). Lands in sde_silver.
 # Iceberg like the models: a Hive seed is created by CTAS without a location when the workgroup
@@ -42,6 +76,12 @@ models:
 seeds:
   sde:
     +schema: silver
+    +tags: [seed]
+    +persist_docs:
+      relation: true
+      columns: true
+    +docs:
+      node_color: "#6F7F5A"
     +table_type: iceberg
     +format: parquet
     +write_compression: zstd
@@ -54,3 +94,9 @@ seeds:
         sort_order: integer
         rollup_from: integer
         rollup_to: integer
+
+# The accounting checks belong to the finance group, so they may read its private postings.
+data_tests:
+  sde:
+    finance:
+      +group: finance

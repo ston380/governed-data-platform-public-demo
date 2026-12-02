@@ -1,0 +1,61 @@
+version: 2
+
+# Reference data for the finance models, maintained in git (reviewed like code). Lands in sde_silver.
+seeds:
+  - name: chart_of_accounts
+    description: Group chart of accounts, with each account's statement line and indirect cash flow line.
+    config:
+      group: finance
+      tags: [finance, reference]
+      meta: { domain: finance, source_system: git (seed) }
+    columns:
+      - name: account_code
+        description: "{{ doc('account_code') }}"
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: account_name
+        description: Account name.
+        config: { meta: { sensitivity: internal } }
+      - name: account_type
+        description: asset, liability, equity, revenue or expense.
+        config: { meta: { sensitivity: internal } }
+      - name: statement
+        description: "{{ doc('statement') }}"
+        config: { meta: { sensitivity: internal } }
+      - name: statement_line
+        description: Statement line the account rolls up to (statement_lines.line_code).
+        config: { meta: { sensitivity: internal } }
+      - name: indirect_cash_flow_line
+        description: Line of the indirect cash flow statement that the account's movements go to.
+        config: { meta: { sensitivity: internal } }
+      - name: is_intercompany
+        description: True for accounts eliminated on consolidation.
+        config: { meta: { sensitivity: internal } }
+
+  - name: statement_lines
+    description: Layout of the financial statements. Subtotals and totals add the detail lines between rollup_from and rollup_to.
+    config:
+      group: finance
+      tags: [finance, reference]
+      meta: { domain: finance, source_system: git (seed) }
+    columns:
+      - name: statement
+        description: "{{ doc('statement') }}"
+        config: { meta: { sensitivity: internal } }
+      - name: line_code
+        description: Statement line code, e.g. PL10.
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: line_name
+        description: Statement line name, e.g. Revenue.
+        config: { meta: { sensitivity: internal } }
+      - name: sort_order
+        description: "{{ doc('sort_order') }}"
+        config: { meta: { sensitivity: internal } }
+      - name: line_type
+        description: "{{ doc('line_type') }}"
+        config: { meta: { sensitivity: internal } }
+      - name: rollup_from
+        description: First sort order a subtotal or total adds up; empty for detail lines.
+        config: { meta: { sensitivity: internal } }
+      - name: rollup_to
+        description: Last sort order a subtotal or total adds up; empty for detail lines.
+        config: { meta: { sensitivity: internal } }

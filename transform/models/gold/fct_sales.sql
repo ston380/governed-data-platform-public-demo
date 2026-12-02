@@ -53,6 +53,12 @@ joined as (
         l.product_id as product_key,
         o.store_id as store_key,
         o.channel,
+        -- display name for reports; a new raw value stays null and fails the not_null test
+        case o.channel
+            when 'in_store' then 'In store'
+            when 'mobile_app' then 'Mobile app'
+            when 'web' then 'Web'
+        end as channel_name,
         o.payment_method,
         o.order_status,
         o.order_status = 'completed' as is_completed,

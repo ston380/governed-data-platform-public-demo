@@ -1,0 +1,28 @@
+version: 2
+
+# Owning teams. Each model belongs to one group; a group's owner approves changes to its models
+# and answers questions about them. (Roles of the fictional company, not real people.)
+groups:
+  - name: data_platform
+    owner:
+      name: Data Platform team
+      email: data-platform@westport-coffee.example
+    config:
+      meta:
+        responsibilities: ingestion, silver models, Lake Formation tags, retention and erasure
+
+  - name: sales_analytics
+    owner:
+      name: Sales and Customer Analytics
+      email: sales-analytics@westport-coffee.example
+    config:
+      meta:
+        responsibilities: sales star schema, customer dimension, Power BI sales pages
+
+  - name: finance
+    owner:
+      name: Group Finance (Financial Controller)
+      email: group-finance@westport-coffee.example
+    config:
+      meta:
+        responsibilities: chart of accounts, postings rules, financial statements and consolidation

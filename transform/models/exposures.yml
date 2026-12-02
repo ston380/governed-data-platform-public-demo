@@ -1,0 +1,32 @@
+version: 2
+
+exposures:
+  - name: power_bi_sales_and_finance_report
+    label: Power BI sales and finance report
+    type: dashboard
+    maturity: high
+    url: https://demo.westporthorizon.com/
+    description: >
+      The Power BI report (Import mode): sales overview, trends, customers, weather impact and the
+      consolidated financial statements. Reads sde_gold only, as the read-only Power BI identity.
+      Refreshed by hand in Power BI Desktop and published to the web as a snapshot, so it can lag
+      the daily data by several days.
+    owner:
+      name: Sales and Customer Analytics
+      email: sales-analytics@westport-coffee.example
+    depends_on:
+      - ref('dim_date')
+      - ref('dim_store')
+      - ref('dim_product')
+      - ref('dim_customer')
+      - ref('fct_sales')
+      - ref('fct_daily_store_weather')
+      - ref('dim_legal_entity')
+      - ref('dim_statement_line')
+      - ref('fct_financial_statements')
+    config:
+      tags: [gold]
+      meta:
+        tool: Power BI
+        identity: sde-demo-powerbi-reader
+        refresh: manual

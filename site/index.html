@@ -145,7 +145,7 @@
     <div class="stats">
       <div class="stat"><div class="v">4</div><div class="k">data sources: 2 public APIs, mock retail and ERP systems</div></div>
       <div class="stat"><div class="v">43</div><div class="k">tables in bronze, silver and gold</div></div>
-      <div class="stat"><div class="v">93</div><div class="k">data tests on every run</div></div>
+      <div class="stat"><div class="v">95</div><div class="k">data tests on every run</div></div>
       <div class="stat"><div class="v">Daily</div><div class="k">automated data run, no manual steps</div></div>
       <div class="stat"><div class="v">EU</div><div class="k">all processing in Ireland (eu-west-1)</div></div>
       <div class="stat"><div class="v">$1–2.40</div><div class="k">AWS cost per month at this scale</div></div>
@@ -181,12 +181,12 @@
     <h2>Ready for personal data before personal data arrives</h2>
     <p class="lead">Every control below is implemented, automated and verified against the live environment: not a slide promise.</p>
     <div class="grid3">
-      <div class="card" style="--c:var(--rule-1)"><h3>Column-level privacy</h3><p>Analysts query every layer but never see names or email addresses. Lake Formation hides the columns marked as personal data, and new tables fail closed until they are classified.</p></div>
+      <div class="card" style="--c:var(--rule-1)"><h3>Every column classified</h3><p>Every column is described and classified as public, internal, confidential or personal data. Analysts query every layer, but Lake Formation hides personal and confidential columns, and new tables fail closed until they are classified.</p></div>
       <div class="card" style="--c:var(--rule-2)"><h3>Right to be forgotten</h3><p>One command erases a customer from every layer, removes them from time-travel history and storage files, and proves it. Reloads can't bring them back.</p></div>
       <div class="card" style="--c:var(--rule-3)"><h3>Retention rules</h3><p>Inactive customers and outdated profile versions expire automatically on a weekly schedule. Sales history is kept, without the person behind it.</p></div>
       <div class="card" style="--c:var(--rule-4)"><h3>EU-only processing</h3><p>Storage, queries and every automated job that touches data run in one AWS region in Ireland. The reports carry no names or emails at all.</p></div>
       <div class="card" style="--c:var(--rule-5)"><h3>Least privilege</h3><p>Each role (pipeline, analyst, BI reader, admin) has its own identity, its own query workgroup and its own result storage. A leaked key exposes one role only.</p></div>
-      <div class="card" style="--c:var(--rule-6)"><h3>No secrets in automation</h3><p>The daily pipeline signs in to AWS with short-lived tokens. Infrastructure is code, reviewed and reproducible; every change gets a full test build first.</p></div>
+      <div class="card" style="--c:var(--rule-6)"><h3>Data contracts</h3><p>The reporting layer is a published contract: column names and types are enforced, every table has an owner, and a change that would break the report fails before it merges. Automation uses short-lived tokens, never stored secrets.</p></div>
     </div>
   </div>
 </section>

@@ -7,8 +7,9 @@
 #
 # How the analyst is restricted:
 #   - every bronze and silver table is tagged sensitivity=internal, and the columns declared
-#     `meta: {sensitivity: pii}` in the dbt YAML are tagged sensitivity=pii;
-#   - the analyst may SELECT only what is tagged internal, so PII columns are invisible;
+#     `meta: {sensitivity: pii}` or `confidential` in the dbt YAML get that value instead;
+#   - the analyst may SELECT only what is tagged internal, so PII and confidential columns
+#     (customer identifiers, payroll amounts, loan terms) are invisible;
 #   - the analyst is opted in to Lake Formation per table;
 #   - the analyst has no IAM S3 read on these prefixes, so a table that is not yet tagged and
 #     opted in (dlt or dbt recreated it) is unreadable: it fails closed, not open.
@@ -66,7 +67,7 @@ import {
 
 resource "aws_lakeformation_lf_tag" "sensitivity" {
   key    = "sensitivity"
-  values = ["internal", "pii"]
+  values = ["internal", "confidential", "pii"]
 
   depends_on = [aws_lakeformation_data_lake_settings.this]
 }
@@ -81,6 +82,14 @@ resource "aws_lakeformation_permissions" "pipeline_tag_associate" {
   lf_tag {
     key    = aws_lakeformation_lf_tag.sensitivity.key
     values = aws_lakeformation_lf_tag.sensitivity.values
+  }
+
+  # Lake Formation stores a grant on all of a tag's values as "*", so the read-back never matches
+  # the list and every plan would replace the grant: ignore it. But "*" means the values at grant
+  # time, not values added later (lessons-learned D11), so re-grant whenever the tag changes.
+  lifecycle {
+    ignore_changes       = [lf_tag]
+    replace_triggered_by = [aws_lakeformation_lf_tag.sensitivity]
   }
 
   depends_on = [aws_lakeformation_data_lake_settings.this]

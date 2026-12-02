@@ -2,55 +2,171 @@ version: 2
 
 # Group finance: general ledger, trial balance and consolidated financial statements in EUR.
 # Postings are built from the sales (fct_sales) and the mock ERP (slv_* finance models) by the
-# ephemeral models in postings/. See docs/architecture.md, "Financial statements".
+# private ephemeral models in postings/. See docs/architecture.md, "Financial statements".
+# Contracts as in _gold.yml. Payroll and financing reach these models only as GL postings per
+# entity, store and month, so the amounts are internal here (row-level detail stays in silver).
 models:
   - name: fct_gl_journal_lines
     description: >
       General-ledger lines, one per journal and account, debit positive, in the entity's currency
       and translated to EUR at the posting date's ECB rate (historical amounts for share capital,
       invoiced EUR for intercompany fees). Nothing is posted after the latest day with sales.
-    columns:
-      - name: journal_line_id
-        data_tests: [unique, not_null]
-      - name: account_code
-        data_tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('dim_account')
-                field: account_code
-      - name: entity_id
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_legal_entity')
-                field: entity_id
-      - name: eur_rate
-        description: ECB rate of the posting date (1 EUR = rate x currency). Missing means no rate was available.
-        data_tests: [not_null]
-      - name: amount_eur
-        data_tests: [not_null]
-      - name: cash_flow_line
-        description: Direct-method cash flow line of a bank line (account 1900).
+    config:
+      tags: [finance]
+      meta: { domain: finance, grain: journal x account }
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "account_code != '1900' or journal_type = 'opening_balance' or cash_flow_line is not null"
           config:
             name: gl_bank_lines_have_a_cash_flow_line
+    columns:
+      - name: journal_line_id
+        description: Surrogate key of the journal and account.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints: [{ type: primary_key, warn_unsupported: false }]
+        data_tests: [unique, not_null]
+      - name: journal_id
+        description: Journal (one business event, e.g. a day's sales at a store). Every journal balances.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: journal_type
+        description: Business event, e.g. sales, cost_of_sales, card_settlement, payroll, depreciation, opening_balance.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: document_id
+        description: Source document (order day, invoice, payroll run, asset, loan transaction) where there is one.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: entity_id
+        description: "{{ doc('entity_id') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_legal_entity'), to_columns: [entity_id], warn_unsupported: false }
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_legal_entity')
+                field: entity_id
+      - name: store_key
+        description: "{{ doc('store_key') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: posting_date
+        description: Accounting date of the line.
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: internal } }
+      - name: date_key
+        description: "{{ doc('date_key') }} The posting date."
+        data_type: integer
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: account_code
+        description: "{{ doc('account_code') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_account'), to_columns: [account_code], warn_unsupported: false }
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_account')
+                field: account_code
+      - name: currency_code
+        description: The entity's functional currency.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: amount_local
+        description: "{{ doc('amount_local') }} Debit positive."
+        data_type: decimal(18,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: eur_rate
+        description: ECB rate of the posting date (1 EUR = rate x currency). Missing means no rate was available.
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+        data_tests: [not_null]
+      - name: amount_eur
+        description: "{{ doc('amount_eur') }} Debit positive; at the posting date's rate, or the historical or invoiced EUR amount."
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+        data_tests: [not_null]
+      - name: cash_flow_line
+        description: Direct-method cash flow line of a bank line (account 1900).
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
 
   - name: fct_trial_balance
     description: >
       Entity x account x month end: movement, closing and year-to-date balances in the entity's
       currency and at transaction rates in EUR, plus the closing rate and the closing balance
       translated at it. The current month is as at the latest day with data.
+    config:
+      tags: [finance]
+      meta: { domain: finance, grain: entity x account x month }
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [entity_id, account_code, month_end_date]
     columns:
+      - name: date_key
+        description: "{{ doc('date_key') }} The month end."
+        data_type: integer
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: entity_id
+        description: "{{ doc('entity_id') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: account_code
+        description: "{{ doc('account_code') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: month_end_date
+        description: "{{ doc('month_end_date') }}"
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: internal } }
+      - name: period_end_date
+        description: "{{ doc('period_end_date') }}"
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: internal } }
+      - name: currency_code
+        description: The entity's functional currency.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: movement_local
+        description: Net postings in the month, entity's currency, debit positive.
+        data_type: decimal(18,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: closing_local
+        description: Balance at the period end, entity's currency, debit positive.
+        data_type: decimal(18,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: ytd_local
+        description: Net postings in the calendar year to date, entity's currency.
+        data_type: decimal(18,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: movement_eur
+        description: Net postings in the month in EUR, at transaction rates.
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: cumulative_eur
+        description: Balance at the period end in EUR, at transaction rates.
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: ytd_eur
+        description: Net postings in the calendar year to date in EUR, at transaction rates.
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
       - name: closing_rate
+        description: ECB rate at the period end (1 EUR = rate x currency).
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
         data_tests: [not_null]
+      - name: closing_eur_at_closing_rate
+        description: closing_local translated at the closing rate (IAS 21 for assets and liabilities).
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
 
   - name: fct_financial_statements
     description: >
@@ -60,6 +176,9 @@ models:
       statements. PL and cash flows are for the month (add months for a quarter or year); BS is at the
       month end. Lines with line_type opening/closing (cash at beginning/end) and the whole BS are not
       additive across months.
+    config:
+      tags: [finance]
+      meta: { domain: finance, grain: entity x month x statement line }
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -67,42 +186,230 @@ models:
     columns:
       - name: date_key
         description: Month end, yyyymmdd. Joins dim_date.
+        data_type: integer
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_date'), to_columns: [date_key], warn_unsupported: false }
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: date_key
       - name: entity_id
+        description: "{{ doc('entity_id') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_legal_entity'), to_columns: [entity_id], warn_unsupported: false }
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_legal_entity')
                 field: entity_id
+      - name: month_end_date
+        description: "{{ doc('month_end_date') }}"
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: internal } }
+      - name: period_start_date
+        description: First day the period's flows cover (the day after the opening date in the first month).
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: internal } }
+      - name: period_end_date
+        description: "{{ doc('period_end_date') }}"
+        data_type: timestamp(6)
+        config: { meta: { sensitivity: internal } }
+      - name: is_closed_month
+        description: True once the month is complete (its last day has data).
+        data_type: boolean
+        config: { meta: { sensitivity: internal } }
+      - name: statement
+        description: "{{ doc('statement') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
       - name: line_code
+        description: "{{ doc('line_code') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints:
+          - { type: foreign_key, to: ref('dim_statement_line'), to_columns: [line_code], warn_unsupported: false }
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_statement_line')
                 field: line_code
+      - name: line_name
+        description: Statement line name, e.g. Revenue.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: sort_order
+        description: "{{ doc('sort_order') }}"
+        data_type: integer
+        config: { meta: { sensitivity: internal } }
+      - name: line_type
+        description: "{{ doc('line_type') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: currency_code
+        description: The entity's functional currency (EUR for ELIM).
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
       - name: amount_local
         description: In the entity's currency. Empty for ELIM. The translation reserve is EUR only.
+        data_type: decimal(18,2)
+        config: { meta: { sensitivity: internal }, tags: [financial] }
       - name: amount_eur
+        description: "{{ doc('amount_eur') }} Signs as presented: income, assets, equity, liabilities and cash inflows positive."
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
         data_tests: [not_null]
 
   - name: dim_account
     description: Chart of accounts and its mapping to the statements.
+    config:
+      tags: [finance, reference]
+      meta: { domain: finance }
     columns:
       - name: account_key
+        description: Account key (the account code).
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints: [{ type: primary_key, warn_unsupported: false }]
         data_tests: [unique, not_null]
+      - name: account_code
+        description: "{{ doc('account_code') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: account_label
+        description: Code and name, e.g. 1900 Cash at bank.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: account_name
+        description: Account name.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: account_type
+        description: asset, liability, equity, revenue or expense.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: statement
+        description: "{{ doc('statement') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: statement_line
+        description: Statement line the account rolls up to.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: statement_line_name
+        description: Name of that statement line.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: indirect_cash_flow_line
+        description: Line of the indirect cash flow statement that the account's movements go to.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: is_intercompany
+        description: True for accounts eliminated on consolidation.
+        data_type: boolean
+        config: { meta: { sensitivity: internal } }
 
   - name: dim_legal_entity
     description: Legal entities with their functional currency, plus ELIM for consolidation eliminations.
+    config:
+      tags: [finance, reference]
+      meta: { domain: finance }
     columns:
       - name: entity_key
+        description: Entity key (the entity id).
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints: [{ type: primary_key, warn_unsupported: false }]
         data_tests: [unique, not_null]
+      - name: entity_id
+        description: "{{ doc('entity_id') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: entity_name
+        description: Registered company name (Consolidation eliminations for ELIM).
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: country_code
+        description: "{{ doc('country_code') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [location] }
+      - name: currency_code
+        description: Functional currency the entity keeps its books in.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: parent_entity_id
+        description: Parent entity (WCG); empty for the parent itself.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: is_parent
+        description: "{{ doc('is_parent') }}"
+        data_type: boolean
+        config: { meta: { sensitivity: internal } }
+      - name: vat_rate
+        description: "{{ doc('vat_rate') }}"
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: income_tax_rate
+        description: "{{ doc('income_tax_rate') }}"
+        data_type: double
+        config: { meta: { sensitivity: internal }, tags: [financial] }
+      - name: sort_order
+        description: Parent first, subsidiaries alphabetically, eliminations last.
+        data_type: bigint
+        config: { meta: { sensitivity: internal } }
 
   - name: dim_statement_line
     description: Statement layout. Subtotals and totals add the detail lines between rollup_from and rollup_to (sort order).
+    config:
+      tags: [finance, reference]
+      meta: { domain: finance }
     columns:
       - name: statement_line_key
+        description: Statement line key (the line code).
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        constraints: [{ type: primary_key, warn_unsupported: false }]
         data_tests: [unique, not_null]
+      - name: statement
+        description: "{{ doc('statement') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: statement_name
+        description: Statement name, e.g. Income statement.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: statement_order
+        description: Display order of the statements (PL, BS, CFD, CFI).
+        data_type: integer
+        config: { meta: { sensitivity: internal } }
+      - name: line_code
+        description: "{{ doc('line_code') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+      - name: line_name
+        description: Statement line name, e.g. Revenue.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: sort_order
+        description: "{{ doc('sort_order') }}"
+        data_type: integer
+        config: { meta: { sensitivity: internal } }
+      - name: line_type
+        description: "{{ doc('line_type') }}"
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
+      - name: is_subtotal
+        description: True for subtotal, total and closing lines (shown in bold).
+        data_type: boolean
+        config: { meta: { sensitivity: internal } }
+      - name: rollup_from
+        description: First sort order a subtotal or total adds up; empty for detail lines.
+        data_type: integer
+        config: { meta: { sensitivity: internal } }
+      - name: rollup_to
+        description: Last sort order a subtotal or total adds up; empty for detail lines.
+        data_type: integer
+        config: { meta: { sensitivity: internal } }

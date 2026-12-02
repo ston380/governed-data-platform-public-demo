@@ -299,7 +299,7 @@
   <div class="stats">
     <div class="stat"><div class="v">4</div><div class="k">sources: 2 mock, 2 public APIs</div></div>
     <div class="stat"><div class="v">43</div><div class="k">tables: 14 bronze, 17 silver, 12 gold</div></div>
-    <div class="stat"><div class="v">93</div><div class="k">dbt data tests on every build</div></div>
+    <div class="stat"><div class="v">95</div><div class="k">dbt data tests on every build</div></div>
     <div class="stat"><div class="v">5</div><div class="k">identities, least privilege each</div></div>
     <div class="stat"><div class="v">0</div><div class="k">stored secrets in CI (OIDC)</div></div>
     <div class="stat"><div class="v">≈ $1–2.40</div><div class="k">AWS cost per month</div></div>
@@ -516,8 +516,8 @@
     <tr><td>Frankfurter, Open-Meteo</td><td><span class="pill p-ext">External</span></td><td>Public reference data. They receive only dates, currency codes and city lat/lon</td><td>JSON over HTTPS</td><td>Theirs</td><td>Public</td></tr>
     <tr><td>Runner disk</td><td><span class="pill p-aws">eu-west-1</span></td><td>Mock rows, dlt load packages, dbt <code>target/</code></td><td>Parquet, JSON</td><td>Until the job ends</td><td>The workflow only</td></tr>
     <tr><td><code>sde_bronze_staging/</code></td><td><span class="pill p-aws">S3</span></td><td>dlt load files before the Iceberg insert</td><td>Parquet</td><td>7 days (lifecycle)</td><td>Pipeline role, data admin</td></tr>
-    <tr><td><code>sde_bronze/</code></td><td><span class="pill p-aws">S3</span></td><td>Raw rows, every load, plus <code>_dlt_loads</code>, <code>_dlt_pipeline_state</code></td><td>Iceberg</td><td>Customer data 3 y; erasable</td><td>Pipeline, data admin; analyst without PII columns</td></tr>
-    <tr><td><code>sde_silver/</code></td><td><span class="pill p-aws">S3</span></td><td>Clean, deduplicated rows and history versions</td><td>Iceberg</td><td>Customer data 3 y; erasable</td><td>Pipeline, data admin; analyst without PII columns</td></tr>
+    <tr><td><code>sde_bronze/</code></td><td><span class="pill p-aws">S3</span></td><td>Raw rows, every load, plus <code>_dlt_loads</code>, <code>_dlt_pipeline_state</code></td><td>Iceberg</td><td>Customer data 3 y; erasable</td><td>Pipeline, data admin; analyst without PII or confidential columns</td></tr>
+    <tr><td><code>sde_silver/</code></td><td><span class="pill p-aws">S3</span></td><td>Clean, deduplicated rows and history versions</td><td>Iceberg</td><td>Customer data 3 y; erasable</td><td>Pipeline, data admin; analyst without PII or confidential columns</td></tr>
     <tr><td><code>sde_gold/</code></td><td><span class="pill p-aws">S3</span></td><td>Star schema for BI</td><td>Iceberg</td><td>Rebuilt each run</td><td>All four identities</td></tr>
     <tr><td><code>sde_sandbox/</code></td><td><span class="pill p-aws">S3</span></td><td>Analyst tables, views, UNLOAD files</td><td>Iceberg, Hive, CSV</td><td>Until the analyst drops it</td><td>Analyst, data admin</td></tr>
     <tr><td><code>athena-results/</code></td><td><span class="pill p-aws">S3</span></td><td>Result set of <b>every</b> query, including Power BI imports; one prefix per workgroup</td><td>CSV + metadata</td><td>7 days (lifecycle)</td><td>Own prefix only (data admin: all)</td></tr>
@@ -973,7 +973,7 @@ silver:
       <div class="tl-step"><div class="dot">1</div><b>OIDC login</b><span>CodeBuild runner in eu-west-1 assumes <code>sde-demo-github-pipeline</code></span></div>
       <div class="tl-step"><div class="dot">2</div><b>Ingest</b><span><code>run.py mock fx weather</code> into bronze; erased customers skipped</span></div>
       <div class="tl-step"><div class="dot">3</div><b>Privacy</b><span><code>privacy.py apply</code>; Sundays: the retention job</span></div>
-      <div class="tl-step"><div class="dot">4</div><b>Build</b><span>Freshness (warn only), then <code>dbt build</code>: silver MERGE, gold, 93 tests</span></div>
+      <div class="tl-step"><div class="dot">4</div><b>Build</b><span>Freshness (warn only), then <code>dbt build</code>: silver MERGE, gold, 95 tests</span></div>
       <div class="tl-step"><div class="dot">5</div><b>Lake Formation</b><span>Re-tag bronze and silver, opt the analyst in</span></div>
       <div class="tl-step"><div class="dot">6</div><b>Maintain</b><span>Sundays: <code>OPTIMIZE</code> and <code>VACUUM</code> on silver</span></div>
       <div class="tl-step"><div class="dot">7</div><b>Artifacts, docs</b><span>dbt artifacts; then <code>docs.yml</code> builds the <code>dbt-docs</code> artifact (14 days)</span></div>
@@ -1042,7 +1042,7 @@ silver:
       <div class="card" style="--c:var(--silver);--r:#9AAAB3"><div class="role">Silver</div><div class="tool">Keys and domains</div>
         <ul><li><code>unique</code> and <code>not_null</code> on merge keys</li><li><code>accepted_values</code> for order status, segment, currency</li><li><code>accepted_range</code> for prices, quantities, FX rates</li></ul></div>
       <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Gold</div><div class="tool">Integrity</div>
-        <ul><li><code>relationships</code> from facts to every dimension</li><li>Singular test: order totals equal the sum of their lines</li><li>93 data tests in all</li></ul></div>
+        <ul><li><code>relationships</code> from facts to every dimension</li><li>Singular test: order totals equal the sum of their lines</li><li>95 data tests in all</li></ul></div>
       <div class="card" style="--c:var(--pc);--r:#20677F"><div class="role">Report</div><div class="tool">Rules as tests</div>
         <ul><li>No raw model names on visuals or filters</li><li>Cards never show (Blank)</li><li>Subtitles never repeat titles</li><li>Every chart has a custom tooltip</li></ul></div>
     </div>
@@ -1167,12 +1167,12 @@ silver:
     <tr><th>Gap</th><th>Risk</th><th>Severity</th><th>Recommended fix</th></tr>
     <tr><td>Shared <code>athena-results/</code> prefix</td><td>The BI reader and analyst could read results of other identities' bronze or silver queries</td><td><span class="pill p-good">Fixed</span></td><td>Done: one workgroup and result prefix per identity, IAM scoped to each</td></tr>
     <tr><td>Names and emails in gold and Power BI</td><td>Direct identifiers copied to every workstation that refreshes</td><td><span class="pill p-good">Fixed</span></td><td>Done: dropped from <code>dim_customer</code> and the Power BI model; they stay in silver</td></tr>
-    <tr><td>No column-level control</td><td>Analysts read every column of every layer</td><td><span class="pill p-good">Fixed</span></td><td>Done: Lake Formation hybrid mode; <code>pii</code>-tagged columns hidden from the analyst</td></tr>
+    <tr><td>No column-level control</td><td>Analysts read every column of every layer</td><td><span class="pill p-good">Fixed</span></td><td>Done: Lake Formation hybrid mode; <code>pii</code> and <code>confidential</code> columns hidden from the analyst</td></tr>
     <tr><td>Bronze has no retention</td><td>Old profile versions kept forever</td><td><span class="pill p-good">Fixed</span></td><td>Done: 3-year rules, weekly job, <code>privacy.py erase</code> with verification</td></tr>
     <tr><td>Processing on GitHub-hosted runners</td><td>Rows exist briefly on VMs outside our chosen region</td><td><span class="pill p-good">Fixed</span></td><td>Done: data jobs run on a CodeBuild runner in eu-west-1; only the owner's jobs start it</td></tr>
     <tr><td>Long-lived access keys</td><td>Static keys on workstations</td><td><span class="pill p-warn">Medium</span></td><td>IAM Identity Center with short-lived sessions; keep keys only for the ODBC DSN</td></tr>
     <tr><td>SSE-S3, not KMS</td><td>No key-level access control or key audit</td><td><span class="pill p-good">Low</span></td><td>SSE-KMS with a customer-managed key and bucket keys</td></tr>
-    <tr><td>No data classification or catalog</td><td>Sensitivity lives in people's heads</td><td><span class="pill p-good">Low</span></td><td><code>meta: {pii: true}</code> in dbt YAML, surfaced in docs and synced to LF-tags</td></tr>
+    <tr><td>No data classification or catalog</td><td>Sensitivity lives in people's heads</td><td><span class="pill p-good">Fixed</span></td><td>Done: every column described and classified in dbt YAML, checked in CI, synced to LF-tags; gold published as data contracts</td></tr>
   </table>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
@@ -1189,7 +1189,7 @@ silver:
       <div class="card" style="--c:var(--bad);--r:#3BBCE6"><div class="role">Next · governance</div><div class="tool">Before real personal data</div>
         <ul><li>IAM Identity Center for people</li></ul></div>
       <div class="card" style="--c:var(--accent);--r:#C38966"><div class="role">Then · platform</div><div class="tool">Reliability and reach</div>
-        <ul><li>Power BI Service with a gateway for scheduled refresh</li><li>dbt unit tests and model contracts on gold</li><li>Alerting on freshness errors (SNS, Slack)</li><li>SSE-KMS with a customer-managed key</li></ul></div>
+        <ul><li>Power BI Service with a gateway for scheduled refresh</li><li>dbt unit tests for the posting rules</li><li>Alerting on freshness errors (SNS, Slack)</li><li>SSE-KMS with a customer-managed key</li></ul></div>
       <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Later · scale</div><div class="tool">When volumes grow</div>
         <ul><li>Incremental gold facts with partition overwrite</li><li>Orchestrator with asset lineage (Dagster) if the DAG grows</li><li>Real POS or ERP source through a dlt verified source</li><li>Semantic layer or metrics store shared beyond Power BI</li></ul></div>
     </div>

@@ -1020,21 +1020,6 @@ table _Measures
 		displayFolder: Helpers
 		lineageTag: a8081d14-b461-41ab-9900-26301d71535d
 
-	/// The rest of the statement line after Tooltip Statement Line 1, second tooltip row. Empty text (not blank) when the name fits on one row.
-	measure 'Tooltip Statement Line 2' =
-			VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
-			VAR _limit = 24
-			VAR _cut =
-			    IF (
-			        LEN ( _name ) > _limit,
-			        MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
-			    )
-			RETURN
-			    IF ( ISBLANK ( _cut ), "", MID ( _name, _cut + 1, LEN ( _name ) ) )
-		isHidden
-		displayFolder: Helpers
-		lineageTag: ed5cdce2-51f2-4860-8585-507e4858888f
-
 	/// The statement in context in capitals, for example BALANCE SHEET, for the first tooltip header row.
 	measure 'Tooltip Statement Name' =
 			VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement_name] )
@@ -1042,16 +1027,6 @@ table _Measures
 		isHidden
 		displayFolder: Helpers
 		lineageTag: c4839d59-2ba0-449b-b654-003b4ed0da09
-
-	/// The legal entity in context, for example Westport Coffee Sverige AB, or Group when none is, for the second tooltip header row.
-	measure 'Tooltip Statement Entity' =
-			IF (
-			    NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
-			    SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
-			)
-		isHidden
-		displayFolder: Helpers
-		lineageTag: fdd0dbea-3735-4181-a6b4-daeea4e1422d
 
 	/// The line in the entity's currency, as card text, or --- for the group and the eliminations.
 	measure 'Tooltip Statement Local Label' =
@@ -1076,6 +1051,31 @@ table _Measures
 		isHidden
 		displayFolder: Helpers
 		lineageTag: faf483e7-6ee1-48eb-8845-5ac57ad6f706
+
+	/// The rest of the statement line after Tooltip Statement Line 1, second tooltip row. Empty text (not blank) when the name fits on one row.
+	measure 'Tooltip Statement Line 2' =
+			VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
+			VAR _limit = 24
+			VAR _cut =
+			    IF (
+			        LEN ( _name ) > _limit,
+			        MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
+			    )
+			RETURN
+			    IF ( ISBLANK ( _cut ), "", MID ( _name, _cut + 1, LEN ( _name ) ) )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: ed5cdce2-51f2-4860-8585-507e4858888f
+
+	/// The legal entity in context, for example Westport Coffee Sverige AB, or Group when none is, for the second tooltip header row.
+	measure 'Tooltip Statement Entity' =
+			IF (
+			    NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
+			    SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
+			)
+		isHidden
+		displayFolder: Helpers
+		lineageTag: fdd0dbea-3735-4181-a6b4-daeea4e1422d
 
 	column Column
 		isHidden

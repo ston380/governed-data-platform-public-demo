@@ -545,29 +545,10 @@ Tooltip Statement Line 1 =
     RETURN
         IF ( ISBLANK ( _cut ), _name, LEFT ( _name, _cut - 1 ) )
 
-// The rest of the statement line after Tooltip Statement Line 1, second tooltip row. Empty text (not blank) when the name fits on one row.
-Tooltip Statement Line 2 =
-    VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
-    VAR _limit = 24
-    VAR _cut =
-        IF (
-            LEN ( _name ) > _limit,
-            MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
-        )
-    RETURN
-        IF ( ISBLANK ( _cut ), "", MID ( _name, _cut + 1, LEN ( _name ) ) )
-
 // The statement in context in capitals, for example BALANCE SHEET, for the first tooltip header row.
 Tooltip Statement Name =
     VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement_name] )
     RETURN IF ( NOT ISBLANK ( _stmt ), UPPER ( _stmt ) )
-
-// The legal entity in context, for example Westport Coffee Sverige AB, or Group when none is, for the second tooltip header row.
-Tooltip Statement Entity =
-    IF (
-        NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
-        SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
-    )
 
 // The line in the entity's currency, as card text, or --- for the group and the eliminations.
 Tooltip Statement Local Label =
@@ -586,6 +567,25 @@ Tooltip Statement Rate Label =
             [_Blank Text],
             FORMAT ( DIVIDE ( _local, _eur ), "0.0000" ) & " " & _cur & " / EUR"
         )
+
+// The rest of the statement line after Tooltip Statement Line 1, second tooltip row. Empty text (not blank) when the name fits on one row.
+Tooltip Statement Line 2 =
+    VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
+    VAR _limit = 24
+    VAR _cut =
+        IF (
+            LEN ( _name ) > _limit,
+            MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
+        )
+    RETURN
+        IF ( ISBLANK ( _cut ), "", MID ( _name, _cut + 1, LEN ( _name ) ) )
+
+// The legal entity in context, for example Westport Coffee Sverige AB, or Group when none is, for the second tooltip header row.
+Tooltip Statement Entity =
+    IF (
+        NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
+        SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
+    )
 
 // ===== Statistics\Daily revenue
 

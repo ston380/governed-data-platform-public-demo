@@ -1,72 +1,546 @@
 version: 2
 
 # Bronze = raw, append-only Iceberg tables written by dlt (see ingestion/). dbt only reads them.
+#
+# Every column carries a classification (see the docs overview page):
+#   config.meta.sensitivity  public | internal | confidential | pii   (exactly one, required)
+#   config.tags              pii, quasi_identifier, financial, location, key, technical
+# Lake Formation hides `pii` and `confidential` columns from the analyst; the tags are applied
+# from this file by scripts/apply_lf_governance.py after every pipeline run.
 sources:
   - name: bronze
     schema: "{{ env_var('SDE_BRONZE_DATASET', 'sde_bronze') }}"
-    description: Raw landing tables loaded by dlt, one row per extracted record per load.
+    description: Raw landing tables loaded by dlt, one row per extracted record per load. Append-only; silver deduplicates.
+    loader: dlt
     config:
+      tags: [bronze]
+      meta:
+        owner: data_platform
+        layer: bronze
       loaded_at_field: "cast(from_unixtime(cast(_dlt_load_id as double)) as timestamp(6))"
       freshness:
         warn_after: { count: 36, period: hour }
         error_after: { count: 72, period: hour }
     tables:
+      # ------------------------------------------------------------ retail system (mock)
       - name: stores
         description: Store reference data (mock), 49 stores in 8 countries. Loaded on the first run only, so a changed store list needs `mock --refresh`.
         config:
           freshness: null
+          tags: [reference]
+          meta: { source_system: retail (mock), domain: reference }
+        columns:
+          - name: store_id
+            description: "{{ doc('store_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: store_name
+            description: Store's display name.
+            config: { meta: { sensitivity: internal } }
+          - name: city
+            description: "{{ doc('city') }}"
+            config: { meta: { sensitivity: internal }, tags: [location] }
+          - name: country_code
+            description: "{{ doc('country_code') }}"
+            config: { meta: { sensitivity: internal }, tags: [location] }
+          - name: currency_code
+            description: "{{ doc('currency_code') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: latitude
+            description: "{{ doc('latitude') }}"
+            config: { meta: { sensitivity: internal }, tags: [location] }
+          - name: longitude
+            description: "{{ doc('longitude') }}"
+            config: { meta: { sensitivity: internal }, tags: [location] }
+          - name: opened_date
+            description: Date the store opened.
+            config: { meta: { sensitivity: internal } }
+          - name: updated_at
+            description: "{{ doc('updated_at') }}"
+            config: { meta: { sensitivity: internal }, tags: [technical] }
+          - &dlt_load_id
+            name: _dlt_load_id
+            description: "{{ doc('dlt_load_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [technical] }
+          - &dlt_id
+            name: _dlt_id
+            description: "{{ doc('dlt_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [technical] }
+
       - name: products
         description: Product catalogue (mock). A new version each quarter, when prices change.
         config:
           freshness: null
-      - name: customers
-        description: Customer profile versions (mock). Sign-ups plus later profile updates.
-        # sensitivity: pii columns are hidden from the analyst by Lake Formation
-        # (scripts/apply_lf_governance.py reads these tags).
+          tags: [reference]
+          meta: { source_system: retail (mock), domain: reference }
         columns:
+          - name: product_id
+            description: "{{ doc('product_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: product_name
+            description: Product name as shown on the menu.
+            config: { meta: { sensitivity: internal } }
+          - name: category
+            description: Menu category, e.g. Coffee, Tea, Pastry, Retail.
+            config: { meta: { sensitivity: internal } }
+          - name: list_price_eur
+            description: List price in EUR, before any discount, for this price version.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: unit_cost_eur
+            description: Unit cost of goods in EUR for this price version.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: is_active
+            description: True while the product is on sale.
+            config: { meta: { sensitivity: internal } }
+          - name: price_version
+            description: Price version number, one higher at each quarterly re-pricing.
+            config: { meta: { sensitivity: internal } }
+          - name: updated_at
+            description: When this price version took effect (UTC).
+            config: { meta: { sensitivity: internal }, tags: [technical] }
+          - *dlt_load_id
+          - *dlt_id
+
+      - name: customers
+        description: Customer profile versions (mock). Sign-ups plus later profile updates. The only bronze table with personal data; erased customers are deleted and filtered at ingestion.
+        config:
+          tags: [customer]
+          meta: { source_system: loyalty (mock), domain: customer, contains_pii: true, retention: 3 years after last activity }
+        columns:
+          - name: customer_id
+            description: "{{ doc('customer_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
           - name: first_name
-            config: { meta: { sensitivity: pii } }
+            description: "{{ doc('first_name') }}"
+            config: { meta: { sensitivity: pii }, tags: [pii] }
           - name: last_name
-            config: { meta: { sensitivity: pii } }
+            description: "{{ doc('last_name') }}"
+            config: { meta: { sensitivity: pii }, tags: [pii] }
           - name: email
-            config: { meta: { sensitivity: pii } }
+            description: "{{ doc('email') }}"
+            config: { meta: { sensitivity: pii }, tags: [pii] }
+          - name: city
+            description: Customer's home city. Quasi-identifier.
+            config: { meta: { sensitivity: internal }, tags: [quasi_identifier, location] }
+          - name: country_code
+            description: "{{ doc('country_code') }}"
+            config: { meta: { sensitivity: internal }, tags: [location] }
+          - name: home_store_id
+            description: "{{ doc('home_store_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: segment
+            description: "{{ doc('segment') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: marketing_opt_in
+            description: "{{ doc('marketing_opt_in') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: birth_year
+            description: "{{ doc('birth_year') }}"
+            config: { meta: { sensitivity: internal }, tags: [quasi_identifier] }
+          - name: signup_date
+            description: "{{ doc('signup_date') }}"
+            config: { meta: { sensitivity: internal }, tags: [quasi_identifier] }
+          - name: created_at
+            description: When the customer record was created in the loyalty system (UTC).
+            config: { meta: { sensitivity: internal }, tags: [technical] }
+          - name: updated_at
+            description: "{{ doc('updated_at') }}"
+            config: { meta: { sensitivity: internal }, tags: [technical] }
+          - *dlt_load_id
+          - *dlt_id
+
       - name: orders
         description: Order headers (mock), one per order, in the store's local currency.
+        config:
+          tags: [sales]
+          meta: { source_system: retail (mock), domain: sales }
+        columns:
+          - name: order_id
+            description: "{{ doc('order_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: store_id
+            description: "{{ doc('store_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: customer_id
+            description: Loyalty customer of the order; empty for guest checkouts and for erased customers.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: ordered_at
+            description: "{{ doc('ordered_at') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: order_date
+            description: "{{ doc('order_date') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: channel
+            description: "{{ doc('channel') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: payment_method
+            description: "{{ doc('payment_method') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: order_status
+            description: "{{ doc('order_status') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: discount_pct
+            description: Order-level discount in percent (0 = none).
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: order_total
+            description: Order total after discount, in the store's currency.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: currency_code
+            description: "{{ doc('currency_code') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: updated_at
+            description: "{{ doc('updated_at') }}"
+            config: { meta: { sensitivity: internal }, tags: [technical] }
+          - *dlt_load_id
+          - *dlt_id
+
       - name: order_lines
         description: Order lines (mock).
+        config:
+          tags: [sales]
+          meta: { source_system: retail (mock), domain: sales }
+        columns:
+          - name: order_line_id
+            description: "{{ doc('order_line_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: order_id
+            description: "{{ doc('order_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: line_number
+            description: Position of the line within its order, from 1.
+            config: { meta: { sensitivity: internal } }
+          - name: product_id
+            description: "{{ doc('product_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: quantity
+            description: "{{ doc('quantity') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: unit_price
+            description: Unit price charged, in the store's currency.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: discount_amount
+            description: Discount on the line, in the store's currency.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: line_amount
+            description: Line total after discount (quantity x unit price - discount), in the store's currency.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: currency_code
+            description: "{{ doc('currency_code') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: updated_at
+            description: "{{ doc('updated_at') }}"
+            config: { meta: { sensitivity: internal }, tags: [technical] }
+          - *dlt_load_id
+          - *dlt_id
+
+      # ------------------------------------------------------------ ERP (mock)
       - name: erp_legal_entities
         description: Legal entities (mock ERP), the parent and one subsidiary per country. Loaded on the first run only.
         config:
           freshness: null
+          tags: [finance]
+          meta: { source_system: ERP (mock), domain: finance }
+        columns:
+          - name: entity_id
+            description: "{{ doc('entity_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: entity_name
+            description: Registered company name.
+            config: { meta: { sensitivity: internal } }
+          - name: country_code
+            description: "{{ doc('country_code') }}"
+            config: { meta: { sensitivity: internal }, tags: [location] }
+          - name: currency_code
+            description: Functional currency the entity keeps its books in.
+            config: { meta: { sensitivity: internal } }
+          - name: is_parent
+            description: "{{ doc('is_parent') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: vat_rate
+            description: "{{ doc('vat_rate') }}"
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: income_tax_rate
+            description: "{{ doc('income_tax_rate') }}"
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: parent_entity_id
+            description: Parent entity (WCG); empty for the parent itself.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - *dlt_load_id
+          - *dlt_id
+
       - name: erp_opening_balances
         description: Opening balance sheet lines (mock ERP), dated the day before SDE_START_DATE. Loaded on the first run only. Fixed assets and retained earnings are added in dbt.
         config:
           freshness: null
+          tags: [finance]
+          meta: { source_system: ERP (mock), domain: finance }
+        columns:
+          - name: opening_balance_id
+            description: Opening balance line id.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: entity_id
+            description: "{{ doc('entity_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: balance_date
+            description: Date of the opening balance sheet.
+            config: { meta: { sensitivity: internal } }
+          - name: account_code
+            description: "{{ doc('account_code') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: amount
+            description: Opening balance, debit positive, in the entity's currency.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: currency_code
+            description: "{{ doc('currency_code') }}"
+            config: { meta: { sensitivity: internal } }
+          - name: amount_eur_historical
+            description: Historical EUR amount paid in, for share capital and the parent's investments; empty otherwise.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - *dlt_load_id
+          - *dlt_id
+
       - name: erp_fixed_assets
         description: Fixed-asset register (mock ERP). Opening assets on the first run, then capital purchases on the day they are made.
         config:
           freshness: null
+          tags: [finance]
+          meta: { source_system: ERP (mock), domain: finance }
+        columns:
+          - name: asset_id
+            description: Fixed-asset id.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: entity_id
+            description: "{{ doc('entity_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: store_id
+            description: Store the asset belongs to; empty for head-office assets.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: asset_class
+            description: fit_out, equipment or it_equipment.
+            config: { meta: { sensitivity: internal } }
+          - name: acquired_date
+            description: Acquisition date. Depreciation starts the month after.
+            config: { meta: { sensitivity: internal } }
+          - name: cost
+            description: Acquisition cost in the entity's currency.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: useful_life_months
+            description: Straight-line depreciation period in months.
+            config: { meta: { sensitivity: internal } }
+          - name: currency_code
+            description: "{{ doc('currency_code') }}"
+            config: { meta: { sensitivity: internal } }
+          - *dlt_load_id
+          - *dlt_id
+
       - name: erp_ap_invoices
         description: Supplier invoices for operating costs (mock ERP), in the entity's currency.
-      - name: erp_payroll_runs
-        description: Monthly payroll per store and for head office (mock ERP). Aggregated, so no personal data.
         config:
+          tags: [finance]
+          meta: { source_system: ERP (mock), domain: finance }
+        columns:
+          - name: invoice_id
+            description: Supplier invoice id.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: entity_id
+            description: "{{ doc('entity_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: store_id
+            description: Store the cost belongs to; empty for head-office costs.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: supplier_name
+            description: Supplier company name (a business, not a person).
+            config: { meta: { sensitivity: internal } }
+          - name: expense_type
+            description: rent, utilities, maintenance, marketing, advisory or software.
+            config: { meta: { sensitivity: internal } }
+          - name: account_code
+            description: "{{ doc('account_code') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: invoice_date
+            description: Invoice date (the posting date).
+            config: { meta: { sensitivity: internal } }
+          - name: due_date
+            description: Payment due date (the payment is posted then).
+            config: { meta: { sensitivity: internal } }
+          - name: net_amount
+            description: Amount before VAT.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: vat_amount
+            description: Input VAT.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: gross_amount
+            description: Amount including VAT.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - name: currency_code
+            description: "{{ doc('currency_code') }}"
+            config: { meta: { sensitivity: internal } }
+          - *dlt_load_id
+          - *dlt_id
+
+      - name: erp_payroll_runs
+        description: Monthly payroll per store and for head office (mock ERP). Aggregated per run, so no personal data, but the amounts are confidential.
+        config:
+          tags: [finance]
+          meta: { source_system: ERP (mock), domain: finance }
           freshness:
             warn_after: { count: 35, period: day }
             error_after: { count: 70, period: day }
+        columns:
+          - name: payroll_run_id
+            description: Payroll run id.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: entity_id
+            description: "{{ doc('entity_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: store_id
+            description: Store of the run; empty for head office.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: period_month
+            description: First day of the month paid.
+            config: { meta: { sensitivity: internal } }
+          - name: pay_date
+            description: Date the salaries were paid.
+            config: { meta: { sensitivity: internal } }
+          - name: gross_salaries
+            description: Gross salaries of the run. Confidential (a small team's pay can be inferred).
+            config: { meta: { sensitivity: confidential }, tags: [financial] }
+          - name: employer_contributions
+            description: Employer's social security and pension contributions. Confidential.
+            config: { meta: { sensitivity: confidential }, tags: [financial] }
+          - name: withholding_tax
+            description: Income tax withheld from salaries. Confidential.
+            config: { meta: { sensitivity: confidential }, tags: [financial] }
+          - name: net_pay
+            description: Net salaries paid to employees. Confidential.
+            config: { meta: { sensitivity: confidential }, tags: [financial] }
+          - name: currency_code
+            description: "{{ doc('currency_code') }}"
+            config: { meta: { sensitivity: internal } }
+          - *dlt_load_id
+          - *dlt_id
+
       - name: erp_financing_transactions
-        description: Bank loan interest and repayments of the parent (mock ERP).
+        description: Bank loan interest and repayments of the parent (mock ERP). Amounts and lender are confidential.
         config:
           freshness: null
+          tags: [finance]
+          meta: { source_system: ERP (mock), domain: finance }
+        columns:
+          - name: transaction_id
+            description: Financing transaction id.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: entity_id
+            description: "{{ doc('entity_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: transaction_date
+            description: Date of the payment.
+            config: { meta: { sensitivity: internal } }
+          - name: transaction_type
+            description: interest or repayment.
+            config: { meta: { sensitivity: internal } }
+          - name: counterparty
+            description: Lending bank. Confidential (financing terms).
+            config: { meta: { sensitivity: confidential } }
+          - name: amount
+            description: Amount paid, in the entity's currency. Confidential (financing terms).
+            config: { meta: { sensitivity: confidential }, tags: [financial] }
+          - name: currency_code
+            description: "{{ doc('currency_code') }}"
+            config: { meta: { sensitivity: internal } }
+          - *dlt_load_id
+          - *dlt_id
+
       - name: erp_intercompany_charges
         description: Monthly management fees from the parent to each subsidiary, in EUR (mock ERP).
         config:
           freshness: null
+          tags: [finance]
+          meta: { source_system: ERP (mock), domain: finance }
+        columns:
+          - name: charge_id
+            description: Intercompany charge id.
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: from_entity_id
+            description: Entity that charges the fee (the parent).
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: to_entity_id
+            description: Entity that pays the fee (a subsidiary).
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: charge_date
+            description: Invoice date of the fee.
+            config: { meta: { sensitivity: internal } }
+          - name: charge_type
+            description: Type of charge (management_fee).
+            config: { meta: { sensitivity: internal } }
+          - name: amount_eur
+            description: Fee in EUR as invoiced.
+            config: { meta: { sensitivity: internal }, tags: [financial] }
+          - *dlt_load_id
+          - *dlt_id
+
+      # ------------------------------------------------------------ public APIs
       - name: fx_rates
         description: ECB reference rates, base EUR, from the Frankfurter API. Business days only.
+        config:
+          tags: [external]
+          meta: { source_system: Frankfurter API (ECB), domain: reference, licence: public data }
+        columns:
+          - name: rate_date
+            description: ECB business day the rate is for.
+            config: { meta: { sensitivity: public } }
+          - name: base_currency
+            description: Base currency, always EUR.
+            config: { meta: { sensitivity: public } }
+          - name: quote_currency
+            description: Quoted currency (ISO 4217).
+            config: { meta: { sensitivity: public } }
+          - name: rate
+            description: 1 EUR = rate x quote currency.
+            config: { meta: { sensitivity: public }, tags: [financial] }
+          - name: fetched_at
+            description: "{{ doc('fetched_at') }}"
+            config: { meta: { sensitivity: public }, tags: [technical] }
+          - *dlt_load_id
+          - *dlt_id
+
       - name: weather_daily
         description: Daily weather per store from the Open-Meteo archive (a few days behind). Fetched once per city and copied to each store in it.
         config:
+          tags: [external]
+          meta: { source_system: Open-Meteo archive API, domain: reference, licence: CC BY 4.0 }
           freshness:
             warn_after: { count: 7, period: day }
             error_after: { count: 14, period: day }
+        columns:
+          - name: store_id
+            description: "{{ doc('store_id') }}"
+            config: { meta: { sensitivity: internal }, tags: [key] }
+          - name: city
+            description: "{{ doc('city') }}"
+            config: { meta: { sensitivity: public }, tags: [location] }
+          - name: weather_date
+            description: "{{ doc('weather_date') }}"
+            config: { meta: { sensitivity: public } }
+          - name: latitude
+            description: "{{ doc('latitude') }}"
+            config: { meta: { sensitivity: public }, tags: [location] }
+          - name: longitude
+            description: "{{ doc('longitude') }}"
+            config: { meta: { sensitivity: public }, tags: [location] }
+          - name: temperature_2m_max
+            description: "{{ doc('temp_max_c') }}"
+            config: { meta: { sensitivity: public } }
+          - name: temperature_2m_min
+            description: "{{ doc('temp_min_c') }}"
+            config: { meta: { sensitivity: public } }
+          - name: temperature_2m_mean
+            description: "{{ doc('temp_mean_c') }}"
+            config: { meta: { sensitivity: public } }
+          - name: precipitation_sum
+            description: "{{ doc('precipitation_mm') }}"
+            config: { meta: { sensitivity: public } }
+          - name: fetched_at
+            description: "{{ doc('fetched_at') }}"
+            config: { meta: { sensitivity: public }, tags: [technical] }
+          - *dlt_load_id
+          - *dlt_id

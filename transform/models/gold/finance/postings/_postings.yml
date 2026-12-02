@@ -1,0 +1,36 @@
+version: 2
+
+# Private ephemeral models: inlined as CTEs into fct_gl_journal_lines, so they have no tables.
+# Every posting model returns the same columns (macro gl_columns): journal_id, journal_type,
+# entity_id, store_id, posting_date, document_id, account_code, amount_local (debit positive),
+# amount_eur_override (set where the EUR amount is fixed, otherwise translated at the posting
+# date's rate) and cash_flow_line (on bank lines).
+models:
+  - name: gl_context
+    description: Dates every posting model needs. as_of_date is the latest day with sales; nothing is posted after it, so later payments stay open on the balance sheet.
+  - name: gl_store_entities
+    description: Maps each store to the subsidiary of its country (WC + country code).
+  - name: gl_opening
+    description: Opening balance sheet journal, dated the day before the first day of data. ERP balances plus fixed assets from the register; retained earnings balance the journal.
+  - name: gl_sales
+    description: Daily sales per store and payment method from fct_sales (completed orders), with output VAT and cost of goods sold. Cash goes to the bank; cards and mobile pay become a receivable.
+  - name: gl_card_settlements
+    description: Card and mobile payments reaching the bank two days after the sale, less a 1.4% acquirer fee.
+  - name: gl_inventory_purchases
+    description: Weekly stock replenishment per subsidiary on a supplier invoice paid 30 days later.
+  - name: gl_supplier_invoices
+    description: Operating-cost invoices from the ERP (rent, utilities, maintenance, marketing, head-office services), each paid in full on its due date.
+  - name: gl_payroll
+    description: Payroll per run. Net pay leaves the bank on the pay date; withholding tax and employer contributions are paid on the 12th of the following month.
+  - name: gl_fixed_assets
+    description: Capital purchases (paid on delivery) and monthly straight-line depreciation.
+  - name: gl_financing
+    description: The parent's bank loan, interest and repayments paid from the bank.
+  - name: gl_intercompany
+    description: Management fees from the parent to each subsidiary in EUR, settled the same day; both sides carry the invoiced EUR amount so they eliminate exactly.
+  - name: gl_vat_settlements
+    description: Monthly VAT return. Output less input VAT is paid (or refunded) on the 12th of the following month.
+  - name: gl_pretax
+    description: Every posting except income tax, which is computed from these.
+  - name: gl_income_tax
+    description: Corporate income tax accrued each month end on that month's profit before tax; the quarter's tax is paid on the 15th of the month after the quarter ends.

@@ -379,24 +379,9 @@ DEFINE
             )
         RETURN
             IF ( ISBLANK ( _cut ), _name, LEFT ( _name, _cut - 1 ) )
-    MEASURE '_Measures'[Tooltip Statement Line 2] =
-        VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
-        VAR _limit = 24
-        VAR _cut =
-            IF (
-                LEN ( _name ) > _limit,
-                MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
-            )
-        RETURN
-            IF ( ISBLANK ( _cut ), "", MID ( _name, _cut + 1, LEN ( _name ) ) )
     MEASURE '_Measures'[Tooltip Statement Name] =
         VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement_name] )
         RETURN IF ( NOT ISBLANK ( _stmt ), UPPER ( _stmt ) )
-    MEASURE '_Measures'[Tooltip Statement Entity] =
-        IF (
-            NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
-            SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
-        )
     MEASURE '_Measures'[Tooltip Statement Local Label] =
         VAR _v = [Statement Amount Local]
         VAR _cur = SELECTEDVALUE ( dim_legal_entity[currency_code] )
@@ -411,6 +396,21 @@ DEFINE
                 [_Blank Text],
                 FORMAT ( DIVIDE ( _local, _eur ), "0.0000" ) & " " & _cur & " / EUR"
             )
+    MEASURE '_Measures'[Tooltip Statement Line 2] =
+        VAR _name = SELECTEDVALUE ( dim_statement_line[line_name] )
+        VAR _limit = 24
+        VAR _cut =
+            IF (
+                LEN ( _name ) > _limit,
+                MAXX ( FILTER ( GENERATESERIES ( 1, _limit + 1 ), MID ( _name, [Value], 1 ) = " " ), [Value] )
+            )
+        RETURN
+            IF ( ISBLANK ( _cut ), "", MID ( _name, _cut + 1, LEN ( _name ) ) )
+    MEASURE '_Measures'[Tooltip Statement Entity] =
+        IF (
+            NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
+            SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
+        )
     MEASURE '_Measures'[Avg Daily Revenue] =
         VAR _first = [_First Sales Date]
         VAR _last = [_Last Sales Date]

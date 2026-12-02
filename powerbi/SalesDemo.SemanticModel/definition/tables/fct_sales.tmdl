@@ -81,6 +81,7 @@ table fct_sales
 
 	column channel
 		dataType: string
+		isHidden
 		lineageTag: 2f1a7e08-d81d-49fe-a3d8-666518cf61bb
 		summarizeBy: none
 		sourceColumn: channel
@@ -208,6 +209,15 @@ table fct_sales
 		lineageTag: 2ab7352d-a313-497c-9735-14d4d9636ca7
 		summarizeBy: sum
 		sourceColumn: gross_margin_eur
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Sales channel as shown in reports: In store, Mobile app, Web.
+	column channel_name
+		dataType: string
+		lineageTag: de4dc27e-de7b-48ac-924a-2f77e65fadc8
+		summarizeBy: none
+		sourceColumn: channel_name
 
 		annotation SummarizationSetBy = Automatic
 
