@@ -311,18 +311,18 @@
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Agenda</div>
-    <h2>Four parts, twenty-four slides</h2>
+    <h2>Four parts, twenty-five slides</h2>
     <p class="lead">Data residency and governance appear throughout. Each lineage slide names the physical location of the data at that step, and Part 3 covers the controls in one place.</p>
   </div>
   <div class="agenda" style="grid-template-columns: repeat(4, 1fr);">
     <div class="ag" style="--c:var(--accent);--r:#C38966"><div class="part">Part 1</div><b>Architecture and residency</b>
       <ol style="--start:2"><li>Goals and the three planes</li><li>Architecture</li><li>Where the data lives</li><li>Data residency register</li><li>Lake layout: S3, Iceberg, Glue</li></ol></div>
     <div class="ag" style="--c:var(--bronze);--r:#6E3F22"><div class="part">Part 2</div><b>Data flows and lineage</b>
-      <ol style="--start:7"><li>Sources</li><li>Ingestion with dlt</li><li>Bronze to silver</li><li>Silver models</li><li>Gold star schema</li><li>Table lineage</li><li>Column lineage: fct_sales</li><li>Point-in-time correctness</li><li>Power BI consumption</li></ol></div>
+      <ol style="--start:7"><li>Sources</li><li>Ingestion with dlt</li><li>Bronze to silver</li><li>Silver models</li><li>Gold star schema</li><li>Financial statements</li><li>Table lineage</li><li>Column lineage: fct_sales</li><li>Point-in-time correctness</li><li>Power BI consumption</li></ol></div>
     <div class="ag" style="--c:var(--accent-2);--r:#4A6572"><div class="part">Part 3</div><b>Run, test, govern</b>
-      <ol style="--start:16"><li>The daily run</li><li>Code changes and CI</li><li>Data quality controls</li><li>Access matrix</li><li>Personal data path</li><li>Retention, deletion, audit</li><li>Governance status</li></ol></div>
+      <ol style="--start:17"><li>The daily run</li><li>Code changes and CI</li><li>Data quality controls</li><li>Access matrix</li><li>Personal data path</li><li>Retention, deletion, audit</li><li>Governance status</li></ol></div>
     <div class="ag" style="--c:var(--gold);--r:#C9A04A"><div class="part">Part 4</div><b>Where it goes next</b>
-      <ol style="--start:23"><li>Roadmap and summary</li></ol></div>
+      <ol style="--start:24"><li>Roadmap and summary</li></ol></div>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
@@ -339,7 +339,7 @@
       <table class="tbl">
         <tr><th>Goal or constraint</th><th>How it is met</th></tr>
         <tr><td>Modern but simple</td><td>dlt, S3 + Iceberg, Glue, Athena, dbt, Power BI. GitHub Actions schedules them</td></tr>
-        <tr><td>Real and mock data</td><td>Two free public APIs plus a deterministic retail generator</td></tr>
+        <tr><td>Real and mock data</td><td>Two free public APIs plus deterministic retail and ERP generators</td></tr>
         <tr><td>Open table format</td><td>Every layer is Apache Iceberg (Parquet, zstd) on S3</td></tr>
         <tr><td>Medallion in dbt</td><td>Bronze (raw) → silver (clean) → gold (star schema)</td></tr>
         <tr><td>BI as the front end</td><td>Power BI Desktop imports gold through Athena ODBC</td></tr>
@@ -367,17 +367,17 @@
   </div>
   <div class="body">
     <div class="strip">
-      <div class="lay" style="--lc:var(--silver);--ls:var(--silver-soft)"><div class="name">Sources</div><div class="what">Mock · FX · weather</div>
-        <p>Generator in <code>ingestion/mock</code>, Frankfurter (ECB rates), Open-Meteo archive.</p><div class="by">HTTPS / in-process</div></div>
+      <div class="lay" style="--lc:var(--silver);--ls:var(--silver-soft)"><div class="name">Sources</div><div class="what">Mock · ERP · FX · weather</div>
+        <p>Retail and ERP generators in <code>ingestion/mock</code>, Frankfurter (ECB rates), Open-Meteo archive.</p><div class="by">HTTPS / in-process</div></div>
       <div class="chev">›</div>
       <div class="lay" style="--lc:var(--bronze);--ls:var(--bronze-soft)"><div class="name">Bronze</div><div class="what">sde_bronze · raw</div>
-        <p>7 append-only Iceberg tables. Every row carries <code>_dlt_load_id</code>.</p><div class="by">dlt → Athena destination</div></div>
+        <p>14 append-only Iceberg tables. Every row carries <code>_dlt_load_id</code>.</p><div class="by">dlt → Athena destination</div></div>
       <div class="chev">›</div>
       <div class="lay" style="--lc:var(--silver);--ls:var(--silver-soft)"><div class="name">Silver</div><div class="what">sde_silver · clean</div>
-        <p>8 models. Typed, deduplicated, merged incrementally. Customer and product history.</p><div class="by">dbt-athena MERGE</div></div>
+        <p>15 models. Typed, deduplicated, merged incrementally. Customer and product history.</p><div class="by">dbt-athena MERGE</div></div>
       <div class="chev">›</div>
-      <div class="lay" style="--lc:var(--gold);--ls:var(--gold-soft)"><div class="name">Gold</div><div class="what">sde_gold · star schema</div>
-        <p>2 facts, 4 dimensions, rebuilt in full each run. SCD2 customers.</p><div class="by">dbt-athena CTAS</div></div>
+      <div class="lay" style="--lc:var(--gold);--ls:var(--gold-soft)"><div class="name">Gold</div><div class="what">sde_gold · report-ready</div>
+        <p>12 tables: the sales star schema and the financial statements, rebuilt in full each run.</p><div class="by">dbt-athena CTAS</div></div>
       <div class="chev">›</div>
       <div class="lay" style="--lc:var(--pc);--ls:var(--pc-soft)"><div class="name">Power BI</div><div class="what">SalesDemo.pbip</div>
         <p>Import mode. 9 tables, 9 relationships, 98 measures, 3 pages, 6 tooltips.</p><div class="by">Athena ODBC 2.x</div></div>
@@ -577,11 +577,11 @@
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 2 · Data flows</div>
-    <h2>Three sources, three incremental strategies</h2>
+    <h2>Four sources, four incremental strategies</h2>
     <p class="lead">Each source keeps its own high-water mark in dlt state, which lives in the bronze database. The state moves forward only when data really arrived.</p>
   </div>
   <div class="body">
-    <div class="g3">
+    <div class="g4">
       <div class="card" style="--c:var(--bronze);--r:#6E3F22"><div class="role">Synthetic · deterministic</div><div class="tool">Mock retail generator</div>
         <p>A coffee and bakery chain: 49 stores in 36 cities across 8 countries, about 1,200 orders and 2,300 lines a day, in local currency.</p>
         <ul>
@@ -590,6 +590,14 @@
           <li>State: <code>last_generated_date</code>; default end is yesterday</li>
         </ul>
         <div class="tags"><span class="tag">stores</span><span class="tag">products</span><span class="tag">customers</span><span class="tag">orders</span><span class="tag">order_lines</span></div></div>
+      <div class="card" style="--c:var(--silver);--r:#9AAAB3"><div class="role">Synthetic · deterministic</div><div class="tool">Mock ERP generator</div>
+        <p>The group's books: 9 legal entities, opening balances, the asset register, supplier invoices, payroll, the parent's loan and intercompany fees. Costs follow each store's expected sales.</p>
+        <ul>
+          <li>Same hash approach as the retail generator, in its own pipeline <code>sde_erp</code></li>
+          <li>Entities, opening balances and opening assets load once, on the first run</li>
+          <li>State: <code>last_generated_date</code>; no personal data (payroll is per store)</li>
+        </ul>
+        <div class="tags"><span class="tag">erp_* (7 tables)</span></div></div>
       <div class="card" style="--c:var(--accent);--r:#C38966"><div class="role">Real · public API</div><div class="tool">Frankfurter (ECB rates)</div>
         <p>Daily reference rates, base EUR, for SEK, DKK, NOK, GBP, PLN and CHF. Business days only.</p>
         <ul>
@@ -607,7 +615,7 @@
         </ul>
         <div class="tags"><span class="tag">weather_daily</span></div></div>
     </div>
-    <div class="banner"><b>Residency:</b> the generator runs inside the runner process, on a CodeBuild runner in eu-west-1, and the data is first stored at rest in S3 in the same region. API responses take the same path.</div>
+    <div class="banner"><b>Residency:</b> the generators run inside the runner process, on a CodeBuild runner in eu-west-1, and the data is first stored at rest in S3 in the same region. API responses take the same path.</div>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
@@ -617,7 +625,7 @@
   <div class="head">
     <div class="eyebrow">Part 2 · Ingestion</div>
     <h2>Ingestion with dlt: extract, normalize, stage, load</h2>
-    <p class="lead"><code>ingestion/pipelines/run.py</code> runs one dlt pipeline per source (<code>sde_mock</code>, <code>sde_fx</code>, <code>sde_weather</code>), all writing to the <code>sde_bronze</code> dataset.</p>
+    <p class="lead"><code>ingestion/pipelines/run.py</code> runs one dlt pipeline per source (<code>sde_mock</code>, <code>sde_erp</code>, <code>sde_fx</code>, <code>sde_weather</code>), all writing to the <code>sde_bronze</code> dataset.</p>
   </div>
   <div class="body">
     <div class="tl">
@@ -710,7 +718,7 @@ silver:
   <div class="head">
     <div class="eyebrow">Part 2 · Transformation</div>
     <h2>Silver models: keys, deduplication and what changes</h2>
-    <p class="lead">Eight models in <code>sde_silver</code>. Seven are incremental MERGEs; the calendar-day FX table is a small full rebuild because late rates can fill earlier gaps.</p>
+    <p class="lead">Fifteen models in <code>sde_silver</code>. Fourteen are incremental MERGEs; the calendar-day FX table is a small full rebuild because late rates can fill earlier gaps.</p>
   </div>
   <table class="tbl">
     <tr><th>Model</th><th>From bronze</th><th>Unique key (MERGE)</th><th>Latest version wins by</th><th>Key transformations</th></tr>
@@ -722,6 +730,7 @@ silver:
     <tr><td><code>slv_fx_rates</code></td><td>fx_rates</td><td><code>rate_date, quote_currency</code></td><td>fetched_at, load id</td><td>ECB business days only: 1 EUR = rate × quote currency</td></tr>
     <tr><td><code>slv_fx_rates_daily</code></td><td>(slv_fx_rates)</td><td>table, full rebuild</td><td>–</td><td>Date spine to today; carries the last rate forward; adds EUR = 1.0; keeps <code>source_rate_date</code></td></tr>
     <tr><td><code>slv_weather_daily</code></td><td>weather_daily</td><td><code>store_id, weather_date</code></td><td>fetched_at, load id</td><td>Renames to <code>temp_*_c</code>, <code>precipitation_mm</code></td></tr>
+    <tr><td>7 ERP models</td><td>erp_* (7 tables)</td><td>one ID each: <code>entity_id</code>, <code>invoice_id</code>, <code>payroll_run_id</code>, …</td><td>load id</td><td>Dates and amounts typed (<code>decimal(18,2)</code>); payroll and loan amounts classified <code>confidential</code></td></tr>
   </table>
   <div class="g2" style="margin-top:14px">
     <div class="banner"><b>Why history in silver, not dbt snapshots:</b> a snapshot only sees the state at build time, so a backfill that loads 90 days in one run would collapse into one version. Silver keeps every version straight from bronze.</div>
@@ -735,7 +744,7 @@ silver:
   <div class="head">
     <div class="eyebrow">Part 2 · Transformation</div>
     <h2>Gold: the star schema in <code style="font-size:.8em">sde_gold</code></h2>
-    <p class="lead">Six tables, rebuilt in full on every run. At this size a rebuild costs fractions of a cent and keeps gold consistent with any SCD2 or FX correction upstream.</p>
+    <p class="lead">The sales star schema: six tables, rebuilt in full on every run. At this size a rebuild costs fractions of a cent and keeps gold consistent with any SCD2 or FX correction upstream. The six finance tables are on the next slide.</p>
   </div>
   <div class="body">
     <table class="tbl">
@@ -757,15 +766,55 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 13. TABLE LINEAGE ======================= -->
+<!-- ======================= 13. FINANCIAL STATEMENTS ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Transformation</div>
+    <h2>Gold: financial statements for a nine-company group</h2>
+    <p class="lead">The parent (<code>WCG</code>, Helsinki) and one subsidiary per country keep books in local currency; the group reports in EUR.</p>
+  </div>
+  <div class="body">
+    <div class="g-7-5">
+      <table class="tbl tight">
+        <tr><th>Journal</th><th>From</th><th>Entries</th></tr>
+        <tr><td>Opening balance</td><td>ERP, asset register</td><td>Cash, stock, loan, capital, investments; assets at cost less depreciation; retained earnings balance it</td></tr>
+        <tr><td>Sales</td><td><code>fct_sales</code></td><td>Per store, day and payment method: revenue, VAT on top, cash or card receivable</td></tr>
+        <tr><td>Cost of sales</td><td><code>fct_sales</code></td><td>Product cost valid at the order date</td></tr>
+        <tr><td>Card settlement</td><td>Sales</td><td>Card and mobile payments reach the bank 2 days later, less a 1.4% fee</td></tr>
+        <tr><td>Stock purchase</td><td>Cost of sales</td><td>Weekly top-up to two weeks of usage; paid after 30 days</td></tr>
+        <tr><td>Supplier invoices</td><td>ERP</td><td>Rent, utilities, maintenance, marketing, services; paid on the due date</td></tr>
+        <tr><td>Payroll</td><td>ERP</td><td>Net pay at month end; taxes and contributions on the 12th</td></tr>
+        <tr><td>VAT return</td><td>Sales, purchases</td><td>Output less input VAT, settled on the 12th of the next month</td></tr>
+        <tr><td>Fixed assets</td><td>ERP register</td><td>Purchases paid on delivery; straight-line depreciation</td></tr>
+        <tr><td>Loan</td><td>ERP</td><td>The parent's interest and quarterly repayments</td></tr>
+        <tr><td>Intercompany fee</td><td>ERP</td><td>Parent charges each subsidiary a EUR management fee</td></tr>
+        <tr><td>Income tax</td><td>All of the above</td><td>Accrued monthly at the country rate; paid quarterly</td></tr>
+      </table>
+      <div class="g2" style="align-content:start">
+        <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Translation (IAS 21)</div>
+          <p>Income, expenses and cash flows at the ECB rate of the posting date, so revenue ties to the sales report. Balances at the month-end rate; capital at the historical rate. The difference is the translation reserve.</p></div>
+        <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Consolidation</div>
+          <p>An <code>ELIM</code> entity cancels the parent's investments against subsidiary capital, and the intercompany fees on both sides. The group is the sum of all entities.</p></div>
+        <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Models and seeds</div>
+          <p>14 ephemeral posting models → <code>fct_gl_journal_lines</code> → <code>fct_trial_balance</code> → <code>fct_financial_statements</code>. Seeds: 29 accounts, 66 statement lines (PL, BS, cash flow direct and indirect).</p></div>
+        <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">8 accounting tests</div>
+          <p>Journals and the trial balance net to zero; balance sheets balance; both cash flow methods agree; ledger revenue equals sales; nothing intercompany survives; EUR entities carry no translation reserve; stock stays positive (warning).</p></div>
+      </div>
+    </div>
+    <div class="banner"><b>Governance:</b> payroll amounts and loan terms are <code>confidential</code> in silver, hidden from the analyst by a Lake Formation tag. Gold holds only ledger totals per entity, store and month. The <code>finance</code> group owns the models; the posting rules are <code>private</code> to it.</div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 14. TABLE LINEAGE ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 2 · Lineage</div>
     <h2>Table lineage from source to semantic model</h2>
-    <p class="lead">Every arrow is a dbt <code>ref()</code> or <code>source()</code>, so this graph is also in the published dbt docs. Column headers show where each layer physically lives.</p>
+    <p class="lead">The sales lineage; the financial statements have their own flow (slide 13). Every arrow is a dbt <code>ref()</code> or <code>source()</code>, so this graph is also in the published dbt docs. Column headers show where each layer physically lives.</p>
   </div>
   <div style="flex:1; display:flex; align-items:center;">
-    <svg viewBox="0 0 1152 448" width="1152" height="448" role="img" aria-label="Lineage graph: seven bronze tables flow into eight silver models, which feed six gold tables, which load into the Power BI semantic model.">
+    <svg viewBox="0 0 1152 448" width="1152" height="448" role="img" aria-label="Sales lineage graph: seven bronze tables flow into eight silver models, which feed six gold tables, which load into the Power BI semantic model.">
       <defs>
         <marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5E6870"/></marker>
       </defs>
@@ -864,7 +913,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 14. COLUMN LINEAGE ======================= -->
+<!-- ======================= 15. COLUMN LINEAGE ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 2 · Lineage</div>
@@ -889,7 +938,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 15. POINT IN TIME ======================= -->
+<!-- ======================= 16. POINT IN TIME ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 2 · Lineage</div>
@@ -929,7 +978,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 16. POWER BI ======================= -->
+<!-- ======================= 17. POWER BI ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 2 · Consumption</div>
@@ -961,7 +1010,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 17. DAILY RUN ======================= -->
+<!-- ======================= 18. DAILY RUN ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Operations</div>
@@ -971,7 +1020,7 @@ silver:
   <div class="body">
     <div class="tl">
       <div class="tl-step"><div class="dot">1</div><b>OIDC login</b><span>CodeBuild runner in eu-west-1 assumes <code>sde-demo-github-pipeline</code></span></div>
-      <div class="tl-step"><div class="dot">2</div><b>Ingest</b><span><code>run.py mock fx weather</code> into bronze; erased customers skipped</span></div>
+      <div class="tl-step"><div class="dot">2</div><b>Ingest</b><span><code>run.py mock erp fx weather</code> into bronze; erased customers skipped</span></div>
       <div class="tl-step"><div class="dot">3</div><b>Privacy</b><span><code>privacy.py apply</code>; Sundays: the retention job</span></div>
       <div class="tl-step"><div class="dot">4</div><b>Build</b><span>Freshness (warn only), then <code>dbt build</code>: silver MERGE, gold, 95 tests</span></div>
       <div class="tl-step"><div class="dot">5</div><b>Lake Formation</b><span>Re-tag bronze and silver, opt the analyst in</span></div>
@@ -990,7 +1039,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 18. CI ======================= -->
+<!-- ======================= 19. CI ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Change management</div>
@@ -1028,7 +1077,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 19. DATA QUALITY ======================= -->
+<!-- ======================= 20. DATA QUALITY ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Data quality</div>
@@ -1065,7 +1114,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 23. ACCESS MATRIX ======================= -->
+<!-- ======================= 24. ACCESS MATRIX ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Governance</div>
@@ -1090,7 +1139,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 24. PERSONAL DATA PATH ======================= -->
+<!-- ======================= 25. PERSONAL DATA PATH ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Governance</div>
@@ -1116,7 +1165,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 25. RETENTION, DELETION, AUDIT ======================= -->
+<!-- ======================= 26. RETENTION, DELETION, AUDIT ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Governance</div>
@@ -1156,7 +1205,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 26. GOVERNANCE GAPS ======================= -->
+<!-- ======================= 27. GOVERNANCE GAPS ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Governance</div>
@@ -1177,7 +1226,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 30. ROADMAP & SUMMARY ======================= -->
+<!-- ======================= 31. ROADMAP & SUMMARY ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 4 · Further development</div>
@@ -1211,7 +1260,7 @@ silver:
 
 <div class="controls" aria-label="Slide controls">
   <button id="prev" aria-label="Previous slide">‹</button>
-  <span class="count" id="count">1 / 24</span>
+  <span class="count" id="count">1 / 25</span>
   <button id="next" aria-label="Next slide">›</button>
 </div>
 
