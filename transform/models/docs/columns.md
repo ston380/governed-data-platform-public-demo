@@ -90,7 +90,7 @@ Statement line code, e.g. PL10 Revenue. Joins dim_statement_line.line_code.
 {% enddocs %}
 
 {% docs line_type %}
-detail (posted), subtotal or total (sum of detail lines), opening or closing (cash at start and end).
+detail (posted), subtotal or total (sum of detail lines), opening or closing (cash at start and end), or heading (a title row with no amount, such as Assets and Equity and liabilities on the balance sheet).
 {% enddocs %}
 
 {% docs sort_order %}

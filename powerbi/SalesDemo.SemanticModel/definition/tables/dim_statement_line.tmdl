@@ -55,6 +55,16 @@ table dim_statement_line
 
 		annotation SummarizationSetBy = Automatic
 
+	/// The line name as the statements show it: detail lines indented, subtotals and totals flush left, headings in capitals.
+	column line_label
+		dataType: string
+		lineageTag: 8c364f9f-70e4-4dd2-a548-e322df59e433
+		summarizeBy: none
+		sourceColumn: line_label
+		sortByColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
 	column sort_order
 		dataType: int64
 		isHidden

@@ -1,0 +1,69 @@
+/// Lines of the margin calculations in the product, category and country tooltips. One row per line;
+/// each tooltip table filters one Calculation. Values come from [Margin Line Value].
+table 'Margin Lines'
+	isHidden
+	lineageTag: f723f542-9b93-4bdd-90c0-5f99926f8d3f
+
+	column Calculation
+		dataType: string
+		lineageTag: 486396f7-3f7e-4439-896c-3e26f22c4d74
+		summarizeBy: none
+		sourceColumn: [Calculation]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Line
+		dataType: string
+		lineageTag: 6c5ce9bf-7f58-4d39-acd1-cb1c5b632124
+		summarizeBy: none
+		sourceColumn: [Line]
+		sortByColumn: 'Line Order'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Line Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fdcab5fd-a726-4afb-8fab-84af0e765a15
+		summarizeBy: none
+		sourceColumn: [Line Order]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Line Kind'
+		dataType: string
+		isHidden
+		lineageTag: 2b0e8a33-a865-4a05-80ab-b7623c276ad0
+		summarizeBy: none
+		sourceColumn: [Line Kind]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Margin Lines' = calculated
+		mode: import
+		source =
+				DATATABLE (
+				    "Calculation", STRING, "Line", STRING, "Line Order", INTEGER, "Line Kind", STRING,
+				    {
+				        { "Gross", "Net revenue", 1, "amount" },
+				        { "Gross", "− Cost of goods", 2, "deduction" },
+				        { "Gross", "= Gross margin", 3, "total" },
+				        { "Gross", "Gross margin %", 4, "percent" },
+				        { "Gross 30d", "Net revenue", 1, "amount" },
+				        { "Gross 30d", "− Cost of goods", 2, "deduction" },
+				        { "Gross 30d", "= Gross margin", 3, "total" },
+				        { "Gross 30d", "Gross margin %", 4, "percent" },
+				        { "Net", "Revenue", 1, "amount" },
+				        { "Net", "− Cost of sales", 2, "deduction" },
+				        { "Net", "= Gross profit", 3, "total" },
+				        { "Net", "− Operating costs", 4, "deduction" },
+				        { "Net", "− Depreciation and interest", 5, "deduction" },
+				        { "Net", "− Income tax", 6, "deduction" },
+				        { "Net", "= Net profit", 7, "total" },
+				        { "Net", "Net margin %", 8, "percent" }
+				    }
+				)
+
+	annotation PBI_Id = 6a5b979491834c81abcd45361b5037d4
+

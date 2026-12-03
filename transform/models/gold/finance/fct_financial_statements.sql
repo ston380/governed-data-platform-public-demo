@@ -370,7 +370,7 @@ grid as (
         from entity_periods
     ) as ep
     cross join layout as ly
-    where ly.statement = 'BS' or ep.has_flows
+    where (ly.statement = 'BS' or ep.has_flows) and ly.line_type != 'heading'
 ),
 
 detail_totals as (

@@ -11,5 +11,6 @@
     "tooltipProductTrend",
     "tooltipStatementLine"
   ],
-  "activePageName": "overview"
+  "activePageName": "overview",
+  "landingPageName": "overview"
 }

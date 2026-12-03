@@ -21,8 +21,30 @@ env:
 jobs:
   lint-test:
     runs-on: ubuntu-latest
+    outputs:
+      dbt: ${{ steps.changes.outputs.dbt }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the change check below diffs against the base commit
+      # dbt-build costs CodeBuild minutes (the free tier is 100 a month), so it runs only when the
+      # change can affect what dbt builds: the dbt project, its Python dependencies, the catalog
+      # coverage script or this workflow. Power BI, docs and showcase changes skip it.
+      - name: changes that need dbt-build
+        id: changes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "dbt=true" >> "$GITHUB_OUTPUT"; exit 0 # no usable base: build to be safe
+          fi
+          changed=$(git diff --name-only "$BASE" HEAD)
+          echo "$changed"
+          if echo "$changed" | grep -qE '^(transform/|pyproject\.toml$|uv\.lock$|scripts/check_catalog_coverage\.py$|\.github/workflows/ci\.yml$)'; then
+            echo "dbt=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dbt=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
@@ -64,12 +86,14 @@ jobs:
           done
 
   # Builds every model and test against the real bronze data, in throwaway ci_<run id>_* Glue
-  # databases. Runs only once the AWS repo variables are set. Skipped for fork PRs and for
+  # databases. Runs only once the AWS repo variables are set, and only when lint-test found a
+  # change that can affect dbt (see "changes that need dbt-build"). Skipped for fork PRs and for
   # Dependabot PRs: both get a read-only token without OIDC, so they cannot assume the AWS role.
   # (Dependabot's action bumps are still checked by lint-test, and AWS steps run again on main.)
   dbt-build:
     needs: lint-test
     if: >-
+      needs.lint-test.outputs.dbt == 'true' &&
       vars.AWS_ROLE_ARN != '' &&
       github.actor != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)

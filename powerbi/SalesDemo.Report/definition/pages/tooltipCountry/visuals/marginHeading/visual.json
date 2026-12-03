@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "margin30",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "marginHeading",
   "position": {
-    "x": 132,
-    "y": 232,
-    "z": 11000,
-    "width": 104,
-    "height": 52,
-    "tabOrder": 11000
+    "x": 336,
+    "y": 18,
+    "z": 6100,
+    "height": 16,
+    "width": 286,
+    "tabOrder": 6100
   },
   "visual": {
     "visualType": "card",
@@ -23,12 +23,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Gross Margin % 30d Label"
+                  "Property": "Tooltip Margin Heading"
                 }
               },
-              "queryRef": "_Measures.Gross Margin % 30d Label",
-              "nativeQueryRef": "Gross Margin % 30d Label",
-              "displayName": "Margin, 30d"
+              "queryRef": "_Measures.Tooltip Margin Heading",
+              "nativeQueryRef": "Tooltip Margin Heading",
+              "displayName": "Margin heading"
             }
           ]
         }
@@ -42,46 +42,9 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#eee8d5'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "12D"
-                }
-              }
-            },
-            "fontFamily": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Arial Black'"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "categoryLabels": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#839496'"
+                    "ThemeDataColor": {
+                      "ColorId": 5,
+                      "Percent": 0.4
                     }
                   }
                 }
@@ -97,7 +60,34 @@
             "fontFamily": {
               "expr": {
                 "Literal": {
-                  "Value": "'Segoe UI'"
+                  "Value": "'''Segoe UI Bold'', wf_segoe-ui_bold, helvetica, arial, sans-serif'"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

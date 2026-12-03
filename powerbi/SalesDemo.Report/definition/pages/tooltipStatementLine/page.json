@@ -3,8 +3,8 @@
   "name": "tooltipStatementLine",
   "displayName": "Tooltip: statement line",
   "displayOption": "ActualSize",
-  "height": 300,
-  "width": 360,
+  "height": 281,
+  "width": 322,
   "pageBinding": {
     "name": "tooltipStatementLineBinding",
     "type": "Tooltip",
@@ -18,8 +18,9 @@
             "solid": {
               "color": {
                 "expr": {
-                  "Literal": {
-                    "Value": "'#073642'"
+                  "ThemeDataColor": {
+                    "ColorId": 0,
+                    "Percent": 0
                   }
                 }
               }
@@ -28,7 +29,7 @@
           "transparency": {
             "expr": {
               "Literal": {
-                "Value": "0D"
+                "Value": "90D"
               }
             }
           }

@@ -72,6 +72,11 @@ Category Revenue Share % =
 Avg Unit Price =
     DIVIDE ( [Net Revenue], [Units Sold] )
 
+// Product cost of the completed orders in context, at the cost price valid on the order date (net revenue less gross margin).
+// format: #,0.00 €
+Cost of Goods Sold =
+    [Net Revenue] - [Gross Margin]
+
 // ===== Time intelligence
 
 // format: #,0.00 €
@@ -134,7 +139,19 @@ Net Revenue 30d =
 // 30-day rolling mean of daily net revenue (centre line of the Bollinger bands).
 // format: #,0.00 €
 Net Revenue 30d Avg =
-    DIVIDE ( [Net Revenue 30d], 30 )
+    IF (
+        [_Exclude Zero Sales Days],
+        VAR _anchor = MIN ( MAX ( dim_date[calendar_date] ), [_Last Sales Date] )
+        RETURN
+            IF (
+                NOT ISBLANK ( [Net Revenue 30d] ),
+                CALCULATE (
+                    AVERAGEX ( FILTER ( DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ), [Net Revenue] <> 0 ), [Net Revenue] ),
+                    REMOVEFILTERS ( dim_date )
+                )
+            ),
+        DIVIDE ( [Net Revenue 30d], 30 )
+    )
 
 // Net revenue in the 30 days before the current 30-day window (days 31-60 back).
 // format: #,0.00 €
@@ -258,6 +275,25 @@ Net Revenue Rolling Avg =
 // format: +0.0%;-0.0%;0.0%
 Net Revenue vs Rolling Avg % =
     DIVIDE ( [Net Revenue] - [Net Revenue Rolling Avg], [Net Revenue Rolling Avg] )
+
+// Rolling 30-day gross margin (same window as Net Revenue 30d).
+// format: #,0.00 €
+Gross Margin 30d =
+    VAR _maxDate = MAX ( dim_date[calendar_date] )
+    VAR _minDate = MIN ( dim_date[calendar_date] )
+    VAR _first = [_First Sales Date]
+    VAR _last = [_Last Sales Date]
+    VAR _anchor = MIN ( _maxDate, _last )
+    VAR _hasWindow =
+        NOT ISBLANK ( _last )
+            && _minDate <= _last
+            && INT ( _anchor - _first ) >= 29
+
+    RETURN
+        IF (
+            _hasWindow,
+            CALCULATE ( [Gross Margin], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) )
+        )
 
 // ===== Weather
 
@@ -389,7 +425,11 @@ Subtitle Bollinger =
         1, "Bands: 8-week rolling mean ±1 standard deviation of weekly totals. Complete weeks only; weeks outside the bands were unusually strong or weak.",
         2, "Bands: 6-month rolling mean ±1 standard deviation of monthly totals, shown once 6 complete months of history exist. Complete months only.",
         "Bands: 30-day rolling mean ±1 standard deviation. Days outside the bands were unusually strong or weak."
-    )
+    ) & IF ( [_Exclude Zero Sales Days], " Zero-sales days are left out.", "" )
+
+// then stay out of the Bollinger bands and the days above and below them. FALSE (All days) when nothing is selected.
+_Exclude Zero Sales Days =
+    SELECTEDVALUE ( 'Zero Sales Days'[Zero-sales days], "All days" ) = "Sales days only"
 
 // The day, week or month in context as text, for tooltip headers: 14 November 2026, 17–23 November 2026 or November 2026.
 Tooltip Period =
@@ -482,7 +522,7 @@ Units Sold 30d Label =
 
 // Headline colour of the Bollinger tooltip: green above the upper band, red below the lower band, else the revenue line's teal.
 Band Color =
-    SWITCH ( [Band Signal], 1, "#859900", -1, "#dc322f", "#2aa198" )
+    SWITCH ( [Band Signal], 1, "#73c94b", -1, "#dc322f", "#2aa198" )
 
 // Band Mean as card text in thousands (12.3K €), or --- while the bands lack history.
 Band Mean Label =
@@ -519,6 +559,24 @@ Band Position Label =
     VAR _s = [Band Signal]
     RETURN
         IF ( ISBLANK ( _s ), [_Blank Text], SWITCH ( _s, 1, "Above", -1, "Below", "Inside" ) )
+
+// Background of a statement row, for conditional formatting: a band for subtotals and a stronger one for totals and cash at end of period. Blank (the matrix default) for detail lines and headings.
+Statement Row Background =
+    SWITCH (
+        SELECTEDVALUE ( dim_statement_line[line_type] ),
+        "subtotal", "#0b4a59",
+        "total", "#124f60",
+        "closing", "#124f60"
+    )
+
+// Font colour of a statement row, for conditional formatting: bright for subtotals, brightest for totals and cash at end of period. Blank (the matrix default) for detail lines.
+Statement Row Font Color =
+    SWITCH (
+        SELECTEDVALUE ( dim_statement_line[line_type] ),
+        "subtotal", "#eee8d5",
+        "total", "#fdf6e3",
+        "closing", "#fdf6e3"
+    )
 
 // The period the statements cover, for example 1 Aug 2026 – 31 Oct 2026, flagged when the last month is still open.
 Statement Period Label =
@@ -585,6 +643,52 @@ Tooltip Statement Entity =
     IF (
         NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
         SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
+    )
+
+// EUR amount in the financial statements of the subsidiary of the single country in context, over the whole months the selected dates touch. Ignores product, segment and channel filters (statements have no such link).
+// format: #,0.00 €
+_Country Statement EUR =
+    VAR _from = MIN ( dim_date[calendar_date] )
+    VAR _to = MIN ( MAX ( dim_date[calendar_date] ), [_Last Sales Date] )
+    VAR _countries = VALUES ( dim_store[country_code] )
+    RETURN
+        IF (
+            COUNTROWS ( _countries ) = 1,
+            CALCULATE (
+                SUM ( fct_financial_statements[amount_eur] ),
+                REMOVEFILTERS ( dim_date ),
+                TREATAS ( _countries, dim_legal_entity[country_code] ),
+                dim_legal_entity[is_parent] = FALSE (),
+                fct_financial_statements[period_start_date] <= _to,
+                fct_financial_statements[period_end_date] >= _from
+            )
+        )
+
+// Font colour of a margin calculation line: muted deductions, bright totals, a green or red margin %.
+Margin Line Color =
+    VAR _kind = SELECTEDVALUE ( 'Margin Lines'[Line Kind] )
+    VAR _v = [Margin Line Value]
+    RETURN
+        SWITCH (
+            _kind,
+            "deduction", "#93a1a1",
+            "total", "#fdf6e3",
+            "percent", IF ( ISBLANK ( _v ), "#93a1a1", IF ( _v < 0, "#dc322f", "#73c94b" ) ),
+            "#eee8d5"
+        )
+
+// Background of a margin calculation line: a lighter band behind totals.
+Margin Line Background =
+    IF ( SELECTEDVALUE ( 'Margin Lines'[Line Kind] ) = "total", "#0b4a59", "#073642" )
+
+// Heading of the margin panel in the product, category and country tooltips.
+Tooltip Margin Heading =
+    SWITCH (
+        SELECTEDVALUE ( 'Margin Lines'[Calculation] ),
+        "Gross", "GROSS MARGIN",
+        "Gross 30d", "GROSS MARGIN · LAST 30 DAYS",
+        "Net", "NET MARGIN · SUBSIDIARY",
+        [_Blank Text]
     )
 
 // ===== Statistics\Daily revenue
@@ -668,11 +772,18 @@ Net Revenue 30d Std Dev =
         NOT ISBLANK ( _last )
             && _minDate <= _last
             && INT ( _anchor - _first ) >= 29
+    VAR _exclude = [_Exclude Zero Sales Days]
     RETURN
         IF (
             _hasWindow,
             CALCULATE (
-                STDEVX.S ( DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ), COALESCE ( [Net Revenue], 0 ) ),
+                STDEVX.S (
+                    FILTER (
+                        DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ),
+                        NOT _exclude || [Net Revenue] <> 0
+                    ),
+                    COALESCE ( [Net Revenue], 0 )
+                ),
                 REMOVEFILTERS ( dim_date )
             )
         )
@@ -695,7 +806,8 @@ Bollinger Signal =
     VAR _revenue = COALESCE ( [Net Revenue], 0 )
     RETURN
         IF (
-            HASONEVALUE ( dim_date[calendar_date] ) && NOT ISBLANK ( _upper ),
+            HASONEVALUE ( dim_date[calendar_date] ) && NOT ISBLANK ( _upper )
+                && NOT ( [_Exclude Zero Sales Days] && _revenue = 0 ),
             SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
         )
 
@@ -717,14 +829,9 @@ Days Below Band =
         0
     )
 
-// Up if last-30-day revenue grew 5% or more vs the 30 days before, Down if it fell 5% or more, else Flat.
+// Up if last-30-day revenue grew 5% or more vs the 30 days before, Down if it fell 5% or more, else Flat. The value is the growth itself and the format string shows the label, so the column sorts like the growth column: Up, Flat, Down when descending.
 Trend Indicator =
-    VAR _growth = [Net Revenue 30d Growth %]
-    RETURN
-        IF (
-            NOT ISBLANK ( _growth ),
-            SWITCH ( TRUE (), _growth >= 0.05, "▲ Up", _growth <= -0.05, "▼ Down", "► Flat" )
-        )
+    [Net Revenue 30d Growth %]
 
 // Hex colour for Trend Indicator (green up, red down, grey flat), for field-value conditional formatting.
 Trend Color =
@@ -733,7 +840,7 @@ Trend Color =
         SWITCH (
             TRUE (),
             ISBLANK ( _growth ), "#839496",
-            _growth >= 0.05, "#859900",
+            _growth >= 0.05, "#73c94b",
             _growth <= -0.05, "#dc322f",
             "#839496"
         )
@@ -775,13 +882,29 @@ Band Mean =
             [Net Revenue 30d Avg],
             IF (
                 NOT ISBLANK ( _last ) && _start >= _first && _end <= _last,
-                DIVIDE (
-                    CALCULATE (
-                        [Net Revenue],
-                        REMOVEFILTERS ( dim_date ),
-                        DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                IF (
+                    [_Exclude Zero Sales Days],
+                    IF (
+                        _g = 1,
+                        CALCULATE (
+                            AVERAGEX ( FILTER ( VALUES ( dim_date[week_start_date] ), [Net Revenue] <> 0 ), [Net Revenue] ),
+                            REMOVEFILTERS ( dim_date ),
+                            DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                        ),
+                        CALCULATE (
+                            AVERAGEX ( FILTER ( VALUES ( dim_date[month_start_date] ), [Net Revenue] <> 0 ), [Net Revenue] ),
+                            REMOVEFILTERS ( dim_date ),
+                            DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                        )
                     ),
-                    _periods
+                    DIVIDE (
+                        CALCULATE (
+                            [Net Revenue],
+                            REMOVEFILTERS ( dim_date ),
+                            DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                        ),
+                        _periods
+                    )
                 )
             )
         )
@@ -795,6 +918,7 @@ Band Std Dev =
     VAR _end = [_Period End]
     VAR _start = IF ( _g = 1, _end - 55, EOMONTH ( _end, -6 ) + 1 )
     VAR _hasWindow = NOT ISBLANK ( _last ) && _start >= _first && _end <= _last
+    VAR _exclude = [_Exclude Zero Sales Days]
     RETURN
         SWITCH (
             TRUE (),
@@ -802,12 +926,12 @@ Band Std Dev =
             NOT _hasWindow, BLANK (),
             _g = 1,
                 CALCULATE (
-                    STDEVX.S ( VALUES ( dim_date[week_start_date] ), COALESCE ( [Net Revenue], 0 ) ),
+                    STDEVX.S ( FILTER ( VALUES ( dim_date[week_start_date] ), NOT _exclude || [Net Revenue] <> 0 ), COALESCE ( [Net Revenue], 0 ) ),
                     REMOVEFILTERS ( dim_date ),
                     DATESBETWEEN ( dim_date[calendar_date], _start, _end )
                 ),
             CALCULATE (
-                STDEVX.S ( VALUES ( dim_date[month_start_date] ), COALESCE ( [Net Revenue], 0 ) ),
+                STDEVX.S ( FILTER ( VALUES ( dim_date[month_start_date] ), NOT _exclude || [Net Revenue] <> 0 ), COALESCE ( [Net Revenue], 0 ) ),
                 REMOVEFILTERS ( dim_date ),
                 DATESBETWEEN ( dim_date[calendar_date], _start, _end )
             )
@@ -836,14 +960,13 @@ Band Signal =
     VAR _revenue = COALESCE ( [Net Revenue], 0 )
     RETURN
         IF (
-            NOT ISBLANK ( [Band Std Dev] ),
+            NOT ISBLANK ( [Band Std Dev] ) && NOT ( [_Exclude Zero Sales Days] && _revenue = 0 ),
             SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
         )
 
 // ===== Financial statements
 
-// A financial statement line in EUR. Income statement and cash flow lines add up the months in context; balance sheet lines and cash at end of period show the last month end, cash at beginning of period the first. With no single entity in context it is the group figure, eliminations included.
-// format: #,0.00 €
+// A financial statement line in EUR. Income statement and cash flow lines add up the months in context; balance sheet lines and cash at end of period show the last month end, cash at beginning of period the first. With no single entity in context it is the group figure, eliminations included. A heading row (Assets, Equity and liabilities) is 0 shown as empty text, so the matrix keeps the row wherever its statement has figures.
 Statement Amount =
     VAR _type = SELECTEDVALUE ( dim_statement_line[line_type] )
     VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement] )
@@ -852,6 +975,17 @@ Statement Amount =
     RETURN
         SWITCH (
             TRUE (),
+            _type = "heading",
+                IF (
+                    NOT ISEMPTY (
+                        CALCULATETABLE (
+                            fct_financial_statements,
+                            REMOVEFILTERS ( dim_statement_line ),
+                            dim_statement_line[statement] = _stmt
+                        )
+                    ),
+                    0
+                ),
             _stmt = "BS" || _type = "closing", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _last ),
             _type = "opening", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _first ),
             SUM ( fct_financial_statements[amount_eur] )
@@ -875,3 +1009,151 @@ Statement Amount Local =
                     SUM ( fct_financial_statements[amount_local] )
                 )
         )
+
+// ===== Margin calculation
+
+// Value of the margin calculation line in context (Margin Lines): sales gross margin, its 30-day version, or the country net margin from the statements. Deductions are negative.
+// format: #,0.00
+Margin Line Value =
+    VAR _calc = SELECTEDVALUE ( 'Margin Lines'[Calculation] )
+    VAR _line = SELECTEDVALUE ( 'Margin Lines'[Line Order] )
+    RETURN
+        SWITCH (
+            _calc,
+            "Gross",
+                SWITCH ( _line, 1, [Net Revenue], 2, - [Cost of Goods Sold], 3, [Gross Margin], 4, [Gross Margin %] ),
+            "Gross 30d",
+                SWITCH ( _line, 1, [Net Revenue 30d], 2, [Gross Margin 30d] - [Net Revenue 30d], 3, [Gross Margin 30d], 4, [Gross Margin % 30d] ),
+            "Net",
+                SWITCH (
+                    _line,
+                    1, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL10" } ),
+                    2, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL20" } ),
+                    3, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL25" } ),
+                    4, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL30", "PL40", "PL50", "PL55" } ),
+                    5, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL70", "PL80" } ),
+                    6, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL90" } ),
+                    7, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL95" } ),
+                    8, DIVIDE ( CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL95" } ), CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL10" } ) )
+                )
+        )
+
+// Margin calculation line as table text: 12,345.67 € or 61.3%, or --- when there is no value.
+Margin Line Amount =
+    VAR _v = [Margin Line Value]
+    RETURN
+        IF (
+            ISBLANK ( _v ),
+            [_Blank Text],
+            IF ( SELECTEDVALUE ( 'Margin Lines'[Line Kind] ) = "percent", FORMAT ( _v, "0.0%" ), FORMAT ( _v, "#,0.00 €" ) )
+        )
+
+// ===== Helpers\Titles
+
+// Tooltip card title (field value for the visual title).
+Title: Avg unit price =
+    "Avg unit price"
+
+// Tooltip card title (field value for the visual title).
+Title: Change =
+    "Change"
+
+// Tooltip card title (field value for the visual title).
+Title: Discount rate =
+    "Discount rate"
+
+// Tooltip card title (field value for the visual title).
+Title: Gross margin =
+    "Gross margin"
+
+// Tooltip card title (field value for the visual title).
+Title: Implied rate =
+    "Implied rate"
+
+// Tooltip card title (field value for the visual title).
+Title: In EUR =
+    "In EUR"
+
+// Tooltip card title (field value for the visual title).
+Title: In local currency =
+    "In local currency"
+
+// Tooltip card title (field value for the visual title).
+Title: Last 30 days =
+    "Last 30 days"
+
+// Tooltip card title (field value for the visual title).
+Title: List price =
+    "List price"
+
+// Tooltip card title (field value for the visual title).
+Title: Lower band =
+    "Lower band"
+
+// Tooltip card title (field value for the visual title).
+Title: Net revenue =
+    "Net revenue"
+
+// Tooltip card title (field value for the visual title).
+Title: Position =
+    "Position"
+
+// Tooltip card title (field value for the visual title).
+Title: Rolling avg =
+    "Rolling avg"
+
+// Tooltip card title (field value for the visual title).
+Title: Rolling mean =
+    "Rolling mean"
+
+// Tooltip card title (field value for the visual title).
+Title: Share of chain =
+    "Share of chain"
+
+// Tooltip card title (field value for the visual title).
+Title: Std deviation =
+    "Std deviation"
+
+// Tooltip card title (field value for the visual title).
+Title: Units sold =
+    "Units sold"
+
+// Tooltip card title (field value for the visual title).
+Title: Units, 30d =
+    "Units, 30d"
+
+// Tooltip card title (field value for the visual title).
+Title: Upper band =
+    "Upper band"
+
+// Tooltip card title (field value for the visual title).
+Title: vs previous 30 days =
+    "vs previous 30 days"
+
+// Tooltip card title (field value for the visual title).
+Title: Customers =
+    "Customers"
+
+// Tooltip card title (field value for the visual title).
+Title: Order value =
+    "Order value"
+
+// Tooltip card title (field value for the visual title).
+Title: Orders =
+    "Orders"
+
+// Tooltip card title (field value for the visual title).
+Title: Per store/day =
+    "Per store/day"
+
+// Tooltip card title (field value for the visual title).
+Title: Prior 30 days =
+    "Prior 30 days"
+
+// Tooltip card title (field value for the visual title).
+Title: Revenue share =
+    "Revenue share"
+
+// Tooltip card title (field value for the visual title).
+Title: vs rolling avg =
+    "vs rolling avg"

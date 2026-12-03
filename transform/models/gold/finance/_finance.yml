@@ -393,6 +393,10 @@ models:
         description: Statement line name, e.g. Revenue.
         data_type: varchar
         config: { meta: { sensitivity: internal } }
+      - name: line_label
+        description: The line name as reports show it. Detail and opening lines are indented by two em spaces, subtotals and totals are flush left, and headings are in capitals.
+        data_type: varchar
+        config: { meta: { sensitivity: internal } }
       - name: sort_order
         description: "{{ doc('sort_order') }}"
         data_type: integer
@@ -402,7 +406,7 @@ models:
         data_type: varchar
         config: { meta: { sensitivity: internal } }
       - name: is_subtotal
-        description: True for subtotal, total and closing lines (shown in bold).
+        description: True for subtotal, total and closing lines (highlighted in reports).
         data_type: boolean
         config: { meta: { sensitivity: internal } }
       - name: rollup_from

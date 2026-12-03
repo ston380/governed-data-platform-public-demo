@@ -1,0 +1,221 @@
+/* Westport Horizon: editorial look for the public site (landing page and both decks).
+   Load last, after a page's own <style>: it restyles without touching content.
+   Cool grey grounds, flat square panels, bold geometric headings, one saturated accent block
+   (horizon blue), short accent bars instead of coloured borders, big light numerals. */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Montserrat:wght@300;400;600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --ed-ground: #DAD4D1;                 /* behind the slides: a quiet warm grey */
+  --ed-bg: #F1F2F4;                     /* page */
+  --ed-bg-2: #E7E9EC;                   /* alternate band */
+  --ed-grad: linear-gradient(135deg, #F8F9FA 0%, #EEF0F2 55%, #E4E7EA 100%);
+  --ed-panel: rgba(255, 255, 255, .74); /* flat panels on grey */
+  --ed-panel-solid: #FFFFFF;
+  --ed-line: #D9DDE1;
+  --ed-ink: #14212A;                    /* Westport navy: 15:1 */
+  --ed-ink-2: #44505A;                  /* 7.9:1 on the page */
+  --ed-ink-3: #5F6973;                  /* 5.2:1 on the page */
+  --ed-blue: #1D6FA3;                   /* horizon, deepened: white text 5.4:1 */
+  --ed-blue-2: #3BBCE6;                 /* horizon, the brand hue: decoration only */
+  --ed-blue-soft: #DCEAF3;
+  --ed-copper: #C38966;                 /* brand marks and bars */
+  --ed-copper-ink: #7F5942;             /* copper text: 5.8:1 */
+  --ed-head: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+  --ed-body: 'Open Sans', 'Segoe UI', system-ui, sans-serif;
+  --ed-label: 'Barlow Semi Condensed', 'Segoe UI', system-ui, sans-serif;  /* small spaced capitals: section labels, tags, nav */
+  --font-sans: var(--ed-body);
+}
+
+/* ====================================================================== decks */
+body:has(.deck) { background: var(--ed-ground); font-family: var(--ed-body); }
+.deck .slide {
+  background: var(--ed-grad); border: 0; isolation: isolate;
+  box-shadow: 0 24px 60px rgba(20, 33, 42, .16);
+  --ink: var(--ed-ink); --ink-2: var(--ed-ink-2); --ink-3: var(--ed-ink-3); --meta: var(--ed-ink-3);
+  --line: var(--ed-line); --divider: #CDD2D7; --accent: var(--ed-copper-ink);
+  --surface: var(--ed-panel-solid);
+}
+/* title slides only: a pale block behind the right column, under the accent square */
+.deck .slide.s1 { background: var(--ed-grad); }
+.deck .slide.s1::before {
+  content: ""; position: absolute; z-index: -1; top: 0; right: 0; width: 42%; height: 80%;
+  background: rgba(255, 255, 255, .6);
+}
+
+/* square corners throughout; only the numbered discs and icon rings stay round */
+.deck .slide *:not(.n):not(.dot):not(.ic):not(.i) { border-radius: 0 !important; }
+.deck svg rect { rx: 0; ry: 0; }
+/* the accent block: a horizon-blue square carrying the anchor */
+.deck .slide.s1::after {
+  content: ""; position: absolute; top: 0; right: 64px; width: 96px; height: 96px;
+  background: var(--ed-blue) url("westport-anchor-light.svg") center / 46% no-repeat;
+}
+
+.deck h1, .deck h2, .deck h3 { font-family: var(--ed-head); color: var(--ed-ink); }
+.deck h1 { font-weight: 800; letter-spacing: -.02em; }
+.deck h1 span, .deck .s1 h1 span { color: var(--ed-blue); }
+.deck h2 { font-weight: 700; font-size: 31px; letter-spacing: -.015em; }
+.deck h3 { font-weight: 700; }
+.deck .lead { font-family: var(--ed-body); font-weight: 400; color: var(--ed-ink-2); }
+.deck .eyebrow, .deck .panel-title, .deck .t3, .deck .ag .part, .deck .card .role, .deck .layer .what, .deck .lay .what {
+  font-family: var(--ed-label); font-weight: 600; letter-spacing: .12em;
+}
+.deck .eyebrow { font-size: 13px; color: var(--ed-ink-3); display: flex; align-items: center; }
+.deck .eyebrow::before { content: ""; width: 28px; height: 3px; background: var(--ed-copper); margin-right: 12px; flex: none; }
+.deck .panel-title { color: var(--ed-ink-3); font-size: 12px; }
+
+/* panels: flat, square, no coloured frames; a short bar in the panel's colour marks it instead */
+.deck .card, .deck .pillar, .deck .ag, .deck .choice, .deck .step, .deck .layer, .deck .lay, .deck .rp {
+  background: var(--ed-panel); border: 0; border-radius: 0; box-shadow: none; position: relative;
+}
+.deck .card, .deck .pillar, .deck .ag { padding: 18px 18px 14px; }
+.deck .card::before, .deck .pillar::before, .deck .ag::before, .deck .layer::before, .deck .lay::before {
+  content: ""; position: absolute; top: 0; left: 18px; width: 28px; height: 3px;
+  background: var(--r, var(--c, var(--pc, var(--lc, var(--ed-copper)))));
+}
+.deck .layer::before, .deck .lay::before { left: 16px; background: var(--lc); }
+.deck .card .tool, .deck .pillar .ph b, .deck .ag b, .deck .choice b, .deck .rp b, .deck .step b {
+  font-family: var(--ed-head); font-weight: 700; color: var(--ed-ink); letter-spacing: -.005em;
+}
+.deck .layer .name, .deck .lay .name { font-family: var(--ed-head); font-weight: 700; }
+.deck .rp { padding: 12px 14px; }
+.deck .choice { padding: 12px 14px; }
+.deck .pillar .ic { border-radius: 50%; background: var(--ed-panel-solid); }
+.deck .pillar li { border-top-color: var(--ed-line); }
+
+/* steps on the title slides: numbered discs on white rows */
+.deck .step { padding: 12px 16px; background: var(--ed-panel-solid) !important; border: 0 !important; }
+.deck .step .n { font-family: var(--ed-head); font-weight: 700; box-shadow: 0 0 0 5px rgba(255, 255, 255, .9); }
+.deck .step-link { border-left: 1px solid var(--ed-line); }
+
+/* numbers: big, light, no boxes, hairlines between */
+.deck .stat { background: transparent; border: 0; border-left: 1px solid #C9CED4; border-radius: 0; padding: 2px 0 2px 16px; }
+.deck .stat .v { font-family: var(--ed-head); font-weight: 300; font-size: 32px; letter-spacing: -.03em; color: var(--ed-ink); white-space: nowrap; }
+.deck .pillar .big { font-family: var(--ed-head); font-weight: 300; font-size: 32px; letter-spacing: -.02em; color: var(--ed-ink); }
+.deck .pillar .big small { font-family: var(--ed-body); }
+.deck .stat .k { color: var(--ed-ink-3); }
+
+/* call-outs: the solid blue block with white text */
+.deck .banner { background: var(--ed-blue); color: #FFFFFF; border: 0; border-radius: 0; padding: 12px 18px; }
+.deck .banner b { color: #FFFFFF; }
+.deck .banner svg { filter: brightness(0) invert(1); }
+.deck .banner code, .deck .banner .m { background: rgba(255, 255, 255, .16); color: #FFFFFF; }
+.deck .banner.warn { background: var(--ed-ink); }
+.deck .caveat-box { background: var(--ed-panel); border: 0; border-left: 3px solid var(--ed-blue); border-radius: 0; }
+.deck .caveat-box .lbl { font-family: var(--ed-label); font-weight: 600; font-size: 12px; letter-spacing: .12em; color: var(--ed-blue); }
+.deck .s1 .example { border-left-color: var(--ed-copper); }
+.deck .s1 .example .dot { background: var(--ed-blue); }
+
+/* tags, pills, code, tables */
+.deck .tag, .deck .aud span { font-family: var(--ed-body); font-weight: 600; border: 0; border-radius: 0; background: rgba(20, 33, 42, .06); color: var(--ed-ink-2); }
+.deck .pill { border-radius: 0; font-family: var(--ed-body); font-weight: 600; }
+.deck code, .deck .m { background: rgba(20, 33, 42, .07); color: var(--ed-ink); border-radius: 2px; }
+.deck pre.code { background: var(--ed-panel); border: 0; border-left: 3px solid var(--ed-ink); border-radius: 0; color: var(--ed-ink); }
+.deck pre.code .k { color: var(--ed-blue); }
+.deck pre.code .s { color: var(--ed-copper-ink); }
+.deck .tbl th { background: transparent; color: var(--ed-ink); font-family: var(--ed-label); font-weight: 600; font-size: 12px; letter-spacing: .1em; border-bottom: 2px solid var(--ed-ink); }
+.deck .tbl td { border-bottom-color: var(--ed-line); }
+.deck .yes, .deck .p-good { color: var(--ed-blue); }
+
+/* timelines and diagrams */
+.deck .tl::before { border-top: 1px solid #C9CED4; }
+.deck .tl-step .dot { background: var(--ed-panel-solid); border: 0; box-shadow: 0 0 0 1px #C9CED4; font-family: var(--ed-head); font-weight: 700; color: var(--ed-ink); }
+.deck .tl-step:last-child .dot { background: var(--ed-blue); color: #FFFFFF; box-shadow: none; }
+.deck svg text { font-family: var(--ed-body); }
+.deck .bx { fill: #FFFFFF; stroke: #D3D8DD; }
+.deck .t1 { font-family: var(--ed-head); font-weight: 700; }
+
+/* footer and controls */
+.deck .sfoot { font-family: var(--ed-label); font-weight: 500; font-size: 12px; letter-spacing: .12em; color: var(--ed-ink-3); }
+.deck .sfoot .co { color: var(--ed-copper-ink); }
+.deck .wph-mark .wm { color: var(--ed-ink); }
+body:has(.deck) .controls { background: #FFFFFF; border: 0; border-radius: 0; box-shadow: 0 6px 18px rgba(20, 33, 42, .12); font-family: var(--ed-body); color: var(--ed-ink); }
+body:has(.deck) .controls button { color: var(--ed-ink); border-radius: 0; }
+body:has(.deck) .controls button:hover { background: var(--ed-blue-soft); }
+
+/* ============================================================ landing page */
+body:has(> main) { background: var(--ed-bg); font-family: var(--ed-body); color: var(--ed-ink); }
+body:has(> main) {
+  --ink: var(--ed-ink); --ink-2: var(--ed-ink-2); --ink-3: var(--ed-ink-3);
+  --line: var(--ed-line); --panel: var(--ed-bg-2); --card: var(--ed-panel-solid);
+  --accent: var(--ed-blue); --accent-2: var(--ed-ink-3); --paper-bg: var(--ed-bg);
+}
+body:has(> main) a { color: var(--ed-blue); }
+body:has(> main) a:hover { color: var(--ed-ink); }
+main h1, main h2, main h3 { font-family: var(--ed-head); color: var(--ed-ink); }
+main h1 { font-weight: 800; letter-spacing: -.025em; }
+main h1 span { color: var(--ed-blue); }
+main h2 { font-weight: 700; letter-spacing: -.015em; }
+main h3 { font-weight: 700; letter-spacing: -.005em; }
+main .lead { color: var(--ed-ink-2); }
+main .eyebrow { font-family: var(--ed-label); font-weight: 600; font-size: 15px; letter-spacing: .12em; color: var(--ed-ink-3); display: flex; align-items: center; }
+main .eyebrow::before { content: ""; width: 32px; height: 3px; background: var(--ed-copper); margin-right: 14px; flex: none; }
+
+/* top bar */
+.top { background: rgba(241, 242, 244, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--ed-line); }
+.top .wph-mark .wm { color: var(--ed-ink); }
+.top nav { font-family: var(--ed-label); font-weight: 600; font-size: 14px; letter-spacing: .12em; }
+.top nav a { color: var(--ed-ink-2); }
+.top nav a:hover { color: var(--ed-blue); }
+
+/* hero: grey gradient, a pale block on the right and the blue accent square */
+main .hero { background: var(--ed-grad); position: relative; overflow: hidden; isolation: isolate; }
+main .hero::before { content: ""; position: absolute; z-index: -1; top: 0; right: 0; width: 36%; height: 100%; background: rgba(255, 255, 255, .6); }
+main .hero .wrap { position: relative; }
+main .hero .wrap::after {
+  content: ""; position: absolute; top: -12px; right: 20px; width: 112px; height: 112px;
+  background: var(--ed-blue) url("westport-anchor-light.svg") center / 46% no-repeat;
+}
+@media (max-width: 1000px) { main .hero::before, main .hero .wrap::after { display: none; } }
+
+/* buttons: square, sans */
+main .btn { border-radius: 0; font-family: var(--ed-body); font-weight: 600; letter-spacing: .02em; padding: 13px 22px; }
+main .btn.primary { background: var(--ed-blue); border-color: var(--ed-blue); color: #FFFFFF; }
+main .btn.primary:hover { background: var(--ed-ink); border-color: var(--ed-ink); color: #FFFFFF; }
+main .btn.ghost { background: transparent; border: 1px solid var(--ed-ink); color: var(--ed-ink); }
+main .btn.ghost:hover { background: var(--ed-ink); color: #FFFFFF; }
+
+/* stats: big light numerals, hairlines, no boxes */
+main .stats { background: var(--ed-panel-solid); padding: 22px 0; gap: 0; grid-template-columns: repeat(6, minmax(0, 1fr)); box-shadow: 0 14px 34px rgba(20, 33, 42, .07); }
+main .stat { background: transparent; border: 0; border-left: 1px solid var(--ed-line); border-radius: 0; padding: 2px 18px; min-width: 0; }
+main .stat:first-child { border-left: 0; }
+main .stat .v { font-family: var(--ed-head); font-weight: 300; font-size: clamp(22px, 2.3vw, 30px); letter-spacing: -.02em; color: var(--ed-ink); white-space: nowrap; }
+@media (max-width: 900px) { main .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px; } main .stat:nth-child(4) { border-left: 0; } }
+@media (max-width: 520px) { main .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } main .stat:nth-child(odd) { border-left: 0; } main .stat:nth-child(4) { border-left: 1px solid var(--ed-line); } }
+main .stat .k { color: var(--ed-ink-3); }
+
+/* process steps: white panels, a big pale numeral behind the disc */
+main .flow .step { background: var(--ed-panel-solid); border: 0; border-radius: 0; padding: 22px 20px 20px; }
+main .flow .step .n { font-family: var(--ed-head); font-weight: 700; border-radius: 50%; box-shadow: 0 0 0 5px var(--ed-bg); }
+main .flow .step .tools { font-family: var(--ed-body); font-weight: 600; color: var(--ed-ink-3); }
+
+/* sections */
+main .alt { background: var(--ed-bg-2); border-block: 0; }
+main .card { background: var(--ed-panel-solid); border: 0; border-radius: 0; position: relative; padding: 24px 22px 20px; }
+main .card::before { content: ""; position: absolute; top: 0; left: 22px; width: 32px; height: 3px; background: var(--c, var(--ed-copper)); }
+
+/* call-outs: the solid blue block */
+main .callout { background: var(--ed-blue); border: 0; border-radius: 0; padding: 22px 24px; }
+main .callout-label { font-family: var(--ed-label); font-weight: 600; font-size: 14px; letter-spacing: .12em; color: #FFFFFF; opacity: .85; }
+main .callout p { color: #FFFFFF; }
+
+/* report embed */
+main .report { border: 0; border-radius: 0; box-shadow: 0 24px 50px rgba(20, 33, 42, .14); background: #FFFFFF; }
+main .report .bar { border-top-color: var(--ed-line); }
+
+/* explore */
+main .link { background: var(--ed-panel-solid); border: 0; border-radius: 0; padding: 26px 24px; position: relative; }
+main .link::after { content: "→"; position: absolute; right: 22px; top: 22px; font-family: var(--ed-head); font-weight: 600; color: var(--ed-blue); transition: transform .15s ease; }
+main .link:hover { transform: none; box-shadow: 0 14px 30px rgba(20, 33, 42, .10); }
+main .link:hover::after { transform: translateX(4px); }
+main .link .tag { font-family: var(--ed-label); font-weight: 600; font-size: 13.5px; letter-spacing: .1em; color: var(--ed-copper-ink); }
+main .chip { font-family: var(--ed-body); font-weight: 600; border: 0; border-radius: 0; background: rgba(20, 33, 42, .06); color: var(--ed-ink-2); }
+
+/* contact: the one dark surface, squared off */
+main .contact { border-radius: 0; position: relative; overflow: hidden; }
+main .contact::after { content: ""; position: absolute; top: 0; right: 0; width: 96px; height: 96px; background: var(--ed-blue) url("westport-anchor-light.svg") center / 46% no-repeat; }
+main .contact .eyebrow { color: var(--wph-copper); }
+main .contact .eyebrow::before { background: var(--wph-copper); }
+main .contact h2 { color: #FFFFFF; max-width: calc(100% - 120px); }
+main .contact .way { border-radius: 0; font-family: var(--ed-body); font-weight: 600; }
+body:has(> main) footer { color: var(--ed-ink-3); }

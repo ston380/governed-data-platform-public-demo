@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Governed Data Platform · Westport Horizon LLC</title>
-<meta name="description" content="A governed, production-style analytics platform on AWS: dlt, Apache Iceberg, Athena, dbt and Power BI, with column-level privacy controls, verified erasure and EU-only processing.">
+<meta name="description" content="A governed, production-style analytics platform on AWS: dlt, Apache Iceberg, Athena, dbt and Power BI. Sales analytics and consolidated financial statements, with column-level privacy controls, verified erasure and EU-only processing.">
 <link rel="icon" type="image/svg+xml" href="assets/westport-anchor.svg">
 <link rel="stylesheet" href="assets/westport-horizon.css">
 <link rel="stylesheet" href="assets/westport-presentation.css">
@@ -115,6 +115,7 @@
   .contact .way svg { flex: none; }
   footer { padding-block: 28px 40px; font-size: 13px; color: var(--ink-3); }
 </style>
+<link rel="stylesheet" href="assets/westport-editorial.css">
 </head>
 <body>
 
@@ -136,7 +137,7 @@
   <div class="wrap">
     <div class="eyebrow">Data platform · case study</div>
     <h1>A governed analytics platform,<br><span>from raw data to board report</span></h1>
-    <p class="lead">Every morning, this platform collects sales, finance data, exchange rates and weather, lands them in a cloud data lake and turns them into tested report-ready tables for Power BI. Personal data is controlled at column level, can be erased on request and never leaves the EU. It runs unattended for about the price of a coffee a month.</p>
+    <p class="lead">Every morning, this platform collects sales, finance data, exchange rates and weather, lands them in a cloud data lake and turns them into tested, report-ready tables: sales analytics for the stores and consolidated financial statements for the group. Personal data is controlled column by column, can be erased on request and never leaves the EU. It runs unattended for about the price of a single coffee per month.</p>
     <div class="cta">
       <a class="btn primary" href="#report">See the report</a>
       <a class="btn ghost" href="presentation.html">Five-minute overview</a>
@@ -145,10 +146,10 @@
     <div class="stats">
       <div class="stat"><div class="v">4</div><div class="k">data sources: 2 public APIs, mock retail and ERP systems</div></div>
       <div class="stat"><div class="v">43</div><div class="k">tables in bronze, silver and gold</div></div>
-      <div class="stat"><div class="v">95</div><div class="k">data tests on every run</div></div>
+      <div class="stat"><div class="v">96</div><div class="k">data tests on every run</div></div>
       <div class="stat"><div class="v">Daily</div><div class="k">automated data run, no manual steps</div></div>
       <div class="stat"><div class="v">EU</div><div class="k">all processing in Ireland (eu-west-1)</div></div>
-      <div class="stat"><div class="v">$1–2.40</div><div class="k">AWS cost per month at this scale</div></div>
+      <div class="stat"><div class="v">$1.20–2.40</div><div class="k">AWS cost per month at this scale</div></div>
     </div>
   </div>
 </section>
@@ -159,7 +160,7 @@
       <div>
         <div class="eyebrow">How it works</div>
         <h2>Four steps, every day, without anyone touching it</h2>
-        <p class="lead">A fictional coffee and bakery chain, 49 stores in 8 European countries, about 1,200 orders a day. The same design fits any business with operational data and reporting needs.</p>
+        <p class="lead">A fictional coffee and bakery chain: 49 stores in 8 European countries, about 1,200 orders a day, run as a group of nine companies in seven currencies. The same design fits any business with operational data and reporting needs.</p>
       </div>
       <aside class="callout" aria-label="A note on the customers">
         <div class="callout-label">A note on the customers</div>
@@ -169,8 +170,8 @@
     <div class="flow">
       <div class="step" style="--c:var(--step-source);--s:var(--step-source-soft);--b:var(--step-source-line)"><div class="n">1</div><h3>Collect</h3><p>New orders, customers and products, supplier invoices, payroll and fixed assets, plus real ECB exchange rates and daily weather for every store city. Loads are incremental and safe to rerun.</p><div class="tools">dlt · Python</div></div>
       <div class="step" style="--c:var(--bronze);--s:var(--bronze-soft);--b:var(--wph-bronze-line)"><div class="n">2</div><h3>Store</h3><p>A raw, append-only copy in an open-format lake: every load traceable, history kept, nothing locked into a vendor.</p><div class="tools">S3 · Apache Iceberg · Glue</div></div>
-      <div class="step" style="--c:var(--silver);--s:var(--silver-soft);--b:var(--wph-silver-line)"><div class="n">3</div><h3>Clean and model</h3><p>Deduplicated, typed, history-aware tables, then a star schema with point-in-time prices, customer segments and exchange rates. Tested on every run.</p><div class="tools">dbt · Athena · SQL</div></div>
-      <div class="step" style="--c:var(--gold);--s:var(--gold-soft);--b:var(--wph-gold-line)"><div class="n">4</div><h3>Report</h3><p>Revenue, margin, customers and trends in Power BI, with 98 business measures and fast imported data: no query cost per click. The report itself is refreshed by hand, not daily.</p><div class="tools">Power BI · DAX</div></div>
+      <div class="step" style="--c:var(--silver);--s:var(--silver-soft);--b:var(--wph-silver-line)"><div class="n">3</div><h3>Clean and model</h3><p>Deduplicated, typed, history-aware tables, then a star schema with point-in-time prices, customer segments and exchange rates. Every sale and supplier bill also becomes a ledger entry, and the group's statements are built from those. Tested on every run.</p><div class="tools">dbt · Athena · SQL</div></div>
+      <div class="step" style="--c:var(--gold);--s:var(--gold-soft);--b:var(--wph-gold-line)"><div class="n">4</div><h3>Report</h3><p>Sales, margin, customers and trends, plus the group's financial statements, in Power BI: 136 business measures on fast imported data, with no query cost per click. The report itself is refreshed by hand, not daily.</p><div class="tools">Power BI · DAX</div></div>
     </div>
   </div>
 </section>
@@ -181,7 +182,7 @@
     <h2>Ready for personal data before personal data arrives</h2>
     <p class="lead">Every control below is implemented, automated and verified against the live environment: not a slide promise.</p>
     <div class="grid3">
-      <div class="card" style="--c:var(--rule-1)"><h3>Every column classified</h3><p>Every column is described and classified as public, internal, confidential or personal data. Analysts query every layer, but Lake Formation hides personal and confidential columns, and new tables fail closed until they are classified.</p></div>
+      <div class="card" style="--c:var(--rule-1)"><h3>Every column classified</h3><p>Every column is described and classified as public, internal, confidential or personal data. Analysts query every layer, but Lake Formation hides personal and confidential columns, such as salaries and loan terms, and new tables fail closed until they are classified.</p></div>
       <div class="card" style="--c:var(--rule-2)"><h3>Right to be forgotten</h3><p>One command erases a customer from every layer, removes them from time-travel history and storage files, and proves it. Reloads can't bring them back.</p></div>
       <div class="card" style="--c:var(--rule-3)"><h3>Retention rules</h3><p>Inactive customers and outdated profile versions expire automatically on a weekly schedule. Sales history is kept, without the person behind it.</p></div>
       <div class="card" style="--c:var(--rule-4)"><h3>EU-only processing</h3><p>Storage, queries and every automated job that touches data run in one AWS region in Ireland. The reports carry no names or emails at all.</p></div>
@@ -196,8 +197,8 @@
     <div class="intro-aside">
       <div>
         <div class="eyebrow">The report</div>
-        <h2>The result: a report people actually use</h2>
-        <p class="lead">Overview and trends for the whole chain: revenue and margin in euros from sales in seven currencies, customer segments, and store and product performance, by day, week or month. Click around: it's the real report on synthetic data.</p>
+        <h2>One report, from store sales to group accounts</h2>
+        <p class="lead">Overview and Trends follow the whole chain: revenue and margin in euros from sales in seven currencies, customer segments, and store and product performance, by day, week or month. Financials shows the income statement, balance sheet and cash flow (direct and indirect) for each company, the intercompany eliminations and the consolidated group, month by month. Revenue in the statements matches the sales pages to the cent, checked on every run. Click around: it's the real report on synthetic data.</p>
       </div>
       <aside class="callout" aria-label="A note on freshness">
         <div class="callout-label">A note on freshness</div>
@@ -217,8 +218,8 @@
     <div class="eyebrow">Explore</div>
     <h2>Look under the hood</h2>
     <div class="links">
-      <a class="link" href="presentation.html"><div class="tag">For decision makers · 6 slides + tool guide</div><h3>Platform overview</h3><p>What the platform does, the tools behind it, the daily run, and how it stays tested, secure and low cost.</p></a>
-      <a class="link" href="technical-overview.html"><div class="tag">For data teams · 25 slides</div><h3>Technical overview</h3><p>Architecture, data residency, lineage down to the column, point-in-time modelling, quality controls and the governance design.</p></a>
+      <a class="link" href="presentation.html"><div class="tag">For decision makers · 6 slides + tool guide</div><h3>Platform overview</h3><p>What the platform does, the tools behind it, the daily run, how sales become financial statements, and how it stays tested, secure and low cost.</p></a>
+      <a class="link" href="technical-overview.html"><div class="tag">For data teams · 25 slides</div><h3>Technical overview</h3><p>Architecture, data residency, lineage down to the column, point-in-time modelling, the general ledger and consolidation, quality controls and the governance design.</p></a>
       <a class="link" href="dbt-docs/index.html"><div class="tag">Interactive</div><h3>Data lineage and model docs</h3><p>Every table, column and test, with the lineage graph from source to report. Generated by dbt from the live models.</p></a>
       <a class="link" href="https://github.com/ston380/governed-data-platform-public-demo"><div class="tag">Source</div><h3>The code</h3><p>Ingestion, dbt models and tests, Terraform and the CI workflows. Shared for viewing.</p></a>
     </div>
@@ -235,7 +236,7 @@
       <h2>From a lean start to an enterprise platform</h2>
       <p>This demo is deliberately lean: a complete, governed platform for a couple of dollars a month, built to show what a well-designed platform delivers on a modest budget.</p>
       <p>Westport Horizon LLC also delivers <b>enterprise-grade data platforms on Snowflake</b> and other leading cloud data platforms, with the scale, security and compliance controls that larger organisations need.</p>
-      <p>Whatever your scope and budget, we're ready to build a robust data platform around your business needs, governed from day one and handed over documented so your team can run it. Let's talk about your data.</p>
+      <p>Whether you need sales reporting, group financials or both, we build data platforms around your business: governed from day one and handed over documented, so your team can run them. Let's talk about your data.</p>
       <div class="ways">
         <a class="way primary" href="mailto:vesa.valinen@westporthorizon.com"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>vesa.valinen@westporthorizon.com</a>
         <a class="way ghost" href="https://fi.linkedin.com/in/vesavalinen" target="_blank" rel="noopener">LinkedIn ↗</a>

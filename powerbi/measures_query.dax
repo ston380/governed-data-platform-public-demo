@@ -39,6 +39,8 @@ DEFINE
         DIVIDE ( [Net Revenue], CALCULATE ( [Net Revenue], REMOVEFILTERS ( dim_product ) ) )
     MEASURE '_Measures'[Avg Unit Price] =
         DIVIDE ( [Net Revenue], [Units Sold] )
+    MEASURE '_Measures'[Cost of Goods Sold] =
+        [Net Revenue] - [Gross Margin]
     MEASURE '_Measures'[Net Revenue PY] =
         CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( dim_date[calendar_date] ) )
     MEASURE '_Measures'[Net Revenue YoY %] =
@@ -83,7 +85,19 @@ DEFINE
                 CALCULATE ( [Net Revenue], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) )
             )
     MEASURE '_Measures'[Net Revenue 30d Avg] =
-        DIVIDE ( [Net Revenue 30d], 30 )
+        IF (
+            [_Exclude Zero Sales Days],
+            VAR _anchor = MIN ( MAX ( dim_date[calendar_date] ), [_Last Sales Date] )
+            RETURN
+                IF (
+                    NOT ISBLANK ( [Net Revenue 30d] ),
+                    CALCULATE (
+                        AVERAGEX ( FILTER ( DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ), [Net Revenue] <> 0 ), [Net Revenue] ),
+                        REMOVEFILTERS ( dim_date )
+                    )
+                ),
+            DIVIDE ( [Net Revenue 30d], 30 )
+        )
     MEASURE '_Measures'[Net Revenue Prev 30d] =
         VAR _maxDate = MAX ( dim_date[calendar_date] )
         VAR _minDate = MIN ( dim_date[calendar_date] )
@@ -183,6 +197,22 @@ DEFINE
             )
     MEASURE '_Measures'[Net Revenue vs Rolling Avg %] =
         DIVIDE ( [Net Revenue] - [Net Revenue Rolling Avg], [Net Revenue Rolling Avg] )
+    MEASURE '_Measures'[Gross Margin 30d] =
+        VAR _maxDate = MAX ( dim_date[calendar_date] )
+        VAR _minDate = MIN ( dim_date[calendar_date] )
+        VAR _first = [_First Sales Date]
+        VAR _last = [_Last Sales Date]
+        VAR _anchor = MIN ( _maxDate, _last )
+        VAR _hasWindow =
+            NOT ISBLANK ( _last )
+                && _minDate <= _last
+                && INT ( _anchor - _first ) >= 29
+
+        RETURN
+            IF (
+                _hasWindow,
+                CALCULATE ( [Gross Margin], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) )
+            )
     MEASURE '_Measures'[Revenue per Store Day] =
         AVERAGE ( fct_daily_store_weather[net_revenue_eur] )
     MEASURE '_Measures'[Avg Temperature (C)] =
@@ -266,7 +296,9 @@ DEFINE
             1, "Bands: 8-week rolling mean ±1 standard deviation of weekly totals. Complete weeks only; weeks outside the bands were unusually strong or weak.",
             2, "Bands: 6-month rolling mean ±1 standard deviation of monthly totals, shown once 6 complete months of history exist. Complete months only.",
             "Bands: 30-day rolling mean ±1 standard deviation. Days outside the bands were unusually strong or weak."
-        )
+        ) & IF ( [_Exclude Zero Sales Days], " Zero-sales days are left out.", "" )
+    MEASURE '_Measures'[_Exclude Zero Sales Days] =
+        SELECTEDVALUE ( 'Zero Sales Days'[Zero-sales days], "All days" ) = "Sales days only"
     MEASURE '_Measures'[Tooltip Period] =
         VAR _g = [_Granularity]
         VAR _ws = SELECTEDVALUE ( dim_date[week_start_date] )
@@ -333,7 +365,7 @@ DEFINE
         RETURN
             IF ( ISBLANK ( _v ), [_Blank Text], FORMAT ( _v, "#,0" ) )
     MEASURE '_Measures'[Band Color] =
-        SWITCH ( [Band Signal], 1, "#859900", -1, "#dc322f", "#2aa198" )
+        SWITCH ( [Band Signal], 1, "#73c94b", -1, "#dc322f", "#2aa198" )
     MEASURE '_Measures'[Band Mean Label] =
         VAR _v = [Band Mean]
         RETURN
@@ -358,6 +390,20 @@ DEFINE
         VAR _s = [Band Signal]
         RETURN
             IF ( ISBLANK ( _s ), [_Blank Text], SWITCH ( _s, 1, "Above", -1, "Below", "Inside" ) )
+    MEASURE '_Measures'[Statement Row Background] =
+        SWITCH (
+            SELECTEDVALUE ( dim_statement_line[line_type] ),
+            "subtotal", "#0b4a59",
+            "total", "#124f60",
+            "closing", "#124f60"
+        )
+    MEASURE '_Measures'[Statement Row Font Color] =
+        SWITCH (
+            SELECTEDVALUE ( dim_statement_line[line_type] ),
+            "subtotal", "#eee8d5",
+            "total", "#fdf6e3",
+            "closing", "#fdf6e3"
+        )
     MEASURE '_Measures'[Statement Period Label] =
         VAR _from = MIN ( fct_financial_statements[period_start_date] )
         VAR _to = MAX ( fct_financial_statements[period_end_date] )
@@ -410,6 +456,43 @@ DEFINE
         IF (
             NOT ISBLANK ( SELECTEDVALUE ( dim_statement_line[statement_name] ) ),
             SELECTEDVALUE ( dim_legal_entity[entity_name], "Group" )
+        )
+    MEASURE '_Measures'[_Country Statement EUR] =
+        VAR _from = MIN ( dim_date[calendar_date] )
+        VAR _to = MIN ( MAX ( dim_date[calendar_date] ), [_Last Sales Date] )
+        VAR _countries = VALUES ( dim_store[country_code] )
+        RETURN
+            IF (
+                COUNTROWS ( _countries ) = 1,
+                CALCULATE (
+                    SUM ( fct_financial_statements[amount_eur] ),
+                    REMOVEFILTERS ( dim_date ),
+                    TREATAS ( _countries, dim_legal_entity[country_code] ),
+                    dim_legal_entity[is_parent] = FALSE (),
+                    fct_financial_statements[period_start_date] <= _to,
+                    fct_financial_statements[period_end_date] >= _from
+                )
+            )
+    MEASURE '_Measures'[Margin Line Color] =
+        VAR _kind = SELECTEDVALUE ( 'Margin Lines'[Line Kind] )
+        VAR _v = [Margin Line Value]
+        RETURN
+            SWITCH (
+                _kind,
+                "deduction", "#93a1a1",
+                "total", "#fdf6e3",
+                "percent", IF ( ISBLANK ( _v ), "#93a1a1", IF ( _v < 0, "#dc322f", "#73c94b" ) ),
+                "#eee8d5"
+            )
+    MEASURE '_Measures'[Margin Line Background] =
+        IF ( SELECTEDVALUE ( 'Margin Lines'[Line Kind] ) = "total", "#0b4a59", "#073642" )
+    MEASURE '_Measures'[Tooltip Margin Heading] =
+        SWITCH (
+            SELECTEDVALUE ( 'Margin Lines'[Calculation] ),
+            "Gross", "GROSS MARGIN",
+            "Gross 30d", "GROSS MARGIN · LAST 30 DAYS",
+            "Net", "NET MARGIN · SUBSIDIARY",
+            [_Blank Text]
         )
     MEASURE '_Measures'[Avg Daily Revenue] =
         VAR _first = [_First Sales Date]
@@ -466,11 +549,18 @@ DEFINE
             NOT ISBLANK ( _last )
                 && _minDate <= _last
                 && INT ( _anchor - _first ) >= 29
+        VAR _exclude = [_Exclude Zero Sales Days]
         RETURN
             IF (
                 _hasWindow,
                 CALCULATE (
-                    STDEVX.S ( DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ), COALESCE ( [Net Revenue], 0 ) ),
+                    STDEVX.S (
+                        FILTER (
+                            DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ),
+                            NOT _exclude || [Net Revenue] <> 0
+                        ),
+                        COALESCE ( [Net Revenue], 0 )
+                    ),
                     REMOVEFILTERS ( dim_date )
                 )
             )
@@ -484,7 +574,8 @@ DEFINE
         VAR _revenue = COALESCE ( [Net Revenue], 0 )
         RETURN
             IF (
-                HASONEVALUE ( dim_date[calendar_date] ) && NOT ISBLANK ( _upper ),
+                HASONEVALUE ( dim_date[calendar_date] ) && NOT ISBLANK ( _upper )
+                    && NOT ( [_Exclude Zero Sales Days] && _revenue = 0 ),
                 SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
             )
     MEASURE '_Measures'[Days Above Band] =
@@ -498,19 +589,14 @@ DEFINE
             0
         )
     MEASURE '_Measures'[Trend Indicator] =
-        VAR _growth = [Net Revenue 30d Growth %]
-        RETURN
-            IF (
-                NOT ISBLANK ( _growth ),
-                SWITCH ( TRUE (), _growth >= 0.05, "▲ Up", _growth <= -0.05, "▼ Down", "► Flat" )
-            )
+        [Net Revenue 30d Growth %]
     MEASURE '_Measures'[Trend Color] =
         VAR _growth = [Net Revenue 30d Growth %]
         RETURN
             SWITCH (
                 TRUE (),
                 ISBLANK ( _growth ), "#839496",
-                _growth >= 0.05, "#859900",
+                _growth >= 0.05, "#73c94b",
                 _growth <= -0.05, "#dc322f",
                 "#839496"
             )
@@ -538,13 +624,29 @@ DEFINE
                 [Net Revenue 30d Avg],
                 IF (
                     NOT ISBLANK ( _last ) && _start >= _first && _end <= _last,
-                    DIVIDE (
-                        CALCULATE (
-                            [Net Revenue],
-                            REMOVEFILTERS ( dim_date ),
-                            DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                    IF (
+                        [_Exclude Zero Sales Days],
+                        IF (
+                            _g = 1,
+                            CALCULATE (
+                                AVERAGEX ( FILTER ( VALUES ( dim_date[week_start_date] ), [Net Revenue] <> 0 ), [Net Revenue] ),
+                                REMOVEFILTERS ( dim_date ),
+                                DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                            ),
+                            CALCULATE (
+                                AVERAGEX ( FILTER ( VALUES ( dim_date[month_start_date] ), [Net Revenue] <> 0 ), [Net Revenue] ),
+                                REMOVEFILTERS ( dim_date ),
+                                DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                            )
                         ),
-                        _periods
+                        DIVIDE (
+                            CALCULATE (
+                                [Net Revenue],
+                                REMOVEFILTERS ( dim_date ),
+                                DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+                            ),
+                            _periods
+                        )
                     )
                 )
             )
@@ -555,6 +657,7 @@ DEFINE
         VAR _end = [_Period End]
         VAR _start = IF ( _g = 1, _end - 55, EOMONTH ( _end, -6 ) + 1 )
         VAR _hasWindow = NOT ISBLANK ( _last ) && _start >= _first && _end <= _last
+        VAR _exclude = [_Exclude Zero Sales Days]
         RETURN
             SWITCH (
                 TRUE (),
@@ -562,12 +665,12 @@ DEFINE
                 NOT _hasWindow, BLANK (),
                 _g = 1,
                     CALCULATE (
-                        STDEVX.S ( VALUES ( dim_date[week_start_date] ), COALESCE ( [Net Revenue], 0 ) ),
+                        STDEVX.S ( FILTER ( VALUES ( dim_date[week_start_date] ), NOT _exclude || [Net Revenue] <> 0 ), COALESCE ( [Net Revenue], 0 ) ),
                         REMOVEFILTERS ( dim_date ),
                         DATESBETWEEN ( dim_date[calendar_date], _start, _end )
                     ),
                 CALCULATE (
-                    STDEVX.S ( VALUES ( dim_date[month_start_date] ), COALESCE ( [Net Revenue], 0 ) ),
+                    STDEVX.S ( FILTER ( VALUES ( dim_date[month_start_date] ), NOT _exclude || [Net Revenue] <> 0 ), COALESCE ( [Net Revenue], 0 ) ),
                     REMOVEFILTERS ( dim_date ),
                     DATESBETWEEN ( dim_date[calendar_date], _start, _end )
                 )
@@ -584,7 +687,7 @@ DEFINE
         VAR _revenue = COALESCE ( [Net Revenue], 0 )
         RETURN
             IF (
-                NOT ISBLANK ( [Band Std Dev] ),
+                NOT ISBLANK ( [Band Std Dev] ) && NOT ( [_Exclude Zero Sales Days] && _revenue = 0 ),
                 SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
             )
     MEASURE '_Measures'[Statement Amount] =
@@ -595,6 +698,17 @@ DEFINE
         RETURN
             SWITCH (
                 TRUE (),
+                _type = "heading",
+                    IF (
+                        NOT ISEMPTY (
+                            CALCULATETABLE (
+                                fct_financial_statements,
+                                REMOVEFILTERS ( dim_statement_line ),
+                                dim_statement_line[statement] = _stmt
+                            )
+                        ),
+                        0
+                    ),
                 _stmt = "BS" || _type = "closing", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _last ),
                 _type = "opening", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _first ),
                 SUM ( fct_financial_statements[amount_eur] )
@@ -615,6 +729,91 @@ DEFINE
                         SUM ( fct_financial_statements[amount_local] )
                     )
             )
+    MEASURE '_Measures'[Margin Line Value] =
+        VAR _calc = SELECTEDVALUE ( 'Margin Lines'[Calculation] )
+        VAR _line = SELECTEDVALUE ( 'Margin Lines'[Line Order] )
+        RETURN
+            SWITCH (
+                _calc,
+                "Gross",
+                    SWITCH ( _line, 1, [Net Revenue], 2, - [Cost of Goods Sold], 3, [Gross Margin], 4, [Gross Margin %] ),
+                "Gross 30d",
+                    SWITCH ( _line, 1, [Net Revenue 30d], 2, [Gross Margin 30d] - [Net Revenue 30d], 3, [Gross Margin 30d], 4, [Gross Margin % 30d] ),
+                "Net",
+                    SWITCH (
+                        _line,
+                        1, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL10" } ),
+                        2, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL20" } ),
+                        3, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL25" } ),
+                        4, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL30", "PL40", "PL50", "PL55" } ),
+                        5, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL70", "PL80" } ),
+                        6, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL90" } ),
+                        7, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL95" } ),
+                        8, DIVIDE ( CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL95" } ), CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL10" } ) )
+                    )
+            )
+    MEASURE '_Measures'[Margin Line Amount] =
+        VAR _v = [Margin Line Value]
+        RETURN
+            IF (
+                ISBLANK ( _v ),
+                [_Blank Text],
+                IF ( SELECTEDVALUE ( 'Margin Lines'[Line Kind] ) = "percent", FORMAT ( _v, "0.0%" ), FORMAT ( _v, "#,0.00 €" ) )
+            )
+    MEASURE '_Measures'[Title: Avg unit price] =
+        "Avg unit price"
+    MEASURE '_Measures'[Title: Change] =
+        "Change"
+    MEASURE '_Measures'[Title: Discount rate] =
+        "Discount rate"
+    MEASURE '_Measures'[Title: Gross margin] =
+        "Gross margin"
+    MEASURE '_Measures'[Title: Implied rate] =
+        "Implied rate"
+    MEASURE '_Measures'[Title: In EUR] =
+        "In EUR"
+    MEASURE '_Measures'[Title: In local currency] =
+        "In local currency"
+    MEASURE '_Measures'[Title: Last 30 days] =
+        "Last 30 days"
+    MEASURE '_Measures'[Title: List price] =
+        "List price"
+    MEASURE '_Measures'[Title: Lower band] =
+        "Lower band"
+    MEASURE '_Measures'[Title: Net revenue] =
+        "Net revenue"
+    MEASURE '_Measures'[Title: Position] =
+        "Position"
+    MEASURE '_Measures'[Title: Rolling avg] =
+        "Rolling avg"
+    MEASURE '_Measures'[Title: Rolling mean] =
+        "Rolling mean"
+    MEASURE '_Measures'[Title: Share of chain] =
+        "Share of chain"
+    MEASURE '_Measures'[Title: Std deviation] =
+        "Std deviation"
+    MEASURE '_Measures'[Title: Units sold] =
+        "Units sold"
+    MEASURE '_Measures'[Title: Units, 30d] =
+        "Units, 30d"
+    MEASURE '_Measures'[Title: Upper band] =
+        "Upper band"
+    MEASURE '_Measures'[Title: vs previous 30 days] =
+        "vs previous 30 days"
+    MEASURE '_Measures'[Title: Customers] =
+        "Customers"
+    MEASURE '_Measures'[Title: Order value] =
+        "Order value"
+    MEASURE '_Measures'[Title: Orders] =
+        "Orders"
+    MEASURE '_Measures'[Title: Per store/day] =
+        "Per store/day"
+    MEASURE '_Measures'[Title: Prior 30 days] =
+        "Prior 30 days"
+    MEASURE '_Measures'[Title: Revenue share] =
+        "Revenue share"
+    MEASURE '_Measures'[Title: vs rolling avg] =
+        "vs rolling avg"
 
 EVALUATE
 SUMMARIZECOLUMNS (

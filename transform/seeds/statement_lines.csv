@@ -14,6 +14,7 @@ PL,PL80,Finance costs,80,detail,,
 PL,PL85,Profit before tax,85,subtotal,10,80
 PL,PL90,Income tax expense,90,detail,,
 PL,PL95,Profit for the period,95,total,10,90
+BS,BS05,Assets,5,heading,,
 BS,BS10,Property plant and equipment,10,detail,,
 BS,BS15,Investments in subsidiaries,15,detail,,
 BS,BS19,Total non-current assets,19,subtotal,10,15
@@ -22,6 +23,7 @@ BS,BS30,Trade and other receivables,30,detail,,
 BS,BS40,Cash and cash equivalents,40,detail,,
 BS,BS49,Total current assets,49,subtotal,20,40
 BS,BS50,Total assets,50,total,10,40
+BS,BS55,Equity and liabilities,55,heading,,
 BS,BS60,Share capital,60,detail,,
 BS,BS62,Retained earnings,62,detail,,
 BS,BS64,Profit for the year,64,detail,,

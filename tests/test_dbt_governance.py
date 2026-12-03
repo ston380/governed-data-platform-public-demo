@@ -150,7 +150,10 @@ def test_every_seed_is_in_the_yaml():
 
 def test_the_power_bi_exposure_lists_every_imported_table():
     tables_dir = ROOT / "powerbi" / "SalesDemo.SemanticModel" / "definition" / "tables"
-    imported = {p.stem for p in tables_dir.glob("*.tmdl")} - {"_Measures", "Granularity"}
+    # Calculated tables (_Measures, the Granularity parameter, Margin Lines) live in the model, not in dbt.
+    imported = {
+        p.stem for p in tables_dir.glob("*.tmdl") if "= calculated" not in p.read_text(encoding="utf-8")
+    }
     exposure = _load(DBT / "models" / "exposures.yml")["exposures"][0]
     refs = {re.fullmatch(r"ref\('(\w+)'\)", d).group(1) for d in exposure["depends_on"]}
     assert refs == imported

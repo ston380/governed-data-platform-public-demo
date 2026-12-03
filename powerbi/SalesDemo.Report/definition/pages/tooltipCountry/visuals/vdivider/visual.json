@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "divider1",
+  "name": "vdivider",
   "position": {
-    "x": 40,
-    "y": 78,
-    "z": 4500,
-    "width": 280,
-    "height": 2,
-    "tabOrder": 4500
+    "x": 320,
+    "y": 16,
+    "z": 6000,
+    "width": 1,
+    "height": 308,
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "textbox",

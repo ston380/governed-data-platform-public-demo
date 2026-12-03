@@ -24,6 +24,8 @@ ref table Granularity
 ref table dim_legal_entity
 ref table dim_statement_line
 ref table fct_financial_statements
+ref table 'Margin Lines'
+ref table 'Zero Sales Days'
 
 ref cultureInfo en-GB
 

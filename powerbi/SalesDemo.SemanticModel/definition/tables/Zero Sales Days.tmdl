@@ -1,0 +1,37 @@
+/// Options for the Trends page toggle "Zero-sales days". Sales days only leaves days (and weeks or months) with no net
+/// revenue out of the Bollinger bands and the days above and below them. Read by [_Exclude Zero Sales Days].
+table 'Zero Sales Days'
+	lineageTag: 628ea10f-28d0-4492-aa12-f50bb71a56da
+
+	column 'Zero-sales days'
+		dataType: string
+		lineageTag: 969ad8a4-372b-4ba1-9757-9914aa588975
+		summarizeBy: none
+		sourceColumn: [Zero-sales days]
+		sortByColumn: 'Zero-sales days order'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Zero-sales days order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 91266ec2-b6cc-42e1-ac38-9173736a2656
+		summarizeBy: none
+		sourceColumn: [Zero-sales days order]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Zero Sales Days' = calculated
+		mode: import
+		source =
+				DATATABLE (
+				    "Zero-sales days", STRING, "Zero-sales days order", INTEGER,
+				    {
+				        { "All days", 1 },
+				        { "Sales days only", 2 }
+				    }
+				)
+
+	annotation PBI_Id = 3caaf761b85846c38ed8156e59fbdbee
+

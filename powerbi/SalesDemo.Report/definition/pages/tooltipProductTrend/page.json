@@ -3,8 +3,8 @@
   "name": "tooltipProductTrend",
   "displayName": "Tooltip: product trend",
   "displayOption": "ActualSize",
-  "height": 300,
-  "width": 360,
+  "height": 340,
+  "width": 640,
   "pageBinding": {
     "name": "tooltipProductTrendBinding",
     "type": "Tooltip",
@@ -18,8 +18,9 @@
             "solid": {
               "color": {
                 "expr": {
-                  "Literal": {
-                    "Value": "'#073642'"
+                  "ThemeDataColor": {
+                    "ColorId": 0,
+                    "Percent": 0
                   }
                 }
               }
@@ -28,7 +29,7 @@
           "transparency": {
             "expr": {
               "Literal": {
-                "Value": "0D"
+                "Value": "90D"
               }
             }
           }
@@ -61,5 +62,64 @@
     ]
   },
   "visibility": "HiddenInViewMode",
-  "type": "Tooltip"
+  "type": "Tooltip",
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "marginCalculation",
+        "displayName": "Margin calculation",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Margin Lines"
+              }
+            },
+            "Property": "Calculation"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "m",
+              "Entity": "Margin Lines",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "In": {
+                  "Expressions": [
+                    {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Source": "m"
+                          }
+                        },
+                        "Property": "Calculation"
+                      }
+                    }
+                  ],
+                  "Values": [
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'Gross 30d'"
+                        }
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "howCreated": "User"
+      }
+    ]
+  }
 }

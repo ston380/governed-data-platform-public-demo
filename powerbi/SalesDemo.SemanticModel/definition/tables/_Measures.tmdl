@@ -262,7 +262,20 @@ table _Measures
 		lineageTag: 4019790e-dced-412f-a2e9-9d7d95e5dea5
 
 	/// 30-day rolling mean of daily net revenue (centre line of the Bollinger bands).
-	measure 'Net Revenue 30d Avg' = DIVIDE ( [Net Revenue 30d], 30 )
+	measure 'Net Revenue 30d Avg' =
+			IF (
+			    [_Exclude Zero Sales Days],
+			    VAR _anchor = MIN ( MAX ( dim_date[calendar_date] ), [_Last Sales Date] )
+			    RETURN
+			        IF (
+			            NOT ISBLANK ( [Net Revenue 30d] ),
+			            CALCULATE (
+			                AVERAGEX ( FILTER ( DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ), [Net Revenue] <> 0 ), [Net Revenue] ),
+			                REMOVEFILTERS ( dim_date )
+			            )
+			        ),
+			    DIVIDE ( [Net Revenue 30d], 30 )
+			)
 		formatString: #,0.00 €
 		displayFolder: Time intelligence\Rolling
 		lineageTag: 392ff497-d565-47f9-afd5-2ba70d524cef
@@ -374,11 +387,18 @@ table _Measures
 			    NOT ISBLANK ( _last )
 			        && _minDate <= _last
 			        && INT ( _anchor - _first ) >= 29
+			VAR _exclude = [_Exclude Zero Sales Days]
 			RETURN
 			    IF (
 			        _hasWindow,
 			        CALCULATE (
-			            STDEVX.S ( DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ), COALESCE ( [Net Revenue], 0 ) ),
+			            STDEVX.S (
+			                FILTER (
+			                    DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ),
+			                    NOT _exclude || [Net Revenue] <> 0
+			                ),
+			                COALESCE ( [Net Revenue], 0 )
+			            ),
 			            REMOVEFILTERS ( dim_date )
 			        )
 			    )
@@ -405,7 +425,8 @@ table _Measures
 			VAR _revenue = COALESCE ( [Net Revenue], 0 )
 			RETURN
 			    IF (
-			        HASONEVALUE ( dim_date[calendar_date] ) && NOT ISBLANK ( _upper ),
+			        HASONEVALUE ( dim_date[calendar_date] ) && NOT ISBLANK ( _upper )
+			            && NOT ( [_Exclude Zero Sales Days] && _revenue = 0 ),
 			        SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
 			    )
 		formatString: +0;-0;0
@@ -432,16 +453,11 @@ table _Measures
 		displayFolder: Trends
 		lineageTag: 5cbd71e1-5784-44db-aff6-e16bb3c3a6d7
 
-	/// Up if last-30-day revenue grew 5% or more vs the 30 days before, Down if it fell 5% or more, else Flat.
-	measure 'Trend Indicator' =
-			VAR _growth = [Net Revenue 30d Growth %]
-			RETURN
-			    IF (
-			        NOT ISBLANK ( _growth ),
-			        SWITCH ( TRUE (), _growth >= 0.05, "▲ Up", _growth <= -0.05, "▼ Down", "► Flat" )
-			    )
+	/// Up if last-30-day revenue grew 5% or more vs the 30 days before, Down if it fell 5% or more, else Flat. The value is the growth itself and the format string shows the label, so the column sorts like the growth column: Up, Flat, Down when descending.
+	measure 'Trend Indicator' = [Net Revenue 30d Growth %]
 		displayFolder: Trends
 		lineageTag: 785fff76-526d-46a0-87c5-74e217c197ae
+		formatStringDefinition = VAR _growth = SELECTEDMEASURE () VAR _label = """" & SWITCH ( TRUE (), _growth >= 0.05, "▲ Up", _growth <= -0.05, "▼ Down", "► Flat" ) & """" RETURN _label & ";" & _label & ";" & _label
 
 	/// Hex colour for Trend Indicator (green up, red down, grey flat), for field-value conditional formatting.
 	measure 'Trend Color' =
@@ -450,7 +466,7 @@ table _Measures
 			    SWITCH (
 			        TRUE (),
 			        ISBLANK ( _growth ), "#839496",
-			        _growth >= 0.05, "#859900",
+			        _growth >= 0.05, "#73c94b",
 			        _growth <= -0.05, "#dc322f",
 			        "#839496"
 			    )
@@ -650,13 +666,29 @@ table _Measures
 			        [Net Revenue 30d Avg],
 			        IF (
 			            NOT ISBLANK ( _last ) && _start >= _first && _end <= _last,
-			            DIVIDE (
-			                CALCULATE (
-			                    [Net Revenue],
-			                    REMOVEFILTERS ( dim_date ),
-			                    DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+			            IF (
+			                [_Exclude Zero Sales Days],
+			                IF (
+			                    _g = 1,
+			                    CALCULATE (
+			                        AVERAGEX ( FILTER ( VALUES ( dim_date[week_start_date] ), [Net Revenue] <> 0 ), [Net Revenue] ),
+			                        REMOVEFILTERS ( dim_date ),
+			                        DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+			                    ),
+			                    CALCULATE (
+			                        AVERAGEX ( FILTER ( VALUES ( dim_date[month_start_date] ), [Net Revenue] <> 0 ), [Net Revenue] ),
+			                        REMOVEFILTERS ( dim_date ),
+			                        DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+			                    )
 			                ),
-			                _periods
+			                DIVIDE (
+			                    CALCULATE (
+			                        [Net Revenue],
+			                        REMOVEFILTERS ( dim_date ),
+			                        DATESBETWEEN ( dim_date[calendar_date], _start, _end )
+			                    ),
+			                    _periods
+			                )
 			            )
 			        )
 			    )
@@ -672,6 +704,7 @@ table _Measures
 			VAR _end = [_Period End]
 			VAR _start = IF ( _g = 1, _end - 55, EOMONTH ( _end, -6 ) + 1 )
 			VAR _hasWindow = NOT ISBLANK ( _last ) && _start >= _first && _end <= _last
+			VAR _exclude = [_Exclude Zero Sales Days]
 			RETURN
 			    SWITCH (
 			        TRUE (),
@@ -679,12 +712,12 @@ table _Measures
 			        NOT _hasWindow, BLANK (),
 			        _g = 1,
 			            CALCULATE (
-			                STDEVX.S ( VALUES ( dim_date[week_start_date] ), COALESCE ( [Net Revenue], 0 ) ),
+			                STDEVX.S ( FILTER ( VALUES ( dim_date[week_start_date] ), NOT _exclude || [Net Revenue] <> 0 ), COALESCE ( [Net Revenue], 0 ) ),
 			                REMOVEFILTERS ( dim_date ),
 			                DATESBETWEEN ( dim_date[calendar_date], _start, _end )
 			            ),
 			        CALCULATE (
-			            STDEVX.S ( VALUES ( dim_date[month_start_date] ), COALESCE ( [Net Revenue], 0 ) ),
+			            STDEVX.S ( FILTER ( VALUES ( dim_date[month_start_date] ), NOT _exclude || [Net Revenue] <> 0 ), COALESCE ( [Net Revenue], 0 ) ),
 			            REMOVEFILTERS ( dim_date ),
 			            DATESBETWEEN ( dim_date[calendar_date], _start, _end )
 			        )
@@ -742,10 +775,17 @@ table _Measures
 			    1, "Bands: 8-week rolling mean ±1 standard deviation of weekly totals. Complete weeks only; weeks outside the bands were unusually strong or weak.",
 			    2, "Bands: 6-month rolling mean ±1 standard deviation of monthly totals, shown once 6 complete months of history exist. Complete months only.",
 			    "Bands: 30-day rolling mean ±1 standard deviation. Days outside the bands were unusually strong or weak."
-			)
+			) & IF ( [_Exclude Zero Sales Days], " Zero-sales days are left out.", "" )
 		isHidden
 		displayFolder: Helpers
 		lineageTag: 5001f0ea-1795-4357-a897-6df1a29fc372
+
+	/// TRUE when the Trends page toggle "Zero-sales days" is set to Sales days only: days (and weeks or months) with no net revenue
+	/// then stay out of the Bollinger bands and the days above and below them. FALSE (All days) when nothing is selected.
+	measure '_Exclude Zero Sales Days' = SELECTEDVALUE ( 'Zero Sales Days'[Zero-sales days], "All days" ) = "Sales days only"
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 791fefdd-dde1-4c58-b571-a613d0275a18
 
 	/// The day, week or month in context as text, for tooltip headers: 14 November 2026, 17–23 November 2026 or November 2026.
 	measure 'Tooltip Period' =
@@ -884,7 +924,7 @@ table _Measures
 			VAR _revenue = COALESCE ( [Net Revenue], 0 )
 			RETURN
 			    IF (
-			        NOT ISBLANK ( [Band Std Dev] ),
+			        NOT ISBLANK ( [Band Std Dev] ) && NOT ( [_Exclude Zero Sales Days] && _revenue = 0 ),
 			        SWITCH ( TRUE (), _revenue > _upper, 1, _revenue < _lower, -1, 0 )
 			    )
 		formatString: +0;-0;0
@@ -892,7 +932,7 @@ table _Measures
 		lineageTag: 7f6aa86f-9d10-4ffe-a2d1-39cf840ec2ce
 
 	/// Headline colour of the Bollinger tooltip: green above the upper band, red below the lower band, else the revenue line's teal.
-	measure 'Band Color' = SWITCH ( [Band Signal], 1, "#859900", -1, "#dc322f", "#2aa198" )
+	measure 'Band Color' = SWITCH ( [Band Signal], 1, "#73c94b", -1, "#dc322f", "#2aa198" )
 		isHidden
 		displayFolder: Helpers
 		lineageTag: ef93dac9-2ba7-487a-a832-df85a81c3d68
@@ -951,7 +991,7 @@ table _Measures
 		displayFolder: Helpers
 		lineageTag: 0b168b98-060f-4d47-99d7-17a79848b1a2
 
-	/// A financial statement line in EUR. Income statement and cash flow lines add up the months in context; balance sheet lines and cash at end of period show the last month end, cash at beginning of period the first. With no single entity in context it is the group figure, eliminations included.
+	/// A financial statement line in EUR. Income statement and cash flow lines add up the months in context; balance sheet lines and cash at end of period show the last month end, cash at beginning of period the first. With no single entity in context it is the group figure, eliminations included. A heading row (Assets, Equity and liabilities) is 0 shown as empty text, so the matrix keeps the row wherever its statement has figures.
 	measure 'Statement Amount' =
 			VAR _type = SELECTEDVALUE ( dim_statement_line[line_type] )
 			VAR _stmt = SELECTEDVALUE ( dim_statement_line[statement] )
@@ -960,13 +1000,48 @@ table _Measures
 			RETURN
 			    SWITCH (
 			        TRUE (),
+			        _type = "heading",
+			            IF (
+			                NOT ISEMPTY (
+			                    CALCULATETABLE (
+			                        fct_financial_statements,
+			                        REMOVEFILTERS ( dim_statement_line ),
+			                        dim_statement_line[statement] = _stmt
+			                    )
+			                ),
+			                0
+			            ),
 			        _stmt = "BS" || _type = "closing", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _last ),
 			        _type = "opening", CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), fct_financial_statements[month_end_date] = _first ),
 			        SUM ( fct_financial_statements[amount_eur] )
 			    )
-		formatString: #,0.00 €
 		displayFolder: Financial statements
 		lineageTag: 747a0579-8fdc-401c-bc66-b41357f5b2f6
+		formatStringDefinition = IF ( SELECTEDVALUE ( dim_statement_line[line_type] ) = "heading", ";;;", "#,0.00 €" )
+
+	/// Background of a statement row, for conditional formatting: a band for subtotals and a stronger one for totals and cash at end of period. Blank (the matrix default) for detail lines and headings.
+	measure 'Statement Row Background' =
+			SWITCH (
+			    SELECTEDVALUE ( dim_statement_line[line_type] ),
+			    "subtotal", "#0b4a59",
+			    "total", "#124f60",
+			    "closing", "#124f60"
+			)
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 2fe2f131-24e5-49d1-a68c-a0b7dcba18d5
+
+	/// Font colour of a statement row, for conditional formatting: bright for subtotals, brightest for totals and cash at end of period. Blank (the matrix default) for detail lines.
+	measure 'Statement Row Font Color' =
+			SWITCH (
+			    SELECTEDVALUE ( dim_statement_line[line_type] ),
+			    "subtotal", "#eee8d5",
+			    "total", "#fdf6e3",
+			    "closing", "#fdf6e3"
+			)
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 25522bff-172a-44d2-91f6-d8665f32102c
 
 	/// The same line in the entity's own currency. Blank unless one legal entity (not the eliminations) is in context.
 	measure 'Statement Amount Local' =
@@ -1076,6 +1151,292 @@ table _Measures
 		isHidden
 		displayFolder: Helpers
 		lineageTag: fdd0dbea-3735-4181-a6b4-daeea4e1422d
+
+	/// Product cost of the completed orders in context, at the cost price valid on the order date (net revenue less gross margin).
+	measure 'Cost of Goods Sold' = [Net Revenue] - [Gross Margin]
+		formatString: #,0.00 €
+		displayFolder: Core
+		lineageTag: 0779ead3-86f5-4029-b799-d4b78df8938d
+
+	/// Rolling 30-day gross margin (same window as Net Revenue 30d).
+	measure 'Gross Margin 30d' =
+			VAR _maxDate = MAX ( dim_date[calendar_date] )
+			VAR _minDate = MIN ( dim_date[calendar_date] )
+			VAR _first = [_First Sales Date]
+			VAR _last = [_Last Sales Date]
+			VAR _anchor = MIN ( _maxDate, _last )
+			VAR _hasWindow =
+			    NOT ISBLANK ( _last )
+			        && _minDate <= _last
+			        && INT ( _anchor - _first ) >= 29
+			
+			RETURN
+			    IF (
+			        _hasWindow,
+			        CALCULATE ( [Gross Margin], REMOVEFILTERS ( dim_date ), DATESBETWEEN ( dim_date[calendar_date], _anchor - 29, _anchor ) )
+			    )
+		formatString: #,0.00 €
+		displayFolder: Time intelligence\Rolling
+		lineageTag: 1ad47c3a-c13e-4934-982b-b2394c07edbb
+
+	/// EUR amount in the financial statements of the subsidiary of the single country in context, over the whole months the selected dates touch. Ignores product, segment and channel filters (statements have no such link).
+	measure '_Country Statement EUR' =
+			VAR _from = MIN ( dim_date[calendar_date] )
+			VAR _to = MIN ( MAX ( dim_date[calendar_date] ), [_Last Sales Date] )
+			VAR _countries = VALUES ( dim_store[country_code] )
+			RETURN
+			    IF (
+			        COUNTROWS ( _countries ) = 1,
+			        CALCULATE (
+			            SUM ( fct_financial_statements[amount_eur] ),
+			            REMOVEFILTERS ( dim_date ),
+			            TREATAS ( _countries, dim_legal_entity[country_code] ),
+			            dim_legal_entity[is_parent] = FALSE (),
+			            fct_financial_statements[period_start_date] <= _to,
+			            fct_financial_statements[period_end_date] >= _from
+			        )
+			    )
+		formatString: #,0.00 €
+		isHidden
+		displayFolder: Helpers
+		lineageTag: d4e3a8f8-4a72-4376-ace3-7c12872a5ddc
+
+	/// Value of the margin calculation line in context (Margin Lines): sales gross margin, its 30-day version, or the country net margin from the statements. Deductions are negative.
+	measure 'Margin Line Value' =
+			VAR _calc = SELECTEDVALUE ( 'Margin Lines'[Calculation] )
+			VAR _line = SELECTEDVALUE ( 'Margin Lines'[Line Order] )
+			RETURN
+			    SWITCH (
+			        _calc,
+			        "Gross",
+			            SWITCH ( _line, 1, [Net Revenue], 2, - [Cost of Goods Sold], 3, [Gross Margin], 4, [Gross Margin %] ),
+			        "Gross 30d",
+			            SWITCH ( _line, 1, [Net Revenue 30d], 2, [Gross Margin 30d] - [Net Revenue 30d], 3, [Gross Margin 30d], 4, [Gross Margin % 30d] ),
+			        "Net",
+			            SWITCH (
+			                _line,
+			                1, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL10" } ),
+			                2, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL20" } ),
+			                3, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL25" } ),
+			                4, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL30", "PL40", "PL50", "PL55" } ),
+			                5, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL70", "PL80" } ),
+			                6, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL90" } ),
+			                7, CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL95" } ),
+			                8, DIVIDE ( CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL95" } ), CALCULATE ( [_Country Statement EUR], fct_financial_statements[line_code] IN { "PL10" } ) )
+			            )
+			    )
+		formatString: #,0.00
+		displayFolder: Margin calculation
+		lineageTag: d6b1a348-6061-4a3f-b55f-7ad620a9e4ef
+
+	/// Margin calculation line as table text: 12,345.67 € or 61.3%, or --- when there is no value.
+	measure 'Margin Line Amount' =
+			VAR _v = [Margin Line Value]
+			RETURN
+			    IF (
+			        ISBLANK ( _v ),
+			        [_Blank Text],
+			        IF ( SELECTEDVALUE ( 'Margin Lines'[Line Kind] ) = "percent", FORMAT ( _v, "0.0%" ), FORMAT ( _v, "#,0.00 €" ) )
+			    )
+		displayFolder: Margin calculation
+		lineageTag: aded21d8-5b94-4a63-a54f-03789fca9f0f
+
+	/// Font colour of a margin calculation line: muted deductions, bright totals, a green or red margin %.
+	measure 'Margin Line Color' =
+			VAR _kind = SELECTEDVALUE ( 'Margin Lines'[Line Kind] )
+			VAR _v = [Margin Line Value]
+			RETURN
+			    SWITCH (
+			        _kind,
+			        "deduction", "#93a1a1",
+			        "total", "#fdf6e3",
+			        "percent", IF ( ISBLANK ( _v ), "#93a1a1", IF ( _v < 0, "#dc322f", "#73c94b" ) ),
+			        "#eee8d5"
+			    )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 9182cbf3-b585-47ca-8f6a-276b140ef36a
+
+	/// Background of a margin calculation line: a lighter band behind totals.
+	measure 'Margin Line Background' = IF ( SELECTEDVALUE ( 'Margin Lines'[Line Kind] ) = "total", "#0b4a59", "#073642" )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: fd3cb5a8-8c4c-44df-82ab-846a03ee9b64
+
+	/// Heading of the margin panel in the product, category and country tooltips.
+	measure 'Tooltip Margin Heading' =
+			SWITCH (
+			    SELECTEDVALUE ( 'Margin Lines'[Calculation] ),
+			    "Gross", "GROSS MARGIN",
+			    "Gross 30d", "GROSS MARGIN · LAST 30 DAYS",
+			    "Net", "NET MARGIN · SUBSIDIARY",
+			    [_Blank Text]
+			)
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 009b92bb-fa85-4aad-919b-437d0780e59d
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Avg unit price' = "Avg unit price"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: e9c56efc-60d0-41c2-a4bd-11656d99b0ab
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Change' = "Change"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 25057631-d047-4ba3-a149-cc4009c9c1d4
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Discount rate' = "Discount rate"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 7b72cc9d-7e82-41bd-912d-d274b2220493
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Gross margin' = "Gross margin"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 1e2b40df-3b10-4aa5-bd4f-7b1f5856978b
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Implied rate' = "Implied rate"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 54c488b2-d59c-485c-8916-6cdfaeaf555e
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: In EUR' = "In EUR"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 406070e6-b91b-470a-8c10-caaad23952bc
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: In local currency' = "In local currency"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: f7695c3f-6f7d-4664-9419-49ab73929f57
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Last 30 days' = "Last 30 days"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 8bbf939e-65d7-490d-91ec-08d1f0aba35b
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: List price' = "List price"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: d7a02d65-dcc3-464c-9186-cd6be002438e
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Lower band' = "Lower band"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: ebdf8646-0619-478e-a8df-7b993c462954
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Net revenue' = "Net revenue"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 61b8647a-3e72-436e-bc61-d93e6dd86d55
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Position' = "Position"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 22b7fa11-d428-4402-8cfb-68639fa6de4c
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Rolling avg' = "Rolling avg"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: fe33bfb3-570b-4c44-b1a4-122498984cf6
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Rolling mean' = "Rolling mean"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: f1671551-c831-4326-b8ee-335e1e91ac40
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Share of chain' = "Share of chain"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 41459c71-5b3c-4114-9f59-f591ade72a24
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Std deviation' = "Std deviation"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 9965d88d-90a9-4b04-a6fe-a31073d4b069
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Units sold' = "Units sold"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 0ad0a11f-82e5-440c-9e14-6f417b27e986
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Units, 30d' = "Units, 30d"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 4ddde55b-1d45-4c44-bb06-2103a2b25bb5
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Upper band' = "Upper band"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: fa7b9bac-f77c-41d9-aa08-337266ea5e8f
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: vs previous 30 days' = "vs previous 30 days"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 8f5d7631-f3e8-4fed-8d9c-768f098e1398
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Customers' = "Customers"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 92283c89-c40c-4151-a515-731216ebdfee
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Order value' = "Order value"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 61c7077a-c33a-49b9-a05b-47a179b06a75
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Orders' = "Orders"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: bd0dc370-3d4f-4aa7-8482-03fd597958aa
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Per store/day' = "Per store/day"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 94e6cf57-4478-4c67-b975-7822450ff7c8
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Prior 30 days' = "Prior 30 days"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 9bf4ac83-2613-42b5-9301-fc466d66f64c
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Revenue share' = "Revenue share"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 6ce36fd6-0f44-4aa9-b068-5bed2aa001dd
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: vs rolling avg' = "vs rolling avg"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: e420b8d7-4f5b-4064-9d74-4ceffe375ffb
 
 	column Column
 		isHidden

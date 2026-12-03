@@ -3,7 +3,8 @@
 --
 -- Translation to EUR (IAS 21), done line by line here so that every later figure adds up:
 --   * income, expenses and cash flows: the ECB rate of the posting date (the actual rate, which
---     IAS 21 prefers to a monthly average);
+--     IAS 21 prefers to a monthly average). Sales and cost of goods sold carry the EUR amounts of
+--     fct_sales (gl_sales), so they match the sales report to the cent;
 --   * share capital and the parent's investments: the historical EUR amount paid in;
 --   * intercompany fees: the invoiced EUR amount, so both sides eliminate exactly;
 --   * opening retained earnings: the balancing figure, so the translation reserve starts at zero

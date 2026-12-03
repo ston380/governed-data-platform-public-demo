@@ -1,6 +1,6 @@
 # Governed data platform: public demo
 
-A production-style analytics platform on AWS, built end to end by **Westport Horizon LLC**. Every day it collects data from four sources, lands it in an Apache Iceberg lake on S3 and models it with dbt into a tested star schema. Power BI reads that star schema; the published report is refreshed by hand, so it can lag the daily data by several days.
+A production-style analytics platform on AWS, built end to end by **Westport Horizon LLC**. Every day it collects data from four sources, lands it in an Apache Iceberg lake on S3 and models it with dbt into a tested star schema and the consolidated financial statements of a nine-company group. Power BI reads those tables; the published report is refreshed by hand, so it can lag the daily data by several days.
 
 **See it in action:** https://demo.westporthorizon.com/
 - the Power BI report (a snapshot refreshed by hand, so it may be a few days behind the daily data),
@@ -10,7 +10,9 @@ A production-style analytics platform on AWS, built end to end by **Westport Hor
 ## What it shows
 - **Ingestion:** dlt pipelines for two public APIs (ECB exchange rates, Open-Meteo weather) and deterministic generators for the retail chain (49 stores, ~1,200 orders a day) and its ERP (nine legal entities: supplier invoices, payroll, fixed assets, financing).
 - **Lakehouse:** Apache Iceberg on S3, with the Glue Data Catalog and Athena engine v3. The layers are bronze (raw), silver (incremental `MERGE`, SCD2 history) and gold (star schema).
-- **Quality:** 95 dbt data tests on every run. Every change gets a full CI build in throwaway schemas.
+- **Quality:** 96 dbt data tests on every run, including checks that every journal and balance sheet balances, the two cash flow methods agree and statement revenue matches the sales report. Every change gets a full CI build in throwaway schemas.
+- **Finance:** every sale, supplier invoice, payroll run and asset becomes a general ledger entry. dbt builds the income statement, balance sheet and cash flow (direct and indirect) per company, with intercompany eliminations and euro translation (IAS 21).
+- **Reporting:** Power BI in Import mode, with three pages (Overview, Trends, Financials), 136 DAX measures and custom tooltips.
 - **Governance:**
   - one identity per role, with least privilege and its own Athena workgroup;
   - every column described and classified (public, internal, confidential, PII), with personal and confidential data hidden column by column through Lake Formation;
