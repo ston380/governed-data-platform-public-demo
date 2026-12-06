@@ -83,12 +83,16 @@ resource "aws_glue_catalog_database" "layer" {
 #   sde-demo           pipeline role (dlt, dbt, CI) and the data admin
 #   sde-demo-powerbi   Power BI reader
 #   sde-demo-analyst   analyst (DBeaver)
+#   sde-demo-chat      the showcase chat (chat.tf), when enabled
 locals {
-  athena_workgroups = {
-    pipeline = var.athena_workgroup
-    powerbi  = "${var.name_prefix}-powerbi"
-    analyst  = "${var.name_prefix}-analyst"
-  }
+  athena_workgroups = merge(
+    {
+      pipeline = var.athena_workgroup
+      powerbi  = "${var.name_prefix}-powerbi"
+      analyst  = "${var.name_prefix}-analyst"
+    },
+    var.chat_enabled ? { chat = "${var.name_prefix}-chat" } : {},
+  )
 }
 
 moved {
@@ -104,7 +108,7 @@ resource "aws_athena_workgroup" "sde" {
   configuration {
     enforce_workgroup_configuration    = true
     publish_cloudwatch_metrics_enabled = true
-    bytes_scanned_cutoff_per_query     = var.athena_bytes_scanned_cutoff
+    bytes_scanned_cutoff_per_query     = each.key == "chat" ? var.chat_bytes_scanned_cutoff : var.athena_bytes_scanned_cutoff
 
     engine_version {
       selected_engine_version = "Athena engine version 3"

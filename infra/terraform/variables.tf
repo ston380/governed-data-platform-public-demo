@@ -97,3 +97,46 @@ variable "budget_alert_email" {
   type        = string
   default     = ""
 }
+
+# Ask the data (chat.tf)
+variable "chat_enabled" {
+  description = "Deploy the showcase chat. Build its package first: uv run python scripts/build_chat.py"
+  type        = bool
+  default     = false
+}
+
+variable "chat_package" {
+  description = "Lambda zip built by scripts/build_chat.py."
+  type        = string
+  default     = "../../chat/dist/chat.zip"
+}
+
+variable "chat_allowed_origins" {
+  description = "Origins allowed to call the chat from a browser (CORS), e.g. the showcase site. Set in terraform.tfvars."
+  type        = list(string)
+  default     = []
+}
+
+variable "chat_model_id" {
+  description = "Bedrock inference profile for the chat. EU profiles keep processing in EU regions."
+  type        = string
+  default     = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+}
+
+variable "chat_questions_per_day" {
+  description = "Questions the chat answers per day for the whole site (cost cap, about $0.004 each)."
+  type        = number
+  default     = 30
+}
+
+variable "chat_questions_per_visitor" {
+  description = "Questions one visitor (hashed IP) may ask per day."
+  type        = number
+  default     = 10
+}
+
+variable "chat_bytes_scanned_cutoff" {
+  description = "Per-query scan limit of the chat's Athena workgroup, in bytes (100 MB)."
+  type        = number
+  default     = 104857600
+}

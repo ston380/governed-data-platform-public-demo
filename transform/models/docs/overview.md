@@ -81,6 +81,14 @@ build on them); the finance posting rules are `private` to the finance group.
   are filtered at ingestion, so a reload can't bring them back.
 - All processing and storage stay in the EU (AWS eu-west-1).
 
+## Semantic layer
+
+The core business metrics (net revenue, margin, orders, active customers, rolling 7- and 30-day
+figures and more) are defined once on the gold models, in MetricFlow semantic models and metrics,
+and can be queried by any dimension with `mf query`. 29 of the 36 metrics mirror a measure of the
+Power BI report; CI checks that every one of them matches SQL written from the report's definition.
+The time spine `metricflow_time_spine` ends on the last sales date. No personal data is exposed.
+
 ## Quality
 
 Data tests run on every build: uniqueness, not-null, accepted values, referential integrity, and

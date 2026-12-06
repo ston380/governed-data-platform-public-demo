@@ -38,3 +38,7 @@ powerbi/**/.pbi/cache.abf
 Thumbs.db
 .vscode/
 .idea/
+
+# chat Lambda package (scripts/build_chat.py)
+chat/build/
+chat/dist/

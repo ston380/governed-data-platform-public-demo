@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hallittu data-alusta · Westport Horizon Oy</title>
+<meta name="description" content="Hallittu, tuotantotasoinen analytiikka-alusta AWS:ssä: dlt, Apache Iceberg, Athena, dbt ja Power BI. Myyntianalytiikka ja konsernin tilinpäätöslaskelmat, sarakekohtainen tietosuoja, todennettu tietojen poisto ja käsittely vain EU:ssa.">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="fi" href="index.html">
+<link rel="icon" type="image/svg+xml" href="../assets/westport-anchor.svg">
+<link rel="stylesheet" href="../assets/westport-horizon.css">
+<link rel="stylesheet" href="../assets/westport-presentation.css">
+<style>
+  /* Light presentation theme ("Paper") from the Westport Horizon design system. */
+  :root {
+    --ink: var(--paper-ink); --ink-2: var(--paper-ink-2); --ink-3: var(--paper-ink-3);
+    --line: var(--paper-line); --panel: var(--paper-panel); --card: var(--paper-card);
+    --accent: var(--paper-accent); --accent-2: var(--paper-accent-2);
+    --bronze: var(--wph-bronze); --bronze-soft: var(--wph-bronze-soft);
+    --silver: var(--wph-silver); --silver-soft: var(--wph-silver-soft);
+    --gold: var(--wph-gold); --gold-soft: var(--wph-gold-soft);
+    --horizon: var(--wph-horizon-800);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); color: var(--ink); background: var(--paper-bg); -webkit-font-smoothing: antialiased; line-height: 1.6; }
+  a { color: var(--accent); }
+  a:hover { color: var(--wph-copper-900); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px)); }
+  section { padding-block: 64px; }
+  .eyebrow { font-family: var(--font-mono); font-size: 13px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .eyebrow::before { content: "// "; }
+  h1, h2, h3 { font-family: var(--font-sans); font-weight: 600; color: var(--ink); }
+  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; margin: 12px 0 18px; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.2; letter-spacing: -.015em; text-wrap: balance; margin: 8px 0 12px; }
+  h3 { font-size: 17px; margin-bottom: 6px; letter-spacing: -.005em; }
+  .lead { font-size: 18px; color: var(--ink-2); max-width: 66ch; text-wrap: pretty; }
+  p { text-wrap: pretty; }
+
+  /* top bar */
+  .top { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--paper-bg); z-index: 10; }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+  .top .wph-mark .wm { color: var(--paper-ink); }
+  .top nav { display: flex; gap: 22px; font-family: var(--font-mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+  .top nav a { color: var(--ink-2); text-decoration: none; transition: color .15s ease; }
+  .top nav a:hover { color: var(--accent); }
+  @media (max-width: 760px) { .top nav { display: none; } }
+
+  /* hero */
+  .hero { padding-block: 72px 52px; background: var(--paper-hero); }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .btn { display: inline-flex; align-items: center; padding: 12px 20px; border-radius: var(--r-md); font-family: var(--font-mono); font-weight: 500; font-size: 14px; letter-spacing: .03em; text-decoration: none; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+  .btn.primary { background: var(--wph-navy); color: var(--paper-bg); border: 1px solid var(--wph-navy); }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); color: var(--paper-bg); }
+  .btn.ghost { border: 1px solid var(--line); color: var(--ink); background: var(--card); }
+  .btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 44px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--paper-radius); padding: 14px 16px; }
+  .stat .v { font-family: var(--font-mono); font-size: 26px; font-weight: 600; color: var(--accent); letter-spacing: -.01em; }
+  .stat .k { font-size: 13px; color: var(--ink-3); line-height: 1.4; }
+  @media (max-width: 900px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+
+  /* flow */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 28px; }
+  .step { border-radius: 12px; padding: 20px; border: 1px solid var(--b, var(--line)); background: var(--s, var(--panel)); position: relative; min-width: 0; }
+  .step .n { width: 30px; height: 30px; border-radius: 50%; background: var(--c, var(--accent)); color: var(--paper-bg); font-family: var(--font-mono); font-weight: 600; display: grid; place-items: center; font-size: 14px; margin-bottom: 12px; }
+  .step p { font-size: 14.5px; color: var(--ink-2); }
+  .step .tools { margin-top: 10px; font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-2); }
+  @media (max-width: 900px) { .flow { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .flow { grid-template-columns: 1fr; } }
+
+  /* governance */
+  .alt { background: var(--panel); border-block: 1px solid var(--line); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; border-top: 5px solid var(--c, var(--accent)); min-width: 0; }
+  .card p { font-size: 14.5px; color: var(--ink-2); }
+  @media (max-width: 900px) { .grid3 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .grid3 { grid-template-columns: 1fr; } }
+
+  /* report */
+  .intro-aside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 40px; align-items: start; }
+  .callout { background: var(--step-source-soft); border: 1px solid var(--step-source-line); border-left: 5px solid var(--wph-horizon-800); border-radius: 12px; padding: 18px 20px; }
+  .callout-label { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--wph-horizon-800); margin-bottom: 8px; }
+  .callout p { font-size: 14.5px; color: var(--ink-2); }
+  .callout p + p { margin-top: 10px; }
+  @media (max-width: 900px) { .intro-aside { grid-template-columns: 1fr; gap: 24px; } }
+  .report { margin-top: 24px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: var(--paper-shadow-embed); }
+  .report iframe { display: block; width: 100%; aspect-ratio: 16 / 9.6; border: 0; max-width: 100%; }
+  .report .bar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--line); }
+
+  /* explore */
+  .links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 28px; }
+  .link { display: block; text-decoration: none; color: inherit; border: 1px solid var(--line); border-radius: 12px; padding: 22px; background: var(--card); transition: border-color .15s ease, transform .15s ease; }
+  .link:hover { border-color: var(--accent); transform: translateY(-2px); color: inherit; }
+  .link .tag { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-2); margin-bottom: 4px; }
+  .link p { font-size: 14.5px; color: var(--ink-2); margin-top: 4px; }
+  @media (max-width: 700px) { .links { grid-template-columns: 1fr; } }
+
+  /* stack */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chip { font-family: var(--font-mono); font-size: 12.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); }
+
+  /* contact: a navy band, the one dark surface on the page */
+  .contact { background: var(--wph-navy); color: var(--fg); border-radius: 16px; padding: 40px; }
+  .contact .eyebrow { color: var(--wph-copper); }
+  .contact h2 { color: var(--wph-copper-200); }
+  .contact p { color: var(--fg-2); max-width: 68ch; }
+  .contact p + p { margin-top: 10px; }
+  .contact b { color: var(--fg); }
+  .contact .ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  .contact .way { padding: 12px 18px; border-radius: var(--r-md); font-family: var(--font-mono); font-size: 14px; text-decoration: none; word-break: break-all; display: inline-flex; align-items: center; gap: 8px; transition: background-color .15s ease, border-color .15s ease; }
+  .contact .way.primary { background: var(--wph-copper); color: var(--wph-navy); border: 1px solid var(--wph-copper); }
+  .contact .way.primary:hover { background: var(--wph-copper-600); border-color: var(--wph-copper-600); color: var(--wph-navy); }
+  .contact .way.ghost { border: 1px solid var(--border-strong); color: var(--wph-copper); }
+  .contact .way.ghost:hover { border-color: var(--wph-copper); background: var(--accent-10); color: var(--wph-copper); }
+  .contact .way svg { flex: none; }
+  footer { padding-block: 28px 40px; font-size: 13px; color: var(--ink-3); }
+</style>
+<link rel="stylesheet" href="../assets/westport-editorial.css">
+<link rel="stylesheet" href="../ask.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wph-mark" href="#" aria-label="Westport Horizon"><img src="../assets/westport-anchor.svg" alt=""><span class="wm">Westport Horizon</span></a>
+    <nav>
+      <a href="#how">Toiminta</a>
+      <a href="#governance">Tiedonhallinta</a>
+      <a href="#report">Raportti</a>
+      <a href="#ask">Kysy datalta</a>
+      <a href="#explore">Tutustu</a>
+      <a href="#contact">Yhteystiedot</a>
+    </nav>
+    <div class="lang" role="navigation" aria-label="Language / Kieli"><a href="../index.html" lang="en" hreflang="en" title="In English"><svg viewBox="0 0 60 30" width="28" height="14" aria-hidden="true"><clipPath id="uk-a"><path d="M0,0v30h60V0z"/></clipPath><clipPath id="uk-b"><path d="M30,15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#uk-a)"><path d="M0,0v30h60V0z" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#uk-b)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></g></svg><span class="vh">English</span></a><a href="index.html" lang="fi" hreflang="fi" title="Suomeksi" aria-current="page"><svg viewBox="0 0 18 11" width="23" height="14" aria-hidden="true"><rect width="18" height="11" fill="#fff"/><rect x="5" width="3" height="11" fill="#002F6C"/><rect y="4" width="18" height="3" fill="#002F6C"/></svg><span class="vh">Suomi</span></a></div>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Data-alusta · demo</div>
+    <h1>Hallittu analytiikka-alusta,<br><span>raakadatasta johdon raportointiin</span></h1>
+    <p class="lead">Alusta kerää myynti- ja taloustiedot, valuuttakurssit ja säätiedot, tallentaa ne tallennusratkaisuun pilvessä ja jalostaa niistä testattuja, raportointivalmiita tietokantatauluja: myyntianalytiikka myymälätasolla ja konsolidoidut tilinpäätöslaskelmat konsernille. Henkilötietoja hallitaan sarake kerrallaan. Ne voidaan myös poistaa pyynnöstä, eivätkä ne koskaan poistu EU:sta. Alusta toimii itsenäisesti kahvikupin hinnalla kuukaudessa.</p>
+    <div class="cta">
+      <a class="btn primary" href="#report">Katso raportti</a>
+      <a class="btn ghost" href="../presentation.html" hreflang="en">Viiden minuutin esittely (EN)</a>
+      <a class="btn ghost" href="../technical-overview.html" hreflang="en">Tekninen katsaus (EN)</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v">4</div><div class="k">datalähdettä: 2 julkista rajapintaa, simuloidut kassa- ja ERP-järjestelmät</div></div>
+      <div class="stat"><div class="v">43</div><div class="k">taulua bronze-, silver- ja gold-kerroksissa</div></div>
+      <div class="stat"><div class="v">96</div><div class="k">testiä jokaisella ajolla</div></div>
+      <div class="stat"><div class="v">Päivittäin</div><div class="k">automaattinen ajo ilman manuaalisia vaiheita</div></div>
+      <div class="stat"><div class="v">EU</div><div class="k">kaikki käsittely Irlannissa (eu-west-1)</div></div>
+      <div class="stat"><div class="v">1,10–2,20 €</div><div class="k">AWS-kulut kuukaudessa tässä mittakaavassa</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="intro-aside">
+      <div>
+        <div class="eyebrow">Näin se toimii</div>
+        <h2>Neljä vaihetta joka päivä, ilman manuaalisia vaiheita</h2>
+        <p class="lead">Kuvitteellinen kahvila- ja leipomoketju: 49 myymälää kahdeksassa Euroopan maassa, noin 1 200 tilausta päivässä, yhdeksän yhtiön konserni ja seitsemän valuuttaa. Sama rakenne sopii mille tahansa yritykselle, jolla on operatiivista dataa ja raportointitarpeita.</p>
+      </div>
+      <aside class="callout" aria-label="Huomio asiakkaista">
+        <div class="callout-label">Huomio asiakkaista</div>
+        <p>Tiedämme, ettei oikea kahvila pysty tunnistamaan suurinta osaa asiakkaistaan edes kattavalla kanta-asiakasohjelmalla. Tämä on tekninen demo, joten pyydämme hieman mielikuvitusta.</p>
+      </aside>
+    </div>
+    <div class="flow">
+      <div class="step" style="--c:var(--step-source);--s:var(--step-source-soft);--b:var(--step-source-line)"><div class="n">1</div><h3>Kerää</h3><p>Uudet tilaukset, asiakkaat ja tuotteet, ostolaskut, palkat ja käyttöomaisuus sekä EKP:n viralliset valuuttakurssit ja päivittäinen sää jokaisesta myymäläkaupungista. Lataukset ovat inkrementaalisia, ja ne voi ajaa turvallisesti uudelleen.</p><div class="tools">dlt · Python</div></div>
+      <div class="step" style="--c:var(--bronze);--s:var(--bronze-soft);--b:var(--wph-bronze-line)"><div class="n">2</div><h3>Tallenna</h3><p>Muuttumaton raakakopio avoimen tiedostomuodon datajärvessä: jokainen lataus on jäljitettävissä, historia säilyy, eikä mitään ole sidottu yhteen toimittajaan.</p><div class="tools">S3 · Apache Iceberg · Glue</div></div>
+      <div class="step" style="--c:var(--silver);--s:var(--silver-soft);--b:var(--wph-silver-line)"><div class="n">3</div><h3>Puhdista ja mallinna</h3><p>Kaksoiskappaleet poistetaan, tietotyypit yhtenäistetään ja historia säilytetään. Niistä rakennetaan tähtimalli, jossa hinnat, asiakassegmentit ja valuuttakurssit ovat tapahtumahetken mukaisia. Jokaisesta myynnistä ja ostolaskusta syntyy myös kirjanpitovienti, ja konsernin laskelmat rakennetaan niistä. Testataan jokaisella ajolla.</p><div class="tools">dbt · Athena · SQL</div></div>
+      <div class="step" style="--c:var(--gold);--s:var(--gold-soft);--b:var(--wph-gold-line)"><div class="n">4</div><h3>Raportoi</h3><p>Myynti, kate, asiakkaat ja trendit sekä konsernin tilinpäätöslaskelmat Power BI:ssä: 136 liiketoimintamittaria nopealla tuodulla datalla, eikä yksikään klikkaus maksa kyselykuluja. Itse raportti päivitetään käsin, ei päivittäin.</p><div class="tools">Power BI · DAX</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="governance" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">Tiedonhallinta sisäänrakennettuna, ei laastarina jälkikäteen</div>
+    <h2>Valmis henkilötiedoille jo ennen kuin niitä tulee</h2>
+    <p class="lead">Jokainen alla oleva kontrolli on toteutettu, automatisoitu ja todennettu tässä esimerkkiympäristössä.</p>
+    <div class="grid3">
+      <div class="card" style="--c:var(--rule-1)"><h3>Luokitellut sarakkeet</h3><p>Jokainen sarake on kuvattu ja luokiteltu julkiseksi, sisäiseksi, luottamukselliseksi tai henkilötiedoksi. Analyytikot voivat tehdä kyselyjä kaikkiin kerroksiin, mutta Lake Formation piilottaa henkilötiedot ja luottamukselliset sarakkeet, kuten palkat ja lainaehdot. Uudet taulut pysyvät suljettuina, kunnes ne on luokiteltu.</p></div>
+      <div class="card" style="--c:var(--rule-2)"><h3>Oikeus tulla unohdetuksi</h3><p>Yksi komento poistaa asiakkaan jokaisesta kerroksesta, versiohistoriasta ja tallennustiedostoista sekä todentaa poiston. Uudelleenlataukset eivät tuo tietoja takaisin.</p></div>
+      <div class="card" style="--c:var(--rule-3)"><h3>Datan säilytyssäännöt</h3><p>Passiiviset asiakkaat ja vanhentuneet profiiliversiot poistuvat automaattisesti viikoittain. Myyntihistoria säilyy, mutta ilman sen takana olevaa henkilöä.</p></div>
+      <div class="card" style="--c:var(--rule-4)"><h3>Prosessointi vain EU:ssa</h3><p>Tallennus, kyselyt ja jokainen dataa käsittelevä automaattinen työ ajetaan yhdellä AWS-alueella Irlannissa. Raporteissa ei ole lainkaan nimiä tai sähköpostiosoitteita.</p></div>
+      <div class="card" style="--c:var(--rule-5)"><h3>Rajatut käyttöoikeudet</h3><p>Jokaisella roolilla (latausputki, analyytikko, BI-lukija, ylläpitäjä) on oma identiteetti, oma kyselytyöryhmä ja oma tulostallennus. Vuotanut avain paljastaa vain yhden roolin.</p></div>
+      <div class="card" style="--c:var(--rule-6)"><h3>Datasopimukset</h3><p>Raportointikerros on julkaistu sopimus: sarakkeiden nimet ja tyypit on lukittu, jokaisella taululla on omistaja, ja raportin rikkova muutos pysähtyy ennen kuin se päätyy tuotantoon. Automaatio käyttää lyhytikäisiä tunnisteita, ei koskaan tallennettuja salaisuuksia.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="report">
+  <div class="wrap">
+    <div class="intro-aside">
+      <div>
+        <div class="eyebrow">Raportti</div>
+        <h2>Yksi raportti myymälän myynnistä konsernin tilinpäätökseen</h2>
+        <p class="lead">Overview- ja Trends-sivut seuraavat koko ketjua: liikevaihto ja kate euroina seitsemän eri valuutan myynnistä, asiakassegmentit sekä myymälöiden ja tuotteiden tulos päivän, viikon tai kuukauden tarkkuudella. Financials-sivu näyttää tuloslaskelman, taseen ja rahavirtalaskelmat jokaiselle yhtiölle, konsernin sisäiset eliminoinnit ja konsolidoidut konsernitason tilinpäätöstiedot kuukausittain. Tilinpäätösten liikevaihto täsmää myyntisivuihin sentilleen, ja se tarkistetaan jokaisella ajolla. Klikkaile itse: tämä on aito raportti synteettisellä datalla. Tämä esimerkkiraportti on vain englanniksi.</p>
+      </div>
+      <aside class="callout" aria-label="Huomio ajantasaisuudesta">
+        <div class="callout-label">Huomio ajantasaisuudesta</div>
+        <p>Alustan data päivittyy automaattisesti joka aamu. Tämä julkaistu raportti ei: jotta demo pysyy lähes ilmaisena, se päivitetään käsin. Raportti voi siis olla useita päiviä jäljessä uusimmasta datasta.</p>
+        <p>Tuotannossa Athena syöttäisi dataa Power BI:hin ajastetusti hallinnoidun yhdyskäytävän kautta. Jos BI on keskeisessä roolissa ja usea käyttäjä tekee kyselyjä tiheämmin päivittyvään dataan, tietovarasto natiivilla Power BI -connectorilla, kuten Snowflake, poistaa yhdyskäytävän tarpeen kokonaan.</p>
+      </aside>
+    </div>
+    <div class="report">
+      <iframe title="Westport Coffeen myyntiraportti (Power BI)" src="https://app.powerbi.com/view?r=eyJrIjoiYTRjMzY5NjktMWI1OS00ZjgzLThhODMtYjRmNjE4MzFiMzIzIiwidCI6ImM5YTZlNGU3LTZjMTAtNDI2ZS1hMjc3LTY2MzNkNDk5ODY5NSJ9&amp;pageName=overview" allowfullscreen loading="lazy"></iframe>
+      <div class="bar"><span>Power BI -raportti synteettisellä datalla: käsin päivitetty tilannekuva, joten se voi olla useita päiviä vanha</span><a href="https://app.powerbi.com/view?r=eyJrIjoiYTRjMzY5NjktMWI1OS00ZjgzLThhODMtYjRmNjE4MzFiMzIzIiwidCI6ImM5YTZlNGU3LTZjMTAtNDI2ZS1hMjc3LTY2MzNkNDk5ODY5NSJ9&amp;pageName=overview" target="_blank" rel="noopener">Avaa koko näytölle ↗</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="ask">
+  <div class="wrap">
+    <div class="intro-aside">
+      <div>
+        <div class="eyebrow">Kysy datalta</div>
+        <h2>Kysy omin sanoin, saat hallitut luvut</h2>
+        <p class="lead">Kysy kahvilaketjun myynnistä, katteesta, asiakkaista, myymälöistä tai säästä. Tekoälymalli (Claude) ei vastaa itse: se vain valitsee semanttisen kerroksen määritellyistä mittareista, joiden määritelmät ovat samat kuin raportin mittareissa. MetricFlow kirjoittaa SQL:n näistä määritelmistä, ja kysely ajetaan tuotannon kultakerroksen tauluihin. Jokainen vastaus näyttää, mitä valittiin, ja täsmälleen ajetun SQL:n. Mittareiden nimet ovat englanniksi kuten raportissa.</p>
+      </div>
+      <aside class="callout" aria-label="Miten tämä pysyy turvallisena">
+        <div class="callout-label">Miten tämä pysyy turvallisena</div>
+        <p>Malli ei voi kirjoittaa SQL:ää eikä keksiä lukuja: se voi vain valita nimiä kiinteästä listasta. Kysely ajetaan vain lukuoikeuksin, ja se näkee ainoastaan raportointikerroksen, joten henkilötietoihin ei pääse käsiksi.</p>
+        <p>Kysymyksiä ei tallenneta, ja käsittely pysyy EU:ssa. Päivittäisten kysymysten määrä on rajattu, jotta demo pysyy lähes ilmaisena, joten se voi välillä olla levossa.</p>
+      </aside>
+    </div>
+    <div class="ask" data-url="https://vdf2mnkoxpxoseyxgjdaxu3jg40pjyyu.lambda-url.eu-west-1.on.aws/" data-lang="fi">
+      <form>
+        <input type="text" name="q" maxlength="300" autocomplete="off" placeholder="esim. Liikevaihto alueittain ja kuukausittain" aria-label="Kysymyksesi">
+        <button type="submit">Kysy</button>
+      </form>
+      <div class="examples" aria-label="Esimerkkikysymyksiä">
+        <button type="button">Missä maassa oli suurin liikevaihto viime kuussa?</button>
+        <button type="button">Kateprosentti tuoteryhmittäin</button>
+        <button type="button">Tilaukset ja keskiostos viikoittain</button>
+        <button type="button">Myydäänkö sadepäivinä enemmän vai vähemmän, maittain?</button>
+        <button type="button">Palautusprosentti myyntikanavittain</button>
+      </div>
+      <div class="answer" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="explore" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">Tutustu</div>
+    <h2>Vilkaise pellin alle</h2>
+    <div class="links">
+      <a class="link" href="../presentation.html" hreflang="en"><div class="tag">Päättäjille · 6 sivua + työkaluopas · englanniksi</div><h3>Alustan esittely</h3><p>Mitä alusta tekee, sen työkalut, päivittäinen ajo, miten myynnistä syntyy tilinpäätöslaskelmia ja miten alusta pysyy testattuna, turvallisena ja edullisena.</p></a>
+      <a class="link" href="../technical-overview.html" hreflang="en"><div class="tag">Datatiimeille · 25 sivua · englanniksi</div><h3>Tekninen katsaus</h3><p>Arkkitehtuuri, datan sijainti, tiedon alkuperä sarakkeen tarkkuudella, tapahtumahetken mukainen mallinnus, pääkirja ja konsolidointi, laadunvarmistus sekä tiedonhallinnan rakenne.</p></a>
+      <a class="link" href="../dbt-docs/index.html" hreflang="en"><div class="tag">Interaktiivinen · englanniksi</div><h3>Tiedon alkuperä ja mallien dokumentaatio</h3><p>Jokainen taulu, sarake ja testi sekä alkuperäkaavio lähteestä raporttiin. dbt tuottaa sen suoraan tuotannon malleista.</p></a>
+      <a class="link" href="https://github.com/ston380/governed-data-platform-public-demo"><div class="tag">Lähdekoodi</div><h3>Koodi</h3><p>Latausputket, dbt-mallit ja -testit, Terraform ja CI-työnkulut. Jaettu katseltavaksi.</p></a>
+    </div>
+    <div class="chips">
+      <span class="chip">dlt</span><span class="chip">Amazon S3</span><span class="chip">Apache Iceberg</span><span class="chip">AWS Glue</span><span class="chip">Amazon Athena</span><span class="chip">AWS Lake Formation</span><span class="chip">dbt Core</span><span class="chip">Terraform</span><span class="chip">GitHub Actions</span><span class="chip">AWS CodeBuild</span><span class="chip">Power BI</span>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap">
+    <div class="contact">
+      <div class="eyebrow">Demon jälkeen</div>
+      <h2>Kevyestä alusta yritystason data-alustaan</h2>
+      <p>Tämä demo on tarkoituksenmukaisesti kevyt: täydellinen, hallittu data-alusta parin euron kuukausikuluilla. Se demonstroi, mitä hyvin suunnitellulla alustalla saa aikaan rajallisellakin budjetilla.</p>
+      <p>Westport Horizon Oy toimittaa myös raskaampia <b>yritystason data-alustoja Snowflakeen</b> ja muille johtaville data-alustoille, sillä skaalautuvuudella, tietoturvalla ja vaatimustenmukaisuudella, jota suuremmat organisaatiot tarvitsevat.</p>
+      <p>Tarvitsetpa myyntiraportointia, konsernin talousraportointia tai muuta analytiikkaa, rakennamme data-alustan liiketoimintasi ympärille: hallittuna ensimmäisestä päivästä alkaen ja dokumentoituna, jotta oma tiimisi voi ottaa ylläpidon haltuun. Jutellaanko lisää juuri teidän datasta?</p>
+      <div class="ways">
+        <a class="way primary" href="mailto:vesa.valinen@westporthorizon.com"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>vesa.valinen@westporthorizon.com</a>
+        <a class="way ghost" href="https://fi.linkedin.com/in/vesavalinen" target="_blank" rel="noopener">LinkedIn ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">Kaikki esitetty data on synteettistä: kahvilaketju ja sen asiakkaat on luotu ohjelmallisesti, valuuttakurssit ja säätiedot ovat oikeaa julkista dataa. © 2026 Westport Horizon Oy. Kaikki oikeudet pidätetään.</div>
+</footer>
+<script src="../ask.js" defer></script>
+</body>
+</html>

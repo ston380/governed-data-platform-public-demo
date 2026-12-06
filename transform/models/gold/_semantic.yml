@@ -1,0 +1,189 @@
+version: 2
+
+# Semantic layer (MetricFlow, open source): the governed definitions of the core business metrics
+# on the gold star schema. Query with `mf query` (see the operations guide). Power BI keeps its own
+# DAX model; the metrics here are the reference its core measures must agree with.
+#
+# Naming: entity and dimension names become unquoted SQL aliases, so never use a word Athena
+# reserves (order, date, ...). Dimensions are addressed through their entity, e.g. store__region.
+# Only public and internal columns are exposed; quasi-identifiers (customer city, birth year) are not.
+semantic_models:
+  - name: sales
+    description: Sales at order-line grain (fct_sales). EUR amounts use the daily ECB rate of the order date.
+    model: ref('fct_sales')
+    defaults:
+      agg_time_dimension: order_date
+    entities:
+      - name: order_line
+        type: primary
+        expr: order_line_id
+      - name: sales_order
+        type: foreign
+        expr: order_id
+      - name: customer
+        type: foreign
+        expr: customer_key
+      - name: product
+        type: foreign
+        expr: product_key
+      - name: store
+        type: foreign
+        expr: store_key
+    dimensions:
+      - name: order_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: channel
+        description: Sales channel (In store, Mobile app, Web).
+        type: categorical
+        expr: channel_name
+      - name: payment_method
+        type: categorical
+      - name: order_status
+        description: completed, returned or cancelled.
+        type: categorical
+      - name: is_completed
+        type: categorical
+      - name: is_guest
+        description: True for guest checkouts (the unknown customer member).
+        type: categorical
+        expr: customer_key = '-1'
+    measures:
+      - name: net_revenue_eur
+        description: Net revenue in EUR (completed orders only; 0 for returned and cancelled lines).
+        agg: sum
+      - name: gross_margin_eur
+        description: Gross margin in EUR (completed orders only).
+        agg: sum
+      - name: discount_amount_eur
+        description: Discounts in EUR on completed orders.
+        agg: sum
+        expr: case when is_completed then discount_amount_eur else 0 end
+      - name: units_sold
+        description: Units sold in completed orders.
+        agg: sum
+        expr: case when is_completed then quantity else 0 end
+      - name: completed_orders
+        description: Distinct completed orders.
+        agg: count_distinct
+        expr: case when is_completed then order_id end
+      - name: all_orders
+        description: Distinct orders whatever their status.
+        agg: count_distinct
+        expr: order_id
+      - name: returned_orders
+        description: Distinct returned orders.
+        agg: count_distinct
+        expr: case when order_status = 'returned' then order_id end
+      - name: active_customers
+        description: Distinct customers (not versions) with a completed order; guests are not counted.
+        agg: count_distinct
+        expr: case when is_completed and customer_key != '-1' then customer_id end
+      - name: guest_completed_orders
+        description: Distinct completed guest-checkout orders.
+        agg: count_distinct
+        expr: case when is_completed and customer_key = '-1' then order_id end
+
+  - name: customers
+    description: >
+      Customer profile versions (dim_customer, SCD Type 2). Sales join the version valid at the
+      time of the order, so customer__segment is the segment the customer had then.
+    model: ref('dim_customer')
+    entities:
+      - name: customer
+        type: primary
+        expr: customer_key
+    dimensions:
+      - name: segment
+        type: categorical
+      - name: age_band
+        type: categorical
+      - name: country_code
+        description: Customer's home country.
+        type: categorical
+      - name: marketing_opt_in
+        type: categorical
+
+  - name: products
+    description: Products with their current attributes (dim_product).
+    model: ref('dim_product')
+    entities:
+      - name: product
+        type: primary
+        expr: product_key
+    dimensions:
+      - name: product_name
+        type: categorical
+      - name: category
+        description: Menu category (Coffee, Tea, Pastry, Retail, ...).
+        type: categorical
+      - name: product_group
+        description: Beverages, Food or Retail.
+        type: categorical
+      - name: is_active
+        type: categorical
+
+  - name: stores
+    description: Stores (dim_store), 49 stores in 8 countries.
+    model: ref('dim_store')
+    entities:
+      - name: store
+        type: primary
+        expr: store_key
+    dimensions:
+      - name: store_name
+        type: categorical
+      - name: city
+        type: categorical
+      - name: country_code
+        type: categorical
+      - name: country_name
+        type: categorical
+      - name: region
+        description: Nordics or Rest of Europe.
+        type: categorical
+      - name: currency_code
+        description: Currency the store sells in.
+        type: categorical
+
+  - name: store_weather
+    description: Store x day weather with that day's sales (fct_daily_store_weather).
+    model: ref('fct_daily_store_weather')
+    defaults:
+      agg_time_dimension: weather_date
+    entities:
+      - name: store_day
+        type: primary
+        expr: store_key || '-' || cast(date_key as varchar)
+      - name: store
+        type: foreign
+        expr: store_key
+    dimensions:
+      - name: weather_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: temperature_band
+        description: Mean temperature band, numbered for sorting (1. Freezing to 4. Warm).
+        type: categorical
+      - name: is_rainy_day
+        description: True with at least 1 mm of precipitation.
+        type: categorical
+    measures:
+      - name: store_days
+        description: Store-days (one row per store and day).
+        agg: sum
+        expr: "1"
+      - name: store_day_net_revenue_eur
+        description: Net revenue in EUR on the store-days (completed orders).
+        agg: sum
+        expr: net_revenue_eur
+      - name: mean_temperature_c
+        description: Average of the daily mean temperatures, in degrees C.
+        agg: average
+        expr: temp_mean_c
+      - name: precipitation_mm
+        description: Total precipitation in mm.
+        agg: sum
+

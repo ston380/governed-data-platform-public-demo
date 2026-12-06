@@ -40,3 +40,8 @@ output "data_admin_user" {
   description = "IAM user with full rights on this project's Athena/Glue/S3 data (create its access key manually)"
   value       = aws_iam_user.data_admin.name
 }
+
+output "chat_url" {
+  description = "Function URL of the showcase chat: set as chat_url in showcase/config.json"
+  value       = var.chat_enabled ? aws_lambda_function_url.chat[0].function_url : null
+}

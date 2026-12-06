@@ -63,6 +63,15 @@ table fct_sales
 
 		annotation SummarizationSetBy = Automatic
 
+	column customer_id
+		dataType: string
+		isHidden
+		lineageTag: d6e8960c-d898-4666-9fe0-cc15e3a9056b
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
 	column product_key
 		dataType: string
 		lineageTag: 84937b2a-1e63-4653-ba99-4f0df1098c56

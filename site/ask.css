@@ -1,0 +1,35 @@
+/* "Ask the data": the chat over the semantic layer (ask.js). Uses the page's design tokens. */
+.ask { margin-top: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; box-shadow: var(--paper-shadow-embed); }
+.ask form { display: flex; gap: 10px; flex-wrap: wrap; }
+.ask input { flex: 1 1 320px; min-width: 0; font: inherit; font-size: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper-bg); color: var(--ink); }
+.ask input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.ask button { font-family: var(--font-mono); font-size: 14px; font-weight: 500; letter-spacing: .03em; padding: 12px 22px; border-radius: var(--r-md); border: 1px solid var(--wph-navy); background: var(--wph-navy); color: var(--paper-bg); cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+.ask button:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+.ask button:disabled { opacity: .55; cursor: progress; }
+.ask .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ask .examples button { font-family: var(--font-sans); font-size: 13.5px; font-weight: 400; letter-spacing: 0; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); }
+.ask .examples button:hover:not(:disabled) { border-color: var(--accent); background: var(--panel); color: var(--accent); }
+.ask .answer { margin-top: 20px; }
+.ask .answer:empty { display: none; }
+.ask .msg { padding: 14px 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); font-size: 14.5px; }
+.ask .working { color: var(--ink-3); font-family: var(--font-mono); font-size: 13px; }
+.ask .working::after { content: ""; animation: ask-dots 1.2s steps(4, end) infinite; }
+@keyframes ask-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+@media (prefers-reduced-motion: reduce) { .ask .working::after { animation: none; content: "..."; } }
+.ask .title { font-weight: 600; font-size: 16px; }
+.ask .period { color: var(--ink-3); font-size: 13px; margin-top: 2px; }
+.ask .chosen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ask .chosen span { font-family: var(--font-mono); font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); cursor: help; }
+.ask .chosen .m { border-color: var(--wph-gold-line); background: var(--gold-soft); }
+.ask .table { overflow-x: auto; margin-top: 14px; }
+.ask table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.ask th { text-align: left; font-weight: 600; font-size: 12.5px; color: var(--ink-3); border-bottom: 1px solid var(--line); padding: 6px 10px; white-space: nowrap; }
+.ask td { padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ask th.num, .ask td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.ask td.bar { width: 30%; min-width: 80px; }
+.ask td.bar i { display: block; height: 10px; border-radius: 3px; background: var(--gold); min-width: 2px; }
+.ask td.bar i.neg { background: var(--bronze); }
+.ask details { margin-top: 14px; }
+.ask summary { cursor: pointer; font-family: var(--font-mono); font-size: 13px; color: var(--accent-2); }
+.ask pre { margin-top: 8px; max-height: 360px; overflow: auto; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; padding: 12px 14px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); }
+.ask .note { margin-top: 14px; font-size: 12.5px; color: var(--ink-3); }

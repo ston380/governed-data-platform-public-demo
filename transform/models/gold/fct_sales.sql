@@ -50,6 +50,8 @@ joined as (
         o.order_date,
         o.ordered_at,
         coalesce(c.customer_key, '-1') as customer_key,
+        -- from dim_customer, so an erased customer becomes GUEST when dim_customer+ is rebuilt
+        coalesce(c.customer_id, 'GUEST') as customer_id,
         l.product_id as product_key,
         o.store_id as store_key,
         o.channel,

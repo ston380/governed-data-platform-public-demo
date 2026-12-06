@@ -219,3 +219,16 @@ main .contact .eyebrow::before { background: var(--wph-copper); }
 main .contact h2 { color: #FFFFFF; max-width: calc(100% - 120px); }
 main .contact .way { border-radius: 0; font-family: var(--ed-body); font-weight: 600; }
 body:has(> main) footer { color: var(--ed-ink-3); }
+
+/* language switch: flags only, the current language framed, the other one a link */
+.top .wrap { gap: 22px; }
+.top nav { margin-left: auto; }
+.lang { display: flex; align-items: center; gap: 8px; flex: none; }
+.lang a { display: block; line-height: 0; padding: 4px; border: 1px solid transparent; opacity: .55; transition: opacity .15s ease, border-color .15s ease; }
+.lang a:hover, .lang a:focus-visible { opacity: 1; border-color: var(--ed-line); }
+.lang a[aria-current="page"] { opacity: 1; border-color: var(--ed-ink-3); pointer-events: none; }
+.lang svg { display: block; height: 14px; width: auto; box-shadow: 0 0 0 1px rgba(20, 33, 42, .12); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 760px) { .lang { margin-left: auto; } }
+/* Finnish words run longer: the hero figures get a little less room per character */
+html[lang="fi"] main .stat .v { font-size: clamp(20px, 2.05vw, 27px); }

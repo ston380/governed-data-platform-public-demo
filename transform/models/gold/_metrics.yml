@@ -1,0 +1,332 @@
+version: 2
+
+# Metrics of the semantic layer (semantic models in _semantic.yml). Each metric names the Power BI
+# measure it mirrors in meta.power_bi_measure; CI checks that they agree (tests/test_semantic_layer.py).
+# Presentation logic (Bollinger bands, tooltip titles, labels, the granularity-dependent rolling
+# average) and shares of a grand total (REMOVEFILTERS) stay in DAX only.
+#
+# Rolling metrics (7d, 30d, MTD) use period_agg: last, so a week or month shows the window ending
+# on its last day, as in Power BI. The time spine (metricflow_time_spine) ends on the last sales
+# date, so windows and offsets stop there too, like _Last Sales Date in Power BI. Unlike Power BI,
+# a rolling metric is not blank before a full window of history exists (the first 6 or 29 days).
+# Ratios built in a derived expr cast to double: Athena's decimal division keeps only 2 decimals.
+metrics:
+  # ===== Core
+  - name: net_revenue
+    label: Net Revenue
+    description: Net revenue in EUR, completed orders only.
+    type: simple
+    type_params:
+      measure: net_revenue_eur
+    config: { meta: { power_bi_measure: Net Revenue, format: "#,0.00 €" } }
+
+  - name: gross_margin
+    label: Gross Margin
+    description: Net revenue less cost of goods, in EUR, completed orders only.
+    type: simple
+    type_params:
+      measure: gross_margin_eur
+    config: { meta: { power_bi_measure: Gross Margin, format: "#,0.00 €" } }
+
+  - name: gross_margin_pct
+    label: Gross Margin %
+    description: Gross margin as a share of net revenue.
+    type: ratio
+    type_params:
+      numerator: gross_margin
+      denominator: net_revenue
+    config: { meta: { power_bi_measure: Gross Margin %, format: "0.0%" } }
+
+  - name: cost_of_goods_sold
+    label: Cost of Goods Sold
+    description: Product cost of the completed orders, at the cost price valid on the order date.
+    type: derived
+    type_params:
+      expr: net_revenue - gross_margin
+      metrics: [{ name: net_revenue }, { name: gross_margin }]
+    config: { meta: { power_bi_measure: Cost of Goods Sold, format: "#,0.00 €" } }
+
+  - name: orders
+    label: Orders
+    description: Distinct completed orders.
+    type: simple
+    type_params:
+      measure: completed_orders
+    config: { meta: { power_bi_measure: Orders, format: "#,0" } }
+
+  - name: units_sold
+    label: Units Sold
+    description: Units sold in completed orders.
+    type: simple
+    type_params:
+      measure: units_sold
+    config: { meta: { power_bi_measure: Units Sold, format: "#,0" } }
+
+  - name: average_order_value
+    label: Average Order Value
+    description: Net revenue per completed order, in EUR.
+    type: ratio
+    type_params:
+      numerator: net_revenue
+      denominator: orders
+    config: { meta: { power_bi_measure: Average Order Value, format: "#,0.00 €" } }
+
+  - name: avg_unit_price
+    label: Avg Unit Price
+    description: Net revenue per unit sold, in EUR (after discounts).
+    type: ratio
+    type_params:
+      numerator: net_revenue
+      denominator: units_sold
+    config: { meta: { power_bi_measure: Avg Unit Price, format: "#,0.00 €" } }
+
+  - name: discount_amount
+    label: Discount Amount
+    description: Discounts in EUR on completed orders.
+    type: simple
+    type_params:
+      measure: discount_amount_eur
+    config: { meta: { power_bi_measure: Discount Amount, format: "#,0.00 €" } }
+
+  - name: discount_pct
+    label: Discount %
+    description: Discounts as a share of the gross amount before discounts (net revenue + discounts).
+    type: derived
+    type_params:
+      expr: cast(discount_amount as double) / nullif(net_revenue + discount_amount, 0)
+      metrics: [{ name: discount_amount }, { name: net_revenue }]
+    config: { meta: { power_bi_measure: Discount %, format: "0.0%" } }
+
+  - name: return_rate
+    label: Return Rate
+    description: Returned orders as a share of all orders, whatever their status.
+    type: ratio
+    type_params:
+      numerator: returned_orders
+      denominator: all_orders
+    config: { meta: { power_bi_measure: Return Rate, format: "0.0%" } }
+
+  - name: active_customers
+    label: Active Customers
+    description: Distinct customers (not profile versions) with a completed order; guests are not counted.
+    type: simple
+    type_params:
+      measure: active_customers
+    config: { meta: { power_bi_measure: Active Customers, format: "#,0" } }
+
+  - name: guest_order_share
+    label: Guest Order Share
+    description: Guest-checkout orders as a share of completed orders.
+    type: ratio
+    type_params:
+      numerator: guest_orders
+      denominator: orders
+    config: { meta: { power_bi_measure: Guest Order Share, format: "0.0%" } }
+
+  # ===== Time intelligence
+  - name: net_revenue_py
+    label: Net Revenue PY
+    description: Net revenue of the same period one year earlier.
+    type: derived
+    type_params:
+      expr: net_revenue_1y
+      metrics: [{ name: net_revenue, offset_window: 1 year, alias: net_revenue_1y }]
+    config: { meta: { power_bi_measure: Net Revenue PY, format: "#,0.00 €" } }
+
+  - name: net_revenue_yoy_pct
+    label: Net Revenue YoY %
+    description: Net revenue change against the same period one year earlier.
+    type: derived
+    type_params:
+      expr: cast(net_revenue - net_revenue_1y as double) / nullif(net_revenue_1y, 0)
+      metrics:
+        - { name: net_revenue }
+        - { name: net_revenue, offset_window: 1 year, alias: net_revenue_1y }
+    config: { meta: { power_bi_measure: Net Revenue YoY %, format: "0.0%" } }
+
+  - name: net_revenue_mtd
+    label: Net Revenue MTD
+    description: Net revenue from the start of the month to the day in context.
+    type: cumulative
+    type_params:
+      measure: net_revenue_eur
+      cumulative_type_params: { grain_to_date: month, period_agg: last }
+    config: { meta: { power_bi_measure: Net Revenue MTD, format: "#,0.00 €" } }
+
+  # ===== Rolling
+  - name: net_revenue_7d
+    label: Net Revenue 7d
+    description: Net revenue in the 7 days ending on the day in context.
+    type: cumulative
+    type_params:
+      measure: net_revenue_eur
+      cumulative_type_params: { window: 7 days, period_agg: last }
+
+  - name: net_revenue_7d_avg
+    label: Net Revenue 7d Avg
+    description: 7-day rolling mean of daily net revenue (days without sales count as 0).
+    type: derived
+    type_params:
+      expr: cast(net_revenue_7d as double) / 7
+      metrics: [{ name: net_revenue_7d }]
+    config: { meta: { power_bi_measure: Net Revenue 7d Avg, format: "#,0.00 €" } }
+
+  - name: net_revenue_vs_7d_avg_pct
+    label: Net Revenue vs 7d Avg %
+    description: Net revenue of the day relative to its 7-day rolling mean (positive = above the recent trend).
+    type: derived
+    type_params:
+      expr: (net_revenue - net_revenue_7d_avg) / nullif(net_revenue_7d_avg, 0)
+      metrics: [{ name: net_revenue }, { name: net_revenue_7d_avg }]
+    config: { meta: { power_bi_measure: Net Revenue vs 7d Avg %, format: "+0.0%;-0.0%;0.0%" } }
+
+  - name: net_revenue_30d
+    label: Net Revenue 30d
+    description: Net revenue in the 30 days ending on the day in context.
+    type: cumulative
+    type_params:
+      measure: net_revenue_eur
+      cumulative_type_params: { window: 30 days, period_agg: last }
+    config: { meta: { power_bi_measure: Net Revenue 30d, format: "#,0.00 €" } }
+
+  - name: net_revenue_30d_avg
+    label: Net Revenue 30d Avg
+    description: 30-day rolling mean of daily net revenue (days without sales count as 0).
+    type: derived
+    type_params:
+      expr: cast(net_revenue_30d as double) / 30
+      metrics: [{ name: net_revenue_30d }]
+    config: { meta: { power_bi_measure: Net Revenue 30d Avg, format: "#,0.00 €" } }
+
+  - name: net_revenue_prev_30d
+    label: Net Revenue Prev 30d
+    description: Net revenue in the 30 days before the current 30-day window (days 31-60 back).
+    type: derived
+    type_params:
+      expr: net_revenue_30d_earlier
+      metrics: [{ name: net_revenue_30d, offset_window: 30 days, alias: net_revenue_30d_earlier }]
+    config: { meta: { power_bi_measure: Net Revenue Prev 30d, format: "#,0.00 €" } }
+
+  - name: net_revenue_30d_growth_pct
+    label: Net Revenue 30d Growth %
+    description: Last 30 days against the 30 days before; like-for-like, unlike month-over-month on a partial month.
+    type: derived
+    type_params:
+      expr: cast(net_revenue_30d - net_revenue_30d_earlier as double) / nullif(net_revenue_30d_earlier, 0)
+      metrics:
+        - { name: net_revenue_30d }
+        - { name: net_revenue_30d, offset_window: 30 days, alias: net_revenue_30d_earlier }
+    config: { meta: { power_bi_measure: Net Revenue 30d Growth %, format: "0.0%" } }
+
+  - name: orders_30d
+    label: Orders 30d
+    description: Completed orders in the 30 days ending on the day in context.
+    type: cumulative
+    type_params:
+      measure: completed_orders
+      cumulative_type_params: { window: 30 days, period_agg: last }
+
+  - name: orders_30d_avg
+    label: Orders 30d Avg
+    description: 30-day rolling mean of completed orders per day.
+    type: derived
+    type_params:
+      expr: cast(orders_30d as double) / 30
+      metrics: [{ name: orders_30d }]
+    config: { meta: { power_bi_measure: Orders 30d Avg, format: "#,0.0" } }
+
+  - name: gross_margin_30d
+    label: Gross Margin 30d
+    description: Gross margin in the 30 days ending on the day in context.
+    type: cumulative
+    type_params:
+      measure: gross_margin_eur
+      cumulative_type_params: { window: 30 days, period_agg: last }
+    config: { meta: { power_bi_measure: Gross Margin 30d, format: "#,0.00 €" } }
+
+  - name: gross_margin_pct_30d
+    label: Gross Margin % 30d
+    description: 30-day gross margin over 30-day net revenue.
+    type: ratio
+    type_params:
+      numerator: gross_margin_30d
+      denominator: net_revenue_30d
+    config: { meta: { power_bi_measure: Gross Margin % 30d, format: "0.0%" } }
+
+  - name: average_order_value_30d
+    label: Average Order Value 30d
+    description: 30-day net revenue over 30-day completed orders (a ratio of sums, not an average of daily values).
+    type: ratio
+    type_params:
+      numerator: net_revenue_30d
+      denominator: orders_30d
+    config: { meta: { power_bi_measure: Average Order Value 30d, format: "#,0.00 €" } }
+
+  # ===== Weather
+  - name: revenue_per_store_day
+    label: Revenue per Store Day
+    description: Average net revenue of a store on one day, in EUR.
+    type: ratio
+    type_params:
+      numerator: store_day_revenue
+      denominator: store_days
+    config: { meta: { power_bi_measure: Revenue per Store Day, format: "#,0.00 €" } }
+
+  - name: avg_temperature_c
+    label: Avg Temperature (C)
+    description: Average of the stores' daily mean temperatures, in degrees C.
+    type: simple
+    type_params:
+      measure: mean_temperature_c
+    config: { meta: { power_bi_measure: Avg Temperature (C), format: "0.0" } }
+
+  - name: rainy_day_revenue_uplift_pct
+    label: Rainy Day Revenue Uplift %
+    description: Revenue per store day on rainy days against dry days.
+    type: derived
+    type_params:
+      expr: (rainy - dry) / nullif(dry, 0)
+      metrics:
+        - name: revenue_per_store_day
+          alias: rainy
+          filter: "{{ Dimension('store_day__is_rainy_day') }} = true"
+        - name: revenue_per_store_day
+          alias: dry
+          filter: "{{ Dimension('store_day__is_rainy_day') }} = false"
+    config: { meta: { power_bi_measure: Rainy Day Revenue Uplift %, format: "0.0%" } }
+
+  # ===== Building blocks (no Power BI measure of their own)
+  - name: all_orders
+    label: All Orders
+    description: Distinct orders whatever their status (completed, returned, cancelled).
+    type: simple
+    type_params:
+      measure: all_orders
+
+  - name: returned_orders
+    label: Returned Orders
+    description: Distinct returned orders.
+    type: simple
+    type_params:
+      measure: returned_orders
+
+  - name: guest_orders
+    label: Guest Orders
+    description: Distinct completed guest-checkout orders.
+    type: simple
+    type_params:
+      measure: guest_completed_orders
+
+  - name: store_days
+    label: Store Days
+    description: Store-days with weather data (one per store and day).
+    type: simple
+    type_params:
+      measure: store_days
+
+  - name: store_day_revenue
+    label: Store Day Revenue
+    description: Net revenue in EUR on the store-days of the weather table.
+    type: simple
+    type_params:
+      measure: store_day_net_revenue_eur

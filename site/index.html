@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Governed Data Platform · Westport Horizon LLC</title>
 <meta name="description" content="A governed, production-style analytics platform on AWS: dlt, Apache Iceberg, Athena, dbt and Power BI. Sales analytics and consolidated financial statements, with column-level privacy controls, verified erasure and EU-only processing.">
+<link rel="alternate" hreflang="en" href="index.html">
+<link rel="alternate" hreflang="fi" href="fi/index.html">
 <link rel="icon" type="image/svg+xml" href="assets/westport-anchor.svg">
 <link rel="stylesheet" href="assets/westport-horizon.css">
 <link rel="stylesheet" href="assets/westport-presentation.css">
@@ -116,6 +118,7 @@
   footer { padding-block: 28px 40px; font-size: 13px; color: var(--ink-3); }
 </style>
 <link rel="stylesheet" href="assets/westport-editorial.css">
+<link rel="stylesheet" href="ask.css">
 </head>
 <body>
 
@@ -126,9 +129,11 @@
       <a href="#how">How it works</a>
       <a href="#governance">Governance</a>
       <a href="#report">Report</a>
+      <a href="#ask">Ask the data</a>
       <a href="#explore">Explore</a>
       <a href="#contact">Contact</a>
     </nav>
+    <div class="lang" role="navigation" aria-label="Language / Kieli"><a href="index.html" lang="en" hreflang="en" title="In English" aria-current="page"><svg viewBox="0 0 60 30" width="28" height="14" aria-hidden="true"><clipPath id="uk-a"><path d="M0,0v30h60V0z"/></clipPath><clipPath id="uk-b"><path d="M30,15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#uk-a)"><path d="M0,0v30h60V0z" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#uk-b)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></g></svg><span class="vh">English</span></a><a href="fi/index.html" lang="fi" hreflang="fi" title="Suomeksi"><svg viewBox="0 0 18 11" width="23" height="14" aria-hidden="true"><rect width="18" height="11" fill="#fff"/><rect x="5" width="3" height="11" fill="#002F6C"/><rect y="4" width="18" height="3" fill="#002F6C"/></svg><span class="vh">Suomi</span></a></div>
   </div>
 </header>
 
@@ -213,6 +218,37 @@
   </div>
 </section>
 
+<section id="ask">
+  <div class="wrap">
+    <div class="intro-aside">
+      <div>
+        <div class="eyebrow">Ask the data</div>
+        <h2>Ask in plain language, get governed numbers</h2>
+        <p class="lead">Ask about the coffee chain's sales, margin, customers, stores or weather. An AI model (Claude) doesn't answer you itself: it only picks from the metrics defined in the semantic layer, the same definitions as the report's measures. MetricFlow writes the SQL from those definitions, and it runs on the live gold tables. Every answer shows what was chosen and the exact SQL.</p>
+      </div>
+      <aside class="callout" aria-label="How it stays safe">
+        <div class="callout-label">How it stays safe</div>
+        <p>The model can't write SQL or invent numbers: it can only choose names from a fixed list. The query runs under a read-only identity that sees the reporting layer only, so no personal data is in reach.</p>
+        <p>Questions aren't stored, and processing stays in the EU. Daily questions are capped to keep the demo nearly free, so it may be resting when you visit.</p>
+      </aside>
+    </div>
+    <div class="ask" data-url="https://vdf2mnkoxpxoseyxgjdaxu3jg40pjyyu.lambda-url.eu-west-1.on.aws/" data-lang="en">
+      <form>
+        <input type="text" name="q" maxlength="300" autocomplete="off" placeholder="e.g. Net revenue by region and month" aria-label="Your question">
+        <button type="submit">Ask</button>
+      </form>
+      <div class="examples" aria-label="Example questions">
+        <button type="button">Which country had the highest revenue last month?</button>
+        <button type="button">Gross margin % by product group</button>
+        <button type="button">Weekly orders and average order value</button>
+        <button type="button">Do rainy days sell more or less, by country?</button>
+        <button type="button">Return rate by sales channel</button>
+      </div>
+      <div class="answer" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
 <section id="explore" class="alt">
   <div class="wrap">
     <div class="eyebrow">Explore</div>
@@ -249,5 +285,6 @@
 <footer>
   <div class="wrap">All data shown is synthetic: the coffee chain and its customers are generated; exchange rates and weather are real public data. © 2026 Westport Horizon LLC. All rights reserved.</div>
 </footer>
+<script src="ask.js" defer></script>
 </body>
 </html>

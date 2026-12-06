@@ -29,7 +29,8 @@ jobs:
           fetch-depth: 0 # the change check below diffs against the base commit
       # dbt-build costs CodeBuild minutes (the free tier is 100 a month), so it runs only when the
       # change can affect what dbt builds: the dbt project, its Python dependencies, the catalog
-      # coverage script or this workflow. Power BI, docs and showcase changes skip it.
+      # coverage or semantic layer parity script, or this workflow. Power BI, docs and showcase
+      # changes skip it.
       - name: changes that need dbt-build
         id: changes
         env:
@@ -40,7 +41,7 @@ jobs:
           fi
           changed=$(git diff --name-only "$BASE" HEAD)
           echo "$changed"
-          if echo "$changed" | grep -qE '^(transform/|pyproject\.toml$|uv\.lock$|scripts/check_catalog_coverage\.py$|\.github/workflows/ci\.yml$)'; then
+          if echo "$changed" | grep -qE '^(transform/|pyproject\.toml$|uv\.lock$|scripts/check_catalog_coverage\.py$|scripts/check_semantic_parity\.py$|\.github/workflows/ci\.yml$)'; then
             echo "dbt=true" >> "$GITHUB_OUTPUT"
           else
             echo "dbt=false" >> "$GITHUB_OUTPUT"
@@ -75,7 +76,7 @@ jobs:
           fi
           state_dir=$(dirname "$(find prod-artifacts -name manifest.json | head -1)")
           uv run dbt ls --resource-type model --select state:modified --state "$state_dir" \
-            --warn-error-options '{"error": ["UnversionedBreakingChange"]}'
+            --warn-error-options '{"error": ["UnversionedBreakingChange"], "silence": ["MFConverterIssue"]}'
       - uses: hashicorp/setup-terraform@v4
       - name: terraform fmt / validate
         run: |
@@ -117,6 +118,14 @@ jobs:
       - name: dbt build (ci schemas)
         working-directory: transform
         run: uv run dbt deps && uv run dbt build
+      # The semantic layer on the ci tables: every semantic model, dimension, measure and metric
+      # runs against Athena (mf validate-configs), and the metrics match SQL written from the
+      # Power BI definitions (check_semantic_parity.py). About 3.5 CodeBuild minutes.
+      - name: semantic layer
+        working-directory: transform
+        run: |
+          uv run mf validate-configs
+          uv run python ../scripts/check_semantic_parity.py
       # every column Athena reports (ci models and the real bronze sources) must be documented
       # and classified in the YAML
       - name: catalog coverage

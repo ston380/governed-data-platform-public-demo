@@ -49,7 +49,7 @@ SILVER = "sde_silver"
 PROFILE_TABLES = [f"{BRONZE}.customers", f"{SILVER}.slv_customer_versions"]  # rows deleted
 ORDER_TABLES = [f"{BRONZE}.orders", f"{SILVER}.slv_orders"]  # customer_id set to null
 STAGING_PREFIXES = [f"{BRONZE}_staging/customers/", f"{BRONZE}_staging/orders/"]
-GOLD_CHECK = "sde_gold.dim_customer"
+GOLD_CHECKS = ["sde_gold.dim_customer", "sde_gold.fct_sales"]  # rebuilt by dbt, checked only
 
 CUSTOMER_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 REFERENCE = re.compile(r"^[\w .:/#-]{0,100}$")
@@ -213,7 +213,7 @@ def verify(lake: Lake, ids: list[str]) -> bool:
     """Absent now, absent in every retained snapshot, and no stray data files left in S3."""
     ok = True
     in_ids = f"customer_id in ({_ids_sql(ids)})"
-    for table in [*PROFILE_TABLES, *ORDER_TABLES, GOLD_CHECK]:
+    for table in [*PROFILE_TABLES, *ORDER_TABLES, *GOLD_CHECKS]:
         db, name = table.split(".")
         problems = []
         if n := lake.count(f"select count(*) from {table} where {in_ids}"):
@@ -225,9 +225,9 @@ def verify(lake: Lake, ids: list[str]) -> bool:
         files = {r[0]: r[1] for r in lake.q(f'select file_path, content from "{db}"."{name}$files"')}
         bucket, prefix = lake.location(table)
         stray = lake.keys(bucket, prefix + "data/") - files.keys()
-        if stray and table != GOLD_CHECK:
+        if stray and table not in GOLD_CHECKS:
             problems.append(f"{len(stray)} data file(s) in S3 not in the current snapshot")
-        if table != GOLD_CHECK and (deletes := sum(1 for c in files.values() if c != "0")):
+        if table not in GOLD_CHECKS and (deletes := sum(1 for c in files.values() if c != "0")):
             # dead row copies may sit behind delete files; `apply` rewrites them away
             print(f"note     {table}: {deletes} delete file(s) in the current snapshot")
         status = "; ".join(problems) or f"absent ({len(snapshots)} snapshot(s) checked)"

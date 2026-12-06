@@ -12,6 +12,12 @@ snapshot-paths: ["snapshots"]
 target-path: target
 clean-targets: [target, dbt_packages]
 
+flags:
+  warn_error_options:
+    # MFConverterIssue: dbt can't write rolling-window metrics to its Open Semantic Interchange
+    # export. The semantic layer is queried with MetricFlow, not through that export.
+    silence: [MFConverterIssue]
+
 vars:
   # first day of dim_date (keep it on or before SDE_START_DATE used by ingestion)
   dim_date_start: "2025-01-01"

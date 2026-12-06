@@ -96,6 +96,25 @@ models:
         data_type: boolean
         config: { meta: { sensitivity: public } }
 
+  - name: metricflow_time_spine
+    description: >
+      Time spine of the semantic layer (MetricFlow): one row per day from dim_date's first day to the
+      last sales date, so rolling and offset metrics stop where the data stops. A view.
+    config:
+      group: sales_analytics
+      access: protected
+      tags: [reference, semantic_layer]
+      meta: { domain: reference, consumers: semantic layer (mf query) }
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        description: The date.
+        data_type: timestamp(6)
+        granularity: day
+        config: { meta: { sensitivity: public }, tags: [key] }
+        data_tests: [unique, not_null]
+
   - name: dim_store
     description: Stores (Type 1), 49 stores in 8 countries.
     config:
@@ -326,6 +345,13 @@ models:
               arguments:
                 to: ref('dim_customer')
                 field: customer_key
+      - name: customer_id
+        description: >
+          {{ doc('customer_id') }} The customer across profile versions, for counting distinct customers;
+          GUEST for guest orders.
+        data_type: varchar
+        config: { meta: { sensitivity: internal }, tags: [key] }
+        data_tests: [not_null]
       - name: product_key
         description: Product sold. Joins dim_product.
         data_type: varchar

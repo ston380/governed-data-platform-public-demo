@@ -16,3 +16,7 @@ monthly_budget_usd = "5"
 github_owner_id = "12345678"
 # true once the GitHub connection is approved in the console (infra/terraform/codebuild.tf)
 github_connection_ready = false
+
+# Showcase chat (chat.tf): build the package first with `uv run python scripts/build_chat.py`
+chat_enabled         = false
+chat_allowed_origins = ["https://example.com"]
