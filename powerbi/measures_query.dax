@@ -822,6 +822,18 @@ DEFINE
         "Prior 30 days"
     MEASURE '_Measures'[Title: Revenue share] =
         "Revenue share"
+    MEASURE '_Measures'[Title: Revenue] =
+        "Revenue"
+    MEASURE '_Measures'[Title: EBITDA] =
+        "EBITDA"
+    MEASURE '_Measures'[Title: Net profit] =
+        "Net profit"
+    MEASURE '_Measures'[Title: Operating cash flow] =
+        "Operating cash flow"
+    MEASURE '_Measures'[Title: Total equity] =
+        "Total equity"
+    MEASURE '_Measures'[Title: Net debt] =
+        "Net debt"
     MEASURE '_Measures'[Title: vs rolling avg] =
         "vs rolling avg"
     MEASURE '_Measures'[Revenue] =

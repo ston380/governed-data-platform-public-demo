@@ -381,7 +381,7 @@
         <p>12 tables: the sales star schema and the financial statements, rebuilt in full each run.</p><div class="by">dbt-athena CTAS</div></div>
       <div class="chev">›</div>
       <div class="lay" style="--lc:var(--pc);--ls:var(--pc-soft)"><div class="name">Power BI</div><div class="what">SalesDemo.pbip</div>
-        <p>Import mode. 9 tables, 9 relationships, 186 measures, 3 pages, 6 tooltips.</p><div class="by">Athena ODBC 2.x</div></div>
+        <p>Import mode. 9 tables, 9 relationships, 192 measures, 4 pages, 7 tooltips.</p><div class="by">Athena ODBC 2.x</div></div>
     </div>
     <div class="g4">
       <div class="card" style="--c:var(--aws);--r:#3BBCE6"><div class="role">Storage and compute</div><div class="tool">S3 · Glue · Athena v3</div>
@@ -871,7 +871,7 @@ silver:
       <text class="tm" x="960" y="234">fct_daily_store_weather</text>
       <line x1="960" y1="252" x2="1136" y2="252" stroke="#7FC0DA"/>
       <text class="tm" x="960" y="276">Granularity</text><text class="tms" x="1048" y="276">field param</text>
-      <text class="tm" x="960" y="298">_Measures</text><text class="tms" x="1048" y="298">186 DAX</text>
+      <text class="tm" x="960" y="298">_Measures</text><text class="tms" x="1048" y="298">192 DAX</text>
       <text class="t2" x="960" y="330">3 report pages,</text>
       <text class="t2" x="960" y="348">6 tooltip pages</text>
       <text class="t2" x="960" y="380">Source: Athena ODBC,</text>
@@ -1000,9 +1000,9 @@ silver:
       <div style="display:flex; flex-direction:column; gap:12px;">
         <div class="g2">
           <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Semantic model · TMDL</div>
-            <ul><li>9 gold tables, 9 single-direction relationships</li><li><code>dim_date</code> marked as date table; auto date/time off</li><li>186 measures in 17 display folders</li><li><code>Granularity</code> field parameter: Daily, Weekly, Monthly</li><li><code>Zero Sales Days</code> toggle: bands over all days or sales days only</li></ul></div>
+            <ul><li>9 gold tables, 9 single-direction relationships</li><li><code>dim_date</code> marked as date table; auto date/time off</li><li>192 measures in 17 display folders</li><li><code>Granularity</code> field parameter: Daily, Weekly, Monthly</li><li><code>Zero Sales Days</code> toggle: bands over all days or sales days only</li></ul></div>
           <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Report · PBIR JSON</div>
-            <ul><li>Overview, Trends and Financial statements pages</li><li>6 hidden tooltip pages; three show a margin calculation</li><li>Westport Coffee theme and logo</li><li>Rules tested in CI: natural names, no (Blank) cards, real subtitles</li></ul></div>
+            <ul><li>Overview, Trends, Financial statements and Financial analysis pages</li><li>7 hidden tooltip pages; three show a margin calculation</li><li>Westport Coffee theme and logo</li><li>Rules tested in CI: natural names, no (Blank) cards, real subtitles</li></ul></div>
         </div>
         <div class="banner"><b>Governance by format:</b><span>the project is saved as <code>.pbip</code>. Model and report are text in git; data never is. <code>*.pbix</code> and <code>cache.abf</code> are git-ignored because they embed the imported rows.</span></div>
         <div class="banner warn"><b>Freshness:</b><span>data is as fresh as the last manual Refresh. Scheduled refresh in the Service would need Pro plus a gateway, and would move a copy into the Power BI tenant's region. <b>In production:</b> scheduled refresh through a managed gateway, or a warehouse with a native Power BI connector (e.g. Snowflake) where BI is central and queries are live.</span></div>

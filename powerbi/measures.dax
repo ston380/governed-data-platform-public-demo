@@ -1171,6 +1171,30 @@ Title: Revenue share =
     "Revenue share"
 
 // Tooltip card title (field value for the visual title).
+Title: Revenue =
+    "Revenue"
+
+// Tooltip card title (field value for the visual title).
+Title: EBITDA =
+    "EBITDA"
+
+// Tooltip card title (field value for the visual title).
+Title: Net profit =
+    "Net profit"
+
+// Tooltip card title (field value for the visual title).
+Title: Operating cash flow =
+    "Operating cash flow"
+
+// Tooltip card title (field value for the visual title).
+Title: Total equity =
+    "Total equity"
+
+// Tooltip card title (field value for the visual title).
+Title: Net debt =
+    "Net debt"
+
+// Tooltip card title (field value for the visual title).
 Title: vs rolling avg =
     "vs rolling avg"
 

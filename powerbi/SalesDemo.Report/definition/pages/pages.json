@@ -4,12 +4,14 @@
     "overview",
     "trends",
     "financials",
+    "financialAnalysis",
     "tooltipRevenueDay",
     "tooltipBollinger",
     "tooltipCountry",
     "tooltipCategory",
     "tooltipProductTrend",
-    "tooltipStatementLine"
+    "tooltipStatementLine",
+    "tooltipFinancialAnalysis"
   ],
   "activePageName": "overview",
   "landingPageName": "overview"

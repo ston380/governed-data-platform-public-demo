@@ -457,6 +457,7 @@ table _Measures
 	measure 'Trend Indicator' = [Net Revenue 30d Growth %]
 		displayFolder: Trends
 		lineageTag: 785fff76-526d-46a0-87c5-74e217c197ae
+
 		formatStringDefinition = VAR _growth = SELECTEDMEASURE () VAR _label = """" & SWITCH ( TRUE (), _growth >= 0.05, "▲ Up", _growth <= -0.05, "▼ Down", "► Flat" ) & """" RETURN _label & ";" & _label & ";" & _label
 
 	/// Hex colour for Trend Indicator (green up, red down, grey flat), for field-value conditional formatting.
@@ -780,13 +781,6 @@ table _Measures
 		displayFolder: Helpers
 		lineageTag: 5001f0ea-1795-4357-a897-6df1a29fc372
 
-	/// TRUE when the Trends page toggle "Zero-sales days" is set to Sales days only: days (and weeks or months) with no net revenue
-	/// then stay out of the Bollinger bands and the days above and below them. FALSE (All days) when nothing is selected.
-	measure '_Exclude Zero Sales Days' = SELECTEDVALUE ( 'Zero Sales Days'[Zero-sales days], "All days" ) = "Sales days only"
-		isHidden
-		displayFolder: Helpers
-		lineageTag: 791fefdd-dde1-4c58-b571-a613d0275a18
-
 	/// The day, week or month in context as text, for tooltip headers: 14 November 2026, 17–23 November 2026 or November 2026.
 	measure 'Tooltip Period' =
 			VAR _g = [_Granularity]
@@ -1017,31 +1011,8 @@ table _Measures
 			    )
 		displayFolder: Financial statements
 		lineageTag: 747a0579-8fdc-401c-bc66-b41357f5b2f6
+
 		formatStringDefinition = IF ( SELECTEDVALUE ( dim_statement_line[line_type] ) = "heading", ";;;", "#,0.00 €" )
-
-	/// Background of a statement row, for conditional formatting: a band for subtotals and a stronger one for totals and cash at end of period. Blank (the matrix default) for detail lines and headings.
-	measure 'Statement Row Background' =
-			SWITCH (
-			    SELECTEDVALUE ( dim_statement_line[line_type] ),
-			    "subtotal", "#0b4a59",
-			    "total", "#124f60",
-			    "closing", "#124f60"
-			)
-		isHidden
-		displayFolder: Helpers
-		lineageTag: 2fe2f131-24e5-49d1-a68c-a0b7dcba18d5
-
-	/// Font colour of a statement row, for conditional formatting: bright for subtotals, brightest for totals and cash at end of period. Blank (the matrix default) for detail lines.
-	measure 'Statement Row Font Color' =
-			SWITCH (
-			    SELECTEDVALUE ( dim_statement_line[line_type] ),
-			    "subtotal", "#eee8d5",
-			    "total", "#fdf6e3",
-			    "closing", "#fdf6e3"
-			)
-		isHidden
-		displayFolder: Helpers
-		lineageTag: 25522bff-172a-44d2-91f6-d8665f32102c
 
 	/// The same line in the entity's own currency. Blank unless one legal entity (not the eliminations) is in context.
 	measure 'Statement Amount Local' =
@@ -1437,6 +1408,73 @@ table _Measures
 		isHidden
 		displayFolder: Helpers\Titles
 		lineageTag: e420b8d7-4f5b-4064-9d74-4ceffe375ffb
+
+	/// Background of a statement row, for conditional formatting: a band for subtotals and a stronger one for totals and cash at end of period. Blank (the matrix default) for detail lines and headings.
+	measure 'Statement Row Background' =
+			SWITCH (
+			    SELECTEDVALUE ( dim_statement_line[line_type] ),
+			    "subtotal", "#0b4a59",
+			    "total", "#124f60",
+			    "closing", "#124f60"
+			)
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 2fe2f131-24e5-49d1-a68c-a0b7dcba18d5
+
+	/// Font colour of a statement row, for conditional formatting: bright for subtotals, brightest for totals and cash at end of period. Blank (the matrix default) for detail lines.
+	measure 'Statement Row Font Color' =
+			SWITCH (
+			    SELECTEDVALUE ( dim_statement_line[line_type] ),
+			    "subtotal", "#eee8d5",
+			    "total", "#fdf6e3",
+			    "closing", "#fdf6e3"
+			)
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 25522bff-172a-44d2-91f6-d8665f32102c
+
+	/// TRUE when the Trends page toggle "Zero-sales days" is set to Sales days only: days (and weeks or months) with no net revenue
+	/// then stay out of the Bollinger bands and the days above and below them. FALSE (All days) when nothing is selected.
+	measure '_Exclude Zero Sales Days' = SELECTEDVALUE ( 'Zero Sales Days'[Zero-sales days], "All days" ) = "Sales days only"
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 791fefdd-dde1-4c58-b571-a613d0275a18
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Revenue' = "Revenue"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: c17ed606-97a6-4811-8b6e-a2b339515bdb
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: EBITDA' = "EBITDA"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 543d4516-6188-4230-a359-84a5597a7f60
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Net profit' = "Net profit"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 8313d884-747e-4963-8a19-d162e0c8ca1e
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Operating cash flow' = "Operating cash flow"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 9f54d74f-11ed-415f-86a1-99999da1885e
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Total equity' = "Total equity"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 6e8df2c3-7c0b-42bc-bc0f-45902ce4ff5d
+
+	/// Tooltip card title (field value for the visual title).
+	measure 'Title: Net debt' = "Net debt"
+		isHidden
+		displayFolder: Helpers\Titles
+		lineageTag: 9e1cbcac-c309-4061-9f41-a4d239d30374
 
 	/// Sum of the financial-statement lines in context in EUR, whatever statement the report selects. Base of the flow measures in Financial analysis (income statement and cash flows add up over months).
 	measure '_FS Flow EUR' = CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), REMOVEFILTERS ( dim_statement_line ) )
