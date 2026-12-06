@@ -276,11 +276,11 @@
   <div class="stats">
     <div class="stat"><div class="v">4</div><div class="k">data sources: two generated, two real public APIs</div></div>
     <div class="stat"><div class="v">3</div><div class="k">data layers: raw, clean, report-ready</div></div>
-    <div class="stat"><div class="v">96</div><div class="k">automatic data tests on each run</div></div>
+    <div class="stat"><div class="v">99</div><div class="k">automatic data tests on each run</div></div>
     <div class="stat"><div class="v">136</div><div class="k">business measures in the Power BI model</div></div>
     <div class="stat"><div class="v">$1.20–2.40</div><div class="k">cloud cost per month. All other tools are free</div></div>
   </div>
-  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>1 / 6</span></div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>1 / 7</span></div>
 </section>
 
 <!-- ======================= 2. ARCHITECTURE ======================= -->
@@ -402,7 +402,7 @@
     <div class="note"><span class="i">2</span><span><b>No servers.</b> Athena starts only when a query runs. There is no cluster to maintain or pay for.</span></div>
     <div class="note"><span class="i">3</span><span><b>Fast reports.</b> Power BI imports the gold tables. A click in a report does not send a query to the cloud. The report is refreshed by hand, so it can be a few days behind the daily data.</span></div>
   </div>
-  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>2 / 6</span></div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>2 / 7</span></div>
 </section>
 
 <!-- ======================= 3. TECH STACK ======================= -->
@@ -466,7 +466,7 @@
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7F5942" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
     <span><b>Only AWS costs money.</b> All other tools are free or open source.</span>
   </div>
-  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>3 / 6</span></div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>3 / 7</span></div>
 </section>
 
 <!-- ======================= 4. DATA FLOW ======================= -->
@@ -548,11 +548,11 @@
       <div class="tl-step"><div class="dot">2</div><b>Collect</b><span>New sales, ERP data, rates and weather into bronze</span></div>
       <div class="tl-step"><div class="dot">3</div><b>Clean</b><span>Apply deletion requests, merge new data into silver</span></div>
       <div class="tl-step"><div class="dot">4</div><b>Model</b><span>Rebuild the star schema and the statements</span></div>
-      <div class="tl-step"><div class="dot">5</div><b>Test</b><span>96 data tests and freshness checks</span></div>
+      <div class="tl-step"><div class="dot">5</div><b>Test</b><span>99 data tests and freshness checks</span></div>
       <div class="tl-step"><div class="dot">6</div><b>Document</b><span>Rebuild the data documentation</span></div>
     </div>
   </div>
-  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>4 / 6</span></div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>4 / 7</span></div>
 </section>
 
 <!-- ======================= 5. FINANCE ======================= -->
@@ -607,10 +607,64 @@
     <div class="choice"><b>Checked on every run</b><span>Every entry balances, the balance sheet balances, revenue matches the sales report.</span></div>
   </div>
   <div class="banner" style="margin-top:14px"><b>Need to know:</b> salaries and loan terms are confidential, and analysts can't see them. Reports see only totals per company, store and month.</div>
-  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>5 / 6</span></div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>5 / 7</span></div>
 </section>
 
-<!-- ======================= 6. QUALITY, SECURITY, COST ======================= -->
+<!-- ======================= 6. METRICS ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Metrics</div>
+    <h2>One definition of each metric</h2>
+    <p class="lead">Revenue, margin and the other business metrics are defined once, as code, in a semantic layer. The report, scripts and AI tools all get the same answer, and visitors to the website can ask in plain language.</p>
+  </div>
+  <div class="panel-title">How a question on the website gets its answer</div>
+  <div class="layers" style="grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr;">
+    <div class="layer" style="--lc:#20677F;--ls:#D8EDF5">
+      <div class="name">Question</div>
+      <div class="what">In plain words</div>
+      <p>A visitor asks in English or Finnish, for example: which country had the highest revenue last month?</p>
+      <div class="by">on the website</div>
+    </div>
+    <div class="chev"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d="M3 3l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="layer" style="--lc:#8E5634;--ls:#F2DCCB">
+      <div class="name">Choose</div>
+      <div class="what">Names from a list</div>
+      <p>An AI model (Claude) picks the metrics, the breakdown and the period from the semantic layer's list. It can't write SQL or make up numbers.</p>
+      <div class="by">Amazon Bedrock, EU</div>
+    </div>
+    <div class="chev"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d="M3 3l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="layer" style="--lc:#3D4A53;--ls:#DCE4E9">
+      <div class="name">SQL</div>
+      <div class="what">From the definitions</div>
+      <p>The semantic layer turns the chosen metrics into SQL, the same way every time.</p>
+      <div class="by">MetricFlow</div>
+    </div>
+    <div class="chev"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d="M3 3l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="layer" style="--lc:#7A5C17;--ls:#F3E6C4">
+      <div class="name">Answer</div>
+      <div class="what">From the gold layer</div>
+      <p>Athena runs the query on the report-ready tables. The page shows the numbers, what was chosen and the SQL.</p>
+      <div class="by">Amazon Athena</div>
+    </div>
+  </div>
+  <div class="reports" style="margin-top:16px">
+    <div class="panel-title">What the semantic layer holds</div>
+    <div class="rp-grid" style="grid-template-columns: repeat(3, 1fr);">
+      <div class="rp"><b>36 metrics</b><span>Revenue, margin, orders, customers and returns, last year and month to date, 7- and 30-day rolling figures, and the weather's effect on sales.</span></div>
+      <div class="rp"><b>20 ways to slice them</b><span>Store, country and region, product group, the customer's segment at the time of the order, sales channel, and day, week, month, quarter or year.</span></div>
+      <div class="rp"><b>The report's numbers</b><span>29 metrics match a Power BI measure. Every change compares the two, so they can't drift apart.</span></div>
+    </div>
+  </div>
+  <div class="choices" style="margin-top:16px">
+    <div class="choice"><b>The model only picks</b><span>It chooses names from a fixed list. Nothing it writes is shown.</span></div>
+    <div class="choice"><b>Read-only, gold only</b><span>The chat has its own identity and sees no personal data.</span></div>
+    <div class="choice"><b>Capped and cheap</b><span>30 questions a day, under half a cent each.</span></div>
+    <div class="choice"><b>Kept in the EU</b><span>The model runs in EU regions, the data in Ireland. Questions aren't stored.</span></div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>6 / 7</span></div>
+</section>
+
+<!-- ======================= 7. QUALITY, SECURITY, COST ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Operations</div>
@@ -622,12 +676,13 @@
         <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
         <b>Tested</b>
       </div>
-      <div class="big">96 <small>data tests on each run</small></div>
+      <div class="big">99 <small>data tests on each run</small></div>
       <ul>
         <li>Tests check keys, links between tables, value ranges and order totals.</li>
         <li>Each code change gets a full test build in temporary databases. The live data does not change.</li>
         <li>An alert shows when a source stops sending new data.</li>
         <li>Style checks for Python, SQL, Terraform and the Power BI report run on each change.</li>
+        <li>Each business metric is compared with the report's measure on each change.</li>
       </ul>
     </div>
     <div class="pillar" style="--pc:#4A6572;--ps:#E3E8EC">
@@ -639,7 +694,7 @@
       <ul>
         <li>The pipeline signs in to AWS with short-lived tokens (OIDC).</li>
         <li>Each role gets only the access that it needs. Reports can read only the gold layer.</li>
-        <li>Storage is private and encrypted. Data is processed only in the EU (Ireland).</li>
+        <li>Storage is private and encrypted. Data is stored and queried only in the EU (Ireland).</li>
         <li>Analysts can't see customer names or emails, and a customer can be erased on request.</li>
         <li>Each tool and person has a separate identity. A lost key affects only one role.</li>
       </ul>
@@ -664,7 +719,7 @@
     <div class="choice"><b>Everything as code</b><span>Cloud setup, SQL and reports are all in git.</span></div>
     <div class="choice"><b>Easy to grow</b><span>Add a source or a report without a change to the design.</span></div>
   </div>
-  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>6 / 6</span></div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>7 / 7</span></div>
 </section>
 
 <!-- ======================= APPENDIX A1 ======================= -->
@@ -823,6 +878,45 @@
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>Appendix A4</span></div>
 </section>
 
+<!-- ======================= APPENDIX A5 ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Appendix · Tool guide</div>
+    <h2>Metrics and plain-language questions</h2>
+  </div>
+  <div class="apx">
+    <div class="card" style="--c:#4A6572;--r:#4A6572">
+      <div class="role">Semantic layer</div>
+      <div class="tool">MetricFlow</div>
+      <p>MetricFlow is the engine behind the dbt Semantic Layer. The start-up Transform built it, dbt Labs bought Transform in 2023, and in 2025 MetricFlow became open source under the Apache 2.0 licence.</p>
+      <p>Metrics are defined once in YAML files next to the dbt models: what to add up, how to filter it and how the tables join. MetricFlow writes the SQL for any mix of metrics and dimensions, so every tool gets the same answer.</p>
+      <div class="tags"><span class="tag">dbt Labs</span><span class="tag">Apache 2.0</span></div>
+    </div>
+    <div class="card" style="--c:#9A4A26;--r:#3BBCE6">
+      <div class="role">AI model service</div>
+      <div class="tool">Amazon Bedrock</div>
+      <p>Amazon Bedrock is the AWS service for AI models from several companies, such as Anthropic, Meta, Mistral and Amazon, through one API. AWS launched it in 2023.</p>
+      <p>The models run inside AWS, and prompts and answers aren't used to train them. Cross-region inference can keep each request within one geography, such as the EU.</p>
+      <div class="tags"><span class="tag">AWS</span><span class="tag">managed service</span></div>
+    </div>
+    <div class="card" style="--c:#7F5942;--r:#C38966">
+      <div class="role">Language model</div>
+      <div class="tool">Claude</div>
+      <p>Claude is a family of AI models from Anthropic, an AI safety company founded in 2021. Opus is the most capable model, Sonnet the balanced one, and Haiku the smallest, fastest and cheapest.</p>
+      <p>This demo uses Claude Haiku 4.5 through Bedrock. It reads the question and answers with a "tool call": a structured choice from a fixed list, which the code checks before anything runs.</p>
+      <div class="tags"><span class="tag">Anthropic</span><span class="tag">via Amazon Bedrock</span></div>
+    </div>
+    <div class="card" style="--c:#9A4A26;--r:#3BBCE6">
+      <div class="role">Serverless functions</div>
+      <div class="tool">AWS Lambda</div>
+      <p>AWS Lambda runs code without servers. AWS launched it in 2014. A function starts when a request arrives and stops when the work is done, and you pay per request and per millisecond.</p>
+      <p>A function URL gives a function its own web address. The website's chat is one small Python function, and at most two copies of it run at the same time.</p>
+      <div class="tags"><span class="tag">AWS</span><span class="tag">serverless</span></div>
+    </div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment</span><span>Appendix A5</span></div>
+</section>
+
 </div>
 </div>
 
@@ -830,7 +924,7 @@
 
 <div class="controls" aria-label="Slide controls">
   <button id="prev" aria-label="Previous slide">‹</button>
-  <span class="count" id="count">1 / 6</span>
+  <span class="count" id="count">1 / 7</span>
   <button id="next" aria-label="Next slide">›</button>
 </div>
 

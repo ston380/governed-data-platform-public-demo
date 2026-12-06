@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hallittu data-alusta · Westport Horizon Oy</title>
-<meta name="description" content="Hallittu, tuotantotasoinen analytiikka-alusta AWS:ssä: dlt, Apache Iceberg, Athena, dbt ja Power BI. Myyntianalytiikka ja konsernin tilinpäätöslaskelmat, sarakekohtainen tietosuoja, todennettu tietojen poisto ja käsittely vain EU:ssa.">
+<meta name="description" content="Hallittu, tuotantotasoinen analytiikka-alusta AWS:ssä: dlt, Apache Iceberg, Athena, dbt, MetricFlow ja Power BI. Myyntianalytiikka ja konsernin tilinpäätöslaskelmat, sarakekohtainen tietosuoja, todennettu tietojen poisto ja käsittely vain EU:ssa.">
 <link rel="alternate" hreflang="en" href="../index.html">
 <link rel="alternate" hreflang="fi" href="index.html">
 <link rel="icon" type="image/svg+xml" href="../assets/westport-anchor.svg">
@@ -151,9 +151,9 @@
     <div class="stats">
       <div class="stat"><div class="v">4</div><div class="k">datalähdettä: 2 julkista rajapintaa, simuloidut kassa- ja ERP-järjestelmät</div></div>
       <div class="stat"><div class="v">43</div><div class="k">taulua bronze-, silver- ja gold-kerroksissa</div></div>
-      <div class="stat"><div class="v">96</div><div class="k">testiä jokaisella ajolla</div></div>
+      <div class="stat"><div class="v">99</div><div class="k">testiä jokaisella ajolla</div></div>
       <div class="stat"><div class="v">Päivittäin</div><div class="k">automaattinen ajo ilman manuaalisia vaiheita</div></div>
-      <div class="stat"><div class="v">EU</div><div class="k">kaikki käsittely Irlannissa (eu-west-1)</div></div>
+      <div class="stat"><div class="v">EU</div><div class="k">datan tallennus ja kyselyt Irlannissa (eu-west-1)</div></div>
       <div class="stat"><div class="v">1,10–2,20 €</div><div class="k">AWS-kulut kuukaudessa tässä mittakaavassa</div></div>
     </div>
   </div>
@@ -176,7 +176,7 @@
       <div class="step" style="--c:var(--step-source);--s:var(--step-source-soft);--b:var(--step-source-line)"><div class="n">1</div><h3>Kerää</h3><p>Uudet tilaukset, asiakkaat ja tuotteet, ostolaskut, palkat ja käyttöomaisuus sekä EKP:n viralliset valuuttakurssit ja päivittäinen sää jokaisesta myymäläkaupungista. Lataukset ovat inkrementaalisia, ja ne voi ajaa turvallisesti uudelleen.</p><div class="tools">dlt · Python</div></div>
       <div class="step" style="--c:var(--bronze);--s:var(--bronze-soft);--b:var(--wph-bronze-line)"><div class="n">2</div><h3>Tallenna</h3><p>Muuttumaton raakakopio avoimen tiedostomuodon datajärvessä: jokainen lataus on jäljitettävissä, historia säilyy, eikä mitään ole sidottu yhteen toimittajaan.</p><div class="tools">S3 · Apache Iceberg · Glue</div></div>
       <div class="step" style="--c:var(--silver);--s:var(--silver-soft);--b:var(--wph-silver-line)"><div class="n">3</div><h3>Puhdista ja mallinna</h3><p>Kaksoiskappaleet poistetaan, tietotyypit yhtenäistetään ja historia säilytetään. Niistä rakennetaan tähtimalli, jossa hinnat, asiakassegmentit ja valuuttakurssit ovat tapahtumahetken mukaisia. Jokaisesta myynnistä ja ostolaskusta syntyy myös kirjanpitovienti, ja konsernin laskelmat rakennetaan niistä. Testataan jokaisella ajolla.</p><div class="tools">dbt · Athena · SQL</div></div>
-      <div class="step" style="--c:var(--gold);--s:var(--gold-soft);--b:var(--wph-gold-line)"><div class="n">4</div><h3>Raportoi</h3><p>Myynti, kate, asiakkaat ja trendit sekä konsernin tilinpäätöslaskelmat Power BI:ssä: 136 liiketoimintamittaria nopealla tuodulla datalla, eikä yksikään klikkaus maksa kyselykuluja. Itse raportti päivitetään käsin, ei päivittäin.</p><div class="tools">Power BI · DAX</div></div>
+      <div class="step" style="--c:var(--gold);--s:var(--gold-soft);--b:var(--wph-gold-line)"><div class="n">4</div><h3>Raportoi</h3><p>Myynti, kate, asiakkaat ja trendit sekä konsernin tilinpäätöslaskelmat Power BI:ssä: 136 liiketoimintamittaria nopealla tuodulla datalla, eikä yksikään klikkaus maksa kyselykuluja. Itse raportti päivitetään käsin, ei päivittäin. Keskeiset mittarit on lisäksi määritelty kerran semanttiseen kerrokseen, josta skriptit, tekoälytyökalut ja alla oleva Kysy datalta -toiminto hakevat ne nimellä.</p><div class="tools">Power BI · DAX · MetricFlow</div></div>
     </div>
   </div>
 </section>
@@ -190,9 +190,9 @@
       <div class="card" style="--c:var(--rule-1)"><h3>Luokitellut sarakkeet</h3><p>Jokainen sarake on kuvattu ja luokiteltu julkiseksi, sisäiseksi, luottamukselliseksi tai henkilötiedoksi. Analyytikot voivat tehdä kyselyjä kaikkiin kerroksiin, mutta Lake Formation piilottaa henkilötiedot ja luottamukselliset sarakkeet, kuten palkat ja lainaehdot. Uudet taulut pysyvät suljettuina, kunnes ne on luokiteltu.</p></div>
       <div class="card" style="--c:var(--rule-2)"><h3>Oikeus tulla unohdetuksi</h3><p>Yksi komento poistaa asiakkaan jokaisesta kerroksesta, versiohistoriasta ja tallennustiedostoista sekä todentaa poiston. Uudelleenlataukset eivät tuo tietoja takaisin.</p></div>
       <div class="card" style="--c:var(--rule-3)"><h3>Datan säilytyssäännöt</h3><p>Passiiviset asiakkaat ja vanhentuneet profiiliversiot poistuvat automaattisesti viikoittain. Myyntihistoria säilyy, mutta ilman sen takana olevaa henkilöä.</p></div>
-      <div class="card" style="--c:var(--rule-4)"><h3>Prosessointi vain EU:ssa</h3><p>Tallennus, kyselyt ja jokainen dataa käsittelevä automaattinen työ ajetaan yhdellä AWS-alueella Irlannissa. Raporteissa ei ole lainkaan nimiä tai sähköpostiosoitteita.</p></div>
-      <div class="card" style="--c:var(--rule-5)"><h3>Rajatut käyttöoikeudet</h3><p>Jokaisella roolilla (latausputki, analyytikko, BI-lukija, ylläpitäjä) on oma identiteetti, oma kyselytyöryhmä ja oma tulostallennus. Vuotanut avain paljastaa vain yhden roolin.</p></div>
-      <div class="card" style="--c:var(--rule-6)"><h3>Datasopimukset</h3><p>Raportointikerros on julkaistu sopimus: sarakkeiden nimet ja tyypit on lukittu, jokaisella taululla on omistaja, ja raportin rikkova muutos pysähtyy ennen kuin se päätyy tuotantoon. Automaatio käyttää lyhytikäisiä tunnisteita, ei koskaan tallennettuja salaisuuksia.</p></div>
+      <div class="card" style="--c:var(--rule-4)"><h3>Prosessointi vain EU:ssa</h3><p>Tallennus, kyselyt ja jokainen dataa käsittelevä automaattinen työ ajetaan yhdellä AWS-alueella Irlannissa. Kysy datalta -toiminnon kielimalli toimii vain EU:n alueilla. Raporteissa ei ole lainkaan nimiä tai sähköpostiosoitteita.</p></div>
+      <div class="card" style="--c:var(--rule-5)"><h3>Rajatut käyttöoikeudet</h3><p>Jokaisella roolilla (latausputki, analyytikko, BI-lukija, Kysy datalta, ylläpitäjä) on oma identiteetti, oma kyselytyöryhmä ja oma tulostallennus. Vuotanut avain paljastaa vain yhden roolin.</p></div>
+      <div class="card" style="--c:var(--rule-6)"><h3>Datasopimukset</h3><p>Raportointikerros on julkaistu sopimus: sarakkeiden nimet ja tyypit on lukittu, jokaisella taululla on omistaja, ja raportin rikkova muutos pysähtyy ennen kuin se päätyy tuotantoon. Jokainen liiketoimintamittari määritellään kerran ja tarkistetaan raportin vastaavaa mittaria vasten. Automaatio käyttää lyhytikäisiä tunnisteita, ei koskaan tallennettuja salaisuuksia.</p></div>
     </div>
   </div>
 </section>
@@ -228,7 +228,7 @@
       </div>
       <aside class="callout" aria-label="Miten tämä pysyy turvallisena">
         <div class="callout-label">Miten tämä pysyy turvallisena</div>
-        <p>Malli ei voi kirjoittaa SQL:ää eikä keksiä lukuja: se voi vain valita nimiä kiinteästä listasta. Kysely ajetaan vain lukuoikeuksin, ja se näkee ainoastaan raportointikerroksen, joten henkilötietoihin ei pääse käsiksi.</p>
+        <p>Malli ei voi kirjoittaa SQL:ää eikä keksiä lukuja: se voi vain valita nimiä kiinteästä listasta. Kysely ajetaan vain lukuoikeuksin, se näkee ainoastaan raportointikerroksen, eikä mittarilistassa ole henkilötietoja.</p>
         <p>Kysymyksiä ei tallenneta, ja käsittely pysyy EU:ssa. Päivittäisten kysymysten määrä on rajattu, jotta demo pysyy lähes ilmaisena, joten se voi välillä olla levossa.</p>
       </aside>
     </div>
@@ -254,13 +254,13 @@
     <div class="eyebrow">Tutustu</div>
     <h2>Vilkaise pellin alle</h2>
     <div class="links">
-      <a class="link" href="../presentation.html" hreflang="en"><div class="tag">Päättäjille · 6 sivua + työkaluopas · englanniksi</div><h3>Alustan esittely</h3><p>Mitä alusta tekee, sen työkalut, päivittäinen ajo, miten myynnistä syntyy tilinpäätöslaskelmia ja miten alusta pysyy testattuna, turvallisena ja edullisena.</p></a>
-      <a class="link" href="../technical-overview.html" hreflang="en"><div class="tag">Datatiimeille · 25 sivua · englanniksi</div><h3>Tekninen katsaus</h3><p>Arkkitehtuuri, datan sijainti, tiedon alkuperä sarakkeen tarkkuudella, tapahtumahetken mukainen mallinnus, pääkirja ja konsolidointi, laadunvarmistus sekä tiedonhallinnan rakenne.</p></a>
+      <a class="link" href="../presentation.html" hreflang="en"><div class="tag">Päättäjille · 7 sivua + työkaluopas · englanniksi</div><h3>Alustan esittely</h3><p>Mitä alusta tekee, sen työkalut, päivittäinen ajo, miten myynnistä syntyy tilinpäätöslaskelmia, miten jokainen mittari määritellään kerran ja miten alusta pysyy testattuna, turvallisena ja edullisena.</p></a>
+      <a class="link" href="../technical-overview.html" hreflang="en"><div class="tag">Datatiimeille · 26 sivua · englanniksi</div><h3>Tekninen katsaus</h3><p>Arkkitehtuuri, datan sijainti, tiedon alkuperä sarakkeen tarkkuudella, tapahtumahetken mukainen mallinnus, pääkirja ja konsolidointi, semanttinen kerros ja Kysy datalta, laadunvarmistus sekä tiedonhallinnan rakenne.</p></a>
       <a class="link" href="../dbt-docs/index.html" hreflang="en"><div class="tag">Interaktiivinen · englanniksi</div><h3>Tiedon alkuperä ja mallien dokumentaatio</h3><p>Jokainen taulu, sarake ja testi sekä alkuperäkaavio lähteestä raporttiin. dbt tuottaa sen suoraan tuotannon malleista.</p></a>
       <a class="link" href="https://github.com/ston380/governed-data-platform-public-demo"><div class="tag">Lähdekoodi</div><h3>Koodi</h3><p>Latausputket, dbt-mallit ja -testit, Terraform ja CI-työnkulut. Jaettu katseltavaksi.</p></a>
     </div>
     <div class="chips">
-      <span class="chip">dlt</span><span class="chip">Amazon S3</span><span class="chip">Apache Iceberg</span><span class="chip">AWS Glue</span><span class="chip">Amazon Athena</span><span class="chip">AWS Lake Formation</span><span class="chip">dbt Core</span><span class="chip">Terraform</span><span class="chip">GitHub Actions</span><span class="chip">AWS CodeBuild</span><span class="chip">Power BI</span>
+      <span class="chip">dlt</span><span class="chip">Amazon S3</span><span class="chip">Apache Iceberg</span><span class="chip">AWS Glue</span><span class="chip">Amazon Athena</span><span class="chip">AWS Lake Formation</span><span class="chip">dbt Core</span><span class="chip">MetricFlow</span><span class="chip">Amazon Bedrock</span><span class="chip">AWS Lambda</span><span class="chip">Terraform</span><span class="chip">GitHub Actions</span><span class="chip">AWS CodeBuild</span><span class="chip">Power BI</span>
     </div>
   </div>
 </section>

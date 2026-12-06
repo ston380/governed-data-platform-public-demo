@@ -300,8 +300,8 @@
   <div class="stats">
     <div class="stat"><div class="v">4</div><div class="k">sources: 2 mock, 2 public APIs</div></div>
     <div class="stat"><div class="v">43</div><div class="k">tables: 14 bronze, 17 silver, 12 gold</div></div>
-    <div class="stat"><div class="v">96</div><div class="k">dbt data tests on every build</div></div>
-    <div class="stat"><div class="v">5</div><div class="k">identities, least privilege each</div></div>
+    <div class="stat"><div class="v">99</div><div class="k">dbt data tests on every build</div></div>
+    <div class="stat"><div class="v">6</div><div class="k">identities, least privilege each</div></div>
     <div class="stat"><div class="v">0</div><div class="k">stored secrets in CI (OIDC)</div></div>
     <div class="stat"><div class="v">$1.20–2.40</div><div class="k">AWS cost per month</div></div>
   </div>
@@ -312,18 +312,18 @@
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Agenda</div>
-    <h2>Four parts, twenty-five slides</h2>
+    <h2>Four parts, twenty-six slides</h2>
     <p class="lead">Data residency and governance appear throughout. Each lineage slide names the physical location of the data at that step, and Part 3 covers the controls in one place.</p>
   </div>
   <div class="agenda" style="grid-template-columns: repeat(4, 1fr);">
     <div class="ag" style="--c:var(--accent);--r:#C38966"><div class="part">Part 1</div><b>Architecture and residency</b>
       <ol style="--start:2"><li>Goals and the three planes</li><li>Architecture</li><li>Where the data lives</li><li>Data residency register</li><li>Lake layout: S3, Iceberg, Glue</li></ol></div>
     <div class="ag" style="--c:var(--bronze);--r:#6E3F22"><div class="part">Part 2</div><b>Data flows and lineage</b>
-      <ol style="--start:7"><li>Sources</li><li>Ingestion with dlt</li><li>Bronze to silver</li><li>Silver models</li><li>Gold star schema</li><li>Financial statements</li><li>Table lineage</li><li>Column lineage: fct_sales</li><li>Point-in-time correctness</li><li>Power BI consumption</li></ol></div>
+      <ol style="--start:7"><li>Sources</li><li>Ingestion with dlt</li><li>Bronze to silver</li><li>Silver models</li><li>Gold star schema</li><li>Financial statements</li><li>Table lineage</li><li>Column lineage: fct_sales</li><li>Point-in-time correctness</li><li>Power BI consumption</li><li>Semantic layer and the chat</li></ol></div>
     <div class="ag" style="--c:var(--accent-2);--r:#4A6572"><div class="part">Part 3</div><b>Run, test, govern</b>
-      <ol style="--start:17"><li>The daily run</li><li>Code changes and CI</li><li>Data quality controls</li><li>Access matrix</li><li>Personal data path</li><li>Retention, deletion, audit</li><li>Governance status</li></ol></div>
+      <ol style="--start:18"><li>The daily run</li><li>Code changes and CI</li><li>Data quality controls</li><li>Access matrix</li><li>Personal data path</li><li>Retention, deletion, audit</li><li>Governance status</li></ol></div>
     <div class="ag" style="--c:var(--gold);--r:#C9A04A"><div class="part">Part 4</div><b>Where it goes next</b>
-      <ol style="--start:24"><li>Roadmap and summary</li></ol></div>
+      <ol style="--start:25"><li>Roadmap and summary</li></ol></div>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
@@ -352,7 +352,7 @@
         <div class="card" style="--c:var(--gh);--r:#14212A"><div class="role">Control plane</div><div class="tool">Terraform defines, GitHub Actions runs</div>
           <p>Every AWS resource is in <code>infra/terraform</code>. Three workflows schedule, test and publish. There is no orchestrator to host.</p></div>
         <div class="card" style="--c:var(--accent-2);--r:#4A6572"><div class="role">Access plane</div><div class="tool">One identity per job</div>
-          <p>An OIDC role for automation, and IAM users for BI (gold only), analysts (read all, write sandbox) and data admin. Each identity queries through its own guarded workgroup.</p></div>
+          <p>An OIDC role for automation, IAM users for BI (gold only), analysts (read all, write sandbox) and data admin, and a role for the showcase chat (gold only). Each identity queries through its own guarded workgroup.</p></div>
       </div>
     </div>
   </div>
@@ -510,7 +510,7 @@
   <div class="head">
     <div class="eyebrow">Part 1 · Data residency</div>
     <h2>Data residency register</h2>
-    <p class="lead">Every place where project data can exist, what form it takes, how long it stays and who can read it. Use this table when you answer a data-protection or audit question.</p>
+    <p class="lead">Every place where project data can exist, what form it takes, how long it stays and who can read it.</p>
   </div>
   <table class="tbl tight">
     <tr><th>Location</th><th>Zone</th><th>Content</th><th>Form</th><th>Retention</th><th>Readable by</th></tr>
@@ -519,12 +519,13 @@
     <tr><td><code>sde_bronze_staging/</code></td><td><span class="pill p-aws">S3</span></td><td>dlt load files before the Iceberg insert</td><td>Parquet</td><td>7 days (lifecycle)</td><td>Pipeline role, data admin</td></tr>
     <tr><td><code>sde_bronze/</code></td><td><span class="pill p-aws">S3</span></td><td>Raw rows, every load, plus <code>_dlt_loads</code>, <code>_dlt_pipeline_state</code></td><td>Iceberg</td><td>Customer data 3 y; erasable</td><td>Pipeline, data admin; analyst without PII or confidential columns</td></tr>
     <tr><td><code>sde_silver/</code></td><td><span class="pill p-aws">S3</span></td><td>Clean, deduplicated rows and history versions</td><td>Iceberg</td><td>Customer data 3 y; erasable</td><td>Pipeline, data admin; analyst without PII or confidential columns</td></tr>
-    <tr><td><code>sde_gold/</code></td><td><span class="pill p-aws">S3</span></td><td>Star schema for BI</td><td>Iceberg</td><td>Rebuilt each run</td><td>All four identities</td></tr>
+    <tr><td><code>sde_gold/</code></td><td><span class="pill p-aws">S3</span></td><td>Star schema for BI</td><td>Iceberg</td><td>Rebuilt each run</td><td>All four identities; the chat role</td></tr>
     <tr><td><code>sde_sandbox/</code></td><td><span class="pill p-aws">S3</span></td><td>Analyst tables, views, UNLOAD files</td><td>Iceberg, Hive, CSV</td><td>Until the analyst drops it</td><td>Analyst, data admin</td></tr>
     <tr><td><code>athena-results/</code></td><td><span class="pill p-aws">S3</span></td><td>Result set of <b>every</b> query, including Power BI imports; one prefix per workgroup</td><td>CSV + metadata</td><td>7 days (lifecycle)</td><td>Own prefix only (data admin: all)</td></tr>
     <tr><td>Glue Data Catalog</td><td><span class="pill p-aws">AWS</span></td><td>Database and table definitions, S3 locations</td><td>Metadata</td><td>Lifetime of the table</td><td>Per database, by IAM</td></tr>
     <tr><td><code>ci_&lt;run&gt;_silver/gold</code></td><td><span class="pill p-aws">S3 + Glue</span></td><td>Full CI build from real bronze</td><td>Iceberg</td><td>Dropped at the end of the run</td><td>Pipeline role</td></tr>
     <tr><td>Power BI import</td><td><span class="pill p-pc">Workstation</span></td><td>Full copy of the 9 gold tables it imports, including customer columns</td><td>VertiPaq, <code>cache.abf</code></td><td>Until deleted locally</td><td>Whoever has the file</td></tr>
+    <tr><td>Showcase chat</td><td><span class="pill p-aws">EU regions</span></td><td>Visitor questions, gold aggregates in replies</td><td>JSON</td><td>Not stored</td><td>The chat role</td></tr>
     <tr><td>Actions artifacts</td><td><span class="pill p-gh">GitHub</span></td><td>dbt run metadata and logs; dbt docs</td><td>JSON, HTML</td><td>14 days</td><td>Repo readers</td></tr>
     <tr><td>Terraform state</td><td><span class="pill p-aws">S3</span></td><td>Resource configuration. No data, no secrets</td><td>JSON</td><td>30 days of old versions</td><td>Admins</td></tr>
   </table>
@@ -1011,7 +1012,44 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 18. DAILY RUN ======================= -->
+<!-- ======================= 18. SEMANTIC LAYER & CHAT ======================= -->
+<section class="slide">
+  <div class="head">
+    <div class="eyebrow">Part 2 · Consumption</div>
+    <h2>Semantic layer: one definition per metric, and a governed chat</h2>
+    <p class="lead">MetricFlow defines 36 metrics on gold once. Power BI's measures must agree with it, and the showcase chat answers questions through it: the model only picks names, MetricFlow writes the SQL.</p>
+  </div>
+  <div class="body">
+    <div class="g3">
+      <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Semantic models · _semantic.yml</div>
+        <ul><li><code>sales</code>, <code>customers</code> (SCD2: the segment at order time), <code>products</code>, <code>stores</code>, <code>store_weather</code></li><li>20 dimensions on sales, addressed through entities, e.g. <code>store__region</code></li><li>No personal, confidential or quasi-identifier column</li><li><code>metricflow_time_spine</code>: a view on <code>dim_date</code> that ends on the last sales day</li></ul></div>
+      <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Metrics · _metrics.yml</div>
+        <ul><li>29 mirror a Power BI measure: 13 core, PY, YoY % and MTD, 10 rolling, 3 weather</li><li>7 building blocks for ratios and windows</li><li>Not mirrored: shares of a grand total, the slicer-driven rolling average, presentation measures</li><li>Open-source MetricFlow, no dbt Cloud</li></ul></div>
+      <div class="card" style="--c:var(--accent-2);--r:#4A6572"><div class="role">Checks in CI</div>
+        <ul><li>lint-test: labels and descriptions, each mirrored measure exists, gold only, no personal data</li><li>dbt-build: <code>mf validate-configs</code> against Athena</li><li>Parity: each mirrored metric equals SQL written from its DAX, to 1e-9</li></ul></div>
+    </div>
+    <div class="strip">
+      <div class="lay" style="--lc:var(--pc);--ls:var(--pc-soft)"><div class="name">Question</div><div class="what">Lambda Function URL</div>
+        <p>EN or FI, up to 300 characters. CORS admits only the showcase.</p><div class="by">Python 3.12, arm64</div></div>
+      <div class="chev">›</div>
+      <div class="lay" style="--lc:var(--silver);--ls:var(--silver-soft)"><div class="name">Quota</div><div class="what">DynamoDB counters</div>
+        <p>30 a day for the site, 10 per visitor. A visitor is a salted daily hash, never an IP.</p><div class="by">expire after 2 days</div></div>
+      <div class="chev">›</div>
+      <div class="lay" style="--lc:var(--bronze);--ls:var(--bronze-soft)"><div class="name">Translate</div><div class="what">Bedrock · Haiku 4.5</div>
+        <p>One forced tool call: <code>query_metrics</code> with catalog names, or <code>decline</code>. No SQL, no shown text.</p><div class="by">EU inference profile</div></div>
+      <div class="chev">›</div>
+      <div class="lay" style="--lc:var(--accent-2);--ls:var(--silver-soft)"><div class="name">Compile</div><div class="what">MetricFlow, no dbt</div>
+        <p>The choice is checked again: catalog names, up to 4 metrics and 2 group-bys, one grain.</p><div class="by">milliseconds per question</div></div>
+      <div class="chev">›</div>
+      <div class="lay" style="--lc:var(--gold);--ls:var(--gold-soft)"><div class="name">Query</div><div class="what">Athena · own workgroup</div>
+        <p>A role that reads gold only, 100 MB scan cap. The reply is a template: names, rows, SQL.</p><div class="by">up to 50 rows</div></div>
+    </div>
+    <div class="banner"><b>Cost and privacy:</b><span>about $0.004 a question (about 3,000 tokens in, 150 out), so under $3.50 a month at the cap. Questions are never logged or stored; logs keep status, names, tokens and timings for 7 days.</span></div>
+  </div>
+  <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================= 19. DAILY RUN ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Operations</div>
@@ -1023,7 +1061,7 @@ silver:
       <div class="tl-step"><div class="dot">1</div><b>OIDC login</b><span>CodeBuild runner in eu-west-1 assumes <code>sde-demo-github-pipeline</code></span></div>
       <div class="tl-step"><div class="dot">2</div><b>Ingest</b><span><code>run.py mock erp fx weather</code> into bronze; erased customers skipped</span></div>
       <div class="tl-step"><div class="dot">3</div><b>Privacy</b><span><code>privacy.py apply</code>; Sundays: the retention job</span></div>
-      <div class="tl-step"><div class="dot">4</div><b>Build</b><span>Freshness (warn only), then <code>dbt build</code>: silver MERGE, gold, 96 tests</span></div>
+      <div class="tl-step"><div class="dot">4</div><b>Build</b><span>Freshness (warn only), then <code>dbt build</code>: silver MERGE, gold, 99 tests</span></div>
       <div class="tl-step"><div class="dot">5</div><b>Lake Formation</b><span>Re-tag bronze and silver, opt the analyst in</span></div>
       <div class="tl-step"><div class="dot">6</div><b>Maintain</b><span>Sundays: <code>OPTIMIZE</code> and <code>VACUUM</code> on silver</span></div>
       <div class="tl-step"><div class="dot">7</div><b>Artifacts, docs</b><span>dbt artifacts; then <code>docs.yml</code> builds the <code>dbt-docs</code> artifact (14 days)</span></div>
@@ -1040,7 +1078,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 19. CI ======================= -->
+<!-- ======================= 20. CI ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Change management</div>
@@ -1053,7 +1091,7 @@ silver:
         <ul>
           <li><code>ruff check</code> and <code>ruff format --check</code></li>
           <li><code>sqlfluff lint</code>: Athena dialect, jinja templater, no DB needed</li>
-          <li><code>pytest</code>: generator determinism and shape, weather per city, Power BI report rules</li>
+          <li><code>pytest</code>: generator determinism and shape, weather per city, Power BI report rules, semantic layer and chat rules</li>
           <li><code>dbt parse</code>: the project compiles</li>
           <li><code>terraform fmt -check</code> and <code>validate</code> on both stacks</li>
         </ul></div>
@@ -1062,6 +1100,7 @@ silver:
           <li>OIDC into the same pipeline role, <code>DBT_TARGET=ci</code></li>
           <li><code>generate_schema_name</code> writes to <code>ci_&lt;run id&gt;_silver</code> and <code>ci_&lt;run id&gt;_gold</code></li>
           <li>Reads production bronze; builds every model and test</li>
+          <li><code>mf validate-configs</code>, then each metric against SQL written from its DAX measure</li>
           <li><code>drop_ci_schemas</code> runs with <code>if: always()</code></li>
           <li>Skipped for forks and Dependabot, which get no OIDC token</li>
         </ul></div>
@@ -1078,7 +1117,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 20. DATA QUALITY ======================= -->
+<!-- ======================= 21. DATA QUALITY ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Data quality</div>
@@ -1092,7 +1131,7 @@ silver:
       <div class="card" style="--c:var(--silver);--r:#9AAAB3"><div class="role">Silver</div><div class="tool">Keys and domains</div>
         <ul><li><code>unique</code> and <code>not_null</code> on merge keys</li><li><code>accepted_values</code> for order status, segment, currency</li><li><code>accepted_range</code> for prices, quantities, FX rates</li></ul></div>
       <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Gold</div><div class="tool">Integrity</div>
-        <ul><li><code>relationships</code> from facts to every dimension</li><li>Singular test: order totals equal the sum of their lines</li><li>96 data tests in all</li></ul></div>
+        <ul><li><code>relationships</code> from facts to every dimension</li><li>Singular test: order totals equal the sum of their lines</li><li>99 data tests in all</li></ul></div>
       <div class="card" style="--c:var(--pc);--r:#20677F"><div class="role">Report</div><div class="tool">Rules as tests</div>
         <ul><li>No raw model names on visuals or filters</li><li>Cards never show (Blank)</li><li>Subtitles never repeat titles</li><li>Every chart has a custom tooltip</li></ul></div>
     </div>
@@ -1115,7 +1154,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 24. ACCESS MATRIX ======================= -->
+<!-- ======================= 25. ACCESS MATRIX ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Governance</div>
@@ -1129,6 +1168,7 @@ silver:
       <tr><td>sde-demo-powerbi-reader</td><td>access key</td><td class="no">none</td><td class="no">none</td><td class="yes">read</td><td class="no">none</td><td>sde-demo-powerbi only</td><td>See silver or bronze; write anything; read others' results</td></tr>
       <tr><td>sde-demo-analyst</td><td>access key</td><td class="yes">read, no PII</td><td class="yes">read, no PII</td><td class="yes">read</td><td class="rw">full objects</td><td>sde-demo-analyst only</td><td>Change managed layers; create or drop databases; read others' results</td></tr>
       <tr><td>sde-demo-data-admin</td><td>access key</td><td class="rw">full</td><td class="rw">full</td><td class="rw">full</td><td class="rw">full</td><td>any</td><td>IAM, billing, state bucket, bucket config, non-<code>sde_*</code> databases</td></tr>
+      <tr><td>sde-demo-chat (Lambda)</td><td>execution role</td><td class="no">none</td><td class="no">none</td><td class="yes">read</td><td class="no">none</td><td>sde-demo-chat only (100 MB cap)</td><td>Write anything; call a model outside the EU inference profile</td></tr>
       <tr><td>Your admin user</td><td><code>aws login</code></td><td class="rw">full</td><td class="rw">full</td><td class="rw">full</td><td class="rw">full</td><td>any</td><td>Unrestricted (AdministratorAccess)</td></tr>
     </table>
     <div class="g3">
@@ -1140,7 +1180,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 25. PERSONAL DATA PATH ======================= -->
+<!-- ======================= 26. PERSONAL DATA PATH ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Governance</div>
@@ -1166,7 +1206,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 26. RETENTION, DELETION, AUDIT ======================= -->
+<!-- ======================= 27. RETENTION, DELETION, AUDIT ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Governance</div>
@@ -1206,7 +1246,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 27. GOVERNANCE GAPS ======================= -->
+<!-- ======================= 28. GOVERNANCE GAPS ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 3 · Governance</div>
@@ -1227,7 +1267,7 @@ silver:
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
 
-<!-- ======================= 31. ROADMAP & SUMMARY ======================= -->
+<!-- ======================= 32. ROADMAP & SUMMARY ======================= -->
 <section class="slide">
   <div class="head">
     <div class="eyebrow">Part 4 · Further development</div>
@@ -1241,13 +1281,13 @@ silver:
       <div class="card" style="--c:var(--accent);--r:#C38966"><div class="role">Then · platform</div><div class="tool">Reliability and reach</div>
         <ul><li>Power BI Service with a gateway for scheduled refresh</li><li>dbt unit tests for the posting rules</li><li>Alerting on freshness errors (SNS, Slack)</li><li>SSE-KMS with a customer-managed key</li></ul></div>
       <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Later · scale</div><div class="tool">When volumes grow</div>
-        <ul><li>Incremental gold facts with partition overwrite</li><li>Orchestrator with asset lineage (Dagster) if the DAG grows</li><li>Real POS or ERP source through a dlt verified source</li><li>Semantic layer or metrics store shared beyond Power BI</li></ul></div>
+        <ul><li>Incremental gold facts with partition overwrite</li><li>Orchestrator with asset lineage (Dagster) if the DAG grows</li><li>Real POS or ERP source through a dlt verified source</li><li>The semantic layer served to more tools, e.g. an MCP server for AI agents</li></ul></div>
     </div>
     <div class="g4">
       <div class="stat"><div class="v" style="font-size:20px">One copy</div><div class="k">Row data lives in one EU bucket; everything else is transient or metadata</div></div>
       <div class="stat"><div class="v" style="font-size:20px">Traceable</div><div class="k"><code>_dlt_load_id</code> links any gold row back to the load that brought it</div></div>
       <div class="stat"><div class="v" style="font-size:20px">Rebuildable</div><div class="k">Deterministic mock, stateful APIs, idempotent runs, full refresh at any layer</div></div>
-      <div class="stat"><div class="v" style="font-size:20px">Least privilege</div><div class="k">Five identities, no CI secrets, a guarded workgroup each</div></div>
+      <div class="stat"><div class="v" style="font-size:20px">Least privilege</div><div class="k">Six identities, no CI secrets, a guarded workgroup each</div></div>
     </div>
     <p class="small">More: the live report, the platform overview and the dbt lineage docs on the showcase site.</p>
   </div>
@@ -1261,7 +1301,7 @@ silver:
 
 <div class="controls" aria-label="Slide controls">
   <button id="prev" aria-label="Previous slide">‹</button>
-  <span class="count" id="count">1 / 25</span>
+  <span class="count" id="count">1 / 26</span>
   <button id="next" aria-label="Next slide">›</button>
 </div>
 
