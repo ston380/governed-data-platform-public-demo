@@ -303,7 +303,7 @@
     <div class="stat"><div class="v">99</div><div class="k">dbt data tests on every build</div></div>
     <div class="stat"><div class="v">6</div><div class="k">identities, least privilege each</div></div>
     <div class="stat"><div class="v">0</div><div class="k">stored secrets in CI (OIDC)</div></div>
-    <div class="stat"><div class="v">$1.20–2.40</div><div class="k">AWS cost per month</div></div>
+    <div class="stat"><div class="v">$1.20–2.40</div><div class="k">AWS cost per month, chat excluded</div></div>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>
@@ -344,7 +344,7 @@
         <tr><td>Open table format</td><td>Every layer is Apache Iceberg (Parquet, zstd) on S3</td></tr>
         <tr><td>Medallion in dbt</td><td>Bronze (raw) → silver (clean) → gold (star schema)</td></tr>
         <tr><td>BI as the front end</td><td>Power BI Desktop imports gold through Athena ODBC</td></tr>
-        <tr><td>Only AWS costs money</td><td>≈ $1.20–2.40 per month at demo scale; GitHub within its free quotas</td></tr>
+        <tr><td>Only AWS costs money</td><td>≈ $1.20–2.40 per month at demo scale, excluding the showcase chat; GitHub within its free quotas</td></tr>
       </table>
       <div class="g3" style="grid-template-columns:1fr; gap:12px;">
         <div class="card" style="--c:var(--accent);--r:#C38966"><div class="role">Data plane</div><div class="tool">Sources → bronze → silver → gold → Power BI</div>
@@ -1044,7 +1044,7 @@ silver:
       <div class="lay" style="--lc:var(--gold);--ls:var(--gold-soft)"><div class="name">Query</div><div class="what">Athena · own workgroup</div>
         <p>A role that reads gold only, 100 MB scan cap. The reply is a template: names, rows, SQL.</p><div class="by">up to 50 rows</div></div>
     </div>
-    <div class="banner"><b>Cost and privacy:</b><span>about $0.005 a question (about 3,700 tokens in, 150 out), $0.009 with a retry, so about $4.50 a month at the cap. Questions are never logged or stored; logs keep status, names, tokens and timings for 7 days.</span></div>
+    <div class="banner"><b>Cost and privacy:</b><span>about $0.005 a question (about 3,700 tokens in, 150 out), $0.009 with a retry, so about $4.50 a month at the cap, on top of the platform's cost. Questions are never logged or stored; logs keep status, names, tokens and timings for 7 days.</span></div>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>

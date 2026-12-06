@@ -23,7 +23,7 @@ A production-style analytics platform on AWS, built end to end by **Westport Hor
   - retention rules, and verified erasure on request across every layer and snapshot;
   - all data stored and queried in the EU (eu-west-1), and the chat's model run in EU regions only;
   - no stored CI secrets (OIDC).
-- **Operations:** daily GitHub Actions run, infrastructure as code (Terraform), about $1.20–2.40/month in AWS costs.
+- **Operations:** daily GitHub Actions run, infrastructure as code (Terraform), about $1.20–2.40/month in AWS costs, not counting the Ask the data chat.
 
 ## Stack
 dlt · Amazon S3 · Apache Iceberg · AWS Glue · Amazon Athena · AWS Lake Formation · dbt Core (dbt-athena) · MetricFlow · Amazon Bedrock · AWS Lambda · Terraform · GitHub Actions on AWS CodeBuild · Power BI (Import mode)
@@ -33,7 +33,7 @@ To stay free, the demo refreshes Power BI by hand. In production, Athena would f
 **All data is synthetic.** The "Westport Coffee" chain and its customers are generated; exchange rates and weather are real public data.
 
 ## Beyond this demo
-This project is deliberately lean: a complete, automated and governed data platform that runs for about $1.20–2.40 a month in cloud costs. It shows how much a well-designed platform can deliver on a modest budget.
+This project is deliberately lean: a complete, automated and governed data platform that runs for about $1.20–2.40 a month in cloud costs (the optional Ask the data chat comes on top). It shows how much a well-designed platform can deliver on a modest budget.
 
 Westport Horizon LLC also delivers **enterprise-grade data platforms on Snowflake** and other leading cloud data platforms, for organisations that need greater scale, stricter security and compliance controls, and an operating model that fits their teams.
 
