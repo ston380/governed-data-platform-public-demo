@@ -13,8 +13,8 @@ A production-style analytics platform on AWS, built end to end by **Westport Hor
 - **Lakehouse:** Apache Iceberg on S3, with the Glue Data Catalog and Athena engine v3. The layers are bronze (raw), silver (incremental `MERGE`, SCD2 history) and gold (star schema).
 - **Quality:** 99 dbt data tests on every run, including checks that every journal and balance sheet balances, the two cash flow methods agree and statement revenue matches the sales report. Every change gets a full CI build in throwaway schemas.
 - **Finance:** every sale, supplier invoice, payroll run and asset becomes a general ledger entry. dbt builds the income statement, balance sheet and cash flow (direct and indirect) per company, with intercompany eliminations and euro translation (IAS 21).
-- **Reporting:** Power BI in Import mode, with three pages (Overview, Trends, Financials), 136 DAX measures and custom tooltips.
-- **Semantic layer:** 43 metrics defined once with MetricFlow on the gold layer; the 29 that mirror a Power BI measure are checked against it in CI.
+- **Reporting:** Power BI in Import mode, with three pages (Overview, Trends, Financials), 186 DAX measures and custom tooltips.
+- **Semantic layer:** 93 metrics defined once with MetricFlow on the gold layer, financial-statement analysis included; the 77 that mirror a Power BI measure are checked against it in CI.
 - **Ask the data:** a Lambda function lets visitors ask in plain language. Claude (Haiku 4.5 on Amazon Bedrock, EU) only picks metric and dimension names from the semantic layer; MetricFlow writes the SQL and Athena runs it under a gold-only role. Questions are capped per day and never stored.
 - **Governance:**
   - one identity per role, with least privilege and its own Athena workgroup;

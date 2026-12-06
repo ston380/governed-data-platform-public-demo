@@ -94,6 +94,106 @@ GUEST_SHARE = (
     f" / cast({COMPLETED} as double)"
 )
 
+# Financial-statement metrics, from the DAX in the "Financial analysis" folder (x = the rows of
+# fct_financial_statements with the group key k and is_last, the last month end of k's rows).
+FS_FLOWS = {
+    "revenue": ("PL10", "PL12"),
+    "gross_profit": ("PL25",),
+    "ebitda": ("PL60",),
+    "operating_profit": ("PL75",),
+    "profit_before_tax": ("PL85",),
+    "net_profit": ("PL95",),
+    "operating_cash_flow": ("CD59",),
+    "free_cash_flow": ("CD59", "CD60"),
+}
+FS_COSTS = {  # shown as positive amounts
+    "cost_of_sales": ("PL20",),
+    "operating_expenses": ("PL30", "PL40", "PL50", "PL55"),
+    "staff_costs": ("PL30",),
+    "depreciation": ("PL70",),
+    "finance_costs": ("PL80",),
+    "income_tax": ("PL90",),
+    "capital_expenditure": ("CD60",),
+}
+FS_BALANCES = {  # at the last month end
+    "total_assets": ("BS50",),
+    "current_assets": ("BS49",),
+    "cash_and_equivalents": ("BS40",),
+    "inventories": ("BS20",),
+    "receivables": ("BS30",),
+    "trade_payables": ("BS80",),
+    "current_liabilities": ("BS80", "BS85"),
+    "total_liabilities": ("BS89",),
+    "borrowings": ("BS70",),
+    "total_equity": ("BS69",),
+}
+
+
+def _lines(codes: tuple[str, ...]) -> str:
+    return "x.line_code in (" + ", ".join(f"'{c}'" for c in codes) + ")"
+
+
+FS = (
+    {m: f"sum(case when {_lines(c)} then x.amount_eur end)" for m, c in FS_FLOWS.items()}
+    | {m: f"-sum(case when {_lines(c)} then x.amount_eur end)" for m, c in FS_COSTS.items()}
+    | {m: f"sum(case when x.is_last and {_lines(c)} then x.amount_eur end)" for m, c in FS_BALANCES.items()}
+    | {
+        "period_days": "sum(case when x.line_code = 'PL95'"
+        " then date_diff('day', x.period_start_date, x.period_end_date) + 1 end)"
+        " / cast(count(distinct case when x.line_code = 'PL95' then x.entity_id end) as double)"
+    }
+)
+FS_RATIOS = {  # metric: (numerator, denominator)
+    "gross_profit_margin_pct": ("gross_profit", "revenue"),
+    "ebitda_margin_pct": ("ebitda", "revenue"),
+    "operating_margin_pct": ("operating_profit", "revenue"),
+    "net_profit_margin_pct": ("net_profit", "revenue"),
+    "staff_cost_ratio_pct": ("staff_costs", "revenue"),
+    "effective_tax_rate_pct": ("income_tax", "profit_before_tax"),
+    "interest_cover": ("operating_profit", "finance_costs"),
+    "cash_conversion_pct": ("operating_cash_flow", "ebitda"),
+    "current_ratio": ("current_assets", "current_liabilities"),
+    "equity_ratio_pct": ("total_equity", "total_assets"),
+    "debt_to_equity": ("borrowings", "total_equity"),
+}
+FS |= {m: f"cast({FS[n]} as double) / nullif({FS[d]}, 0)" for m, (n, d) in FS_RATIOS.items()}
+FS |= {
+    m: expr.format(**{k: f"({v})" for k, v in FS.items()})
+    for m, expr in {
+        "net_debt": "{borrowings} - {cash_and_equivalents}",
+        "working_capital": "{current_assets} - {current_liabilities}",
+        "quick_ratio": "({current_assets} - {inventories}) / nullif({current_liabilities}, 0)",
+        "net_debt_to_ebitda": (
+            "({borrowings} - {cash_and_equivalents}) * {period_days} / nullif({ebitda} * 365, 0)"
+        ),
+        "roe_pct": "{net_profit} * 365 / nullif({period_days} * {total_equity}, 0)",
+        "roa_pct": "{net_profit} * 365 / nullif({period_days} * {total_assets}, 0)",
+        "asset_turnover": "{revenue} * 365 / nullif({period_days} * {total_assets}, 0)",
+        "dso_days": "{receivables} * {period_days} / nullif({revenue}, 0)",
+        "dio_days": "{inventories} * {period_days} / nullif({cost_of_sales}, 0)",
+        "dpo_days": "{trade_payables} * {period_days} / nullif({cost_of_sales}, 0)",
+    }.items()
+}
+FS["cash_conversion_cycle_days"] = f"({FS['dso_days']}) + ({FS['dio_days']}) - ({FS['dpo_days']})"
+
+
+def fs_case(name: str, metrics: list[str], group_by: str, key: str, join: str = "") -> Case:
+    sql = f"""
+    with x as (
+        select
+            s.*,
+            {key} as k,
+            s.month_end_date = max(s.month_end_date) over (partition by {key}) as is_last
+        from {{{{ ref('fct_financial_statements') }}}} as s
+        {join}
+    )
+    select x.k, {", ".join(FS[m] for m in metrics)}
+    from x
+    group by x.k
+    """
+    return Case(name, metrics, [group_by], sql)
+
+
 CASES = [
     Case(
         "core metrics by month",
@@ -249,6 +349,26 @@ CASES = [
         .replace("SHARE('Beverages')", SHARE.format(group="Beverages"))
         .replace("SHARE('Food')", SHARE.format(group="Food"))
         .replace("SHARE('Retail')", SHARE.format(group="Retail")),
+    ),
+    fs_case(
+        "financial statement metrics by month",
+        list(FS),
+        "metric_time__month",
+        "date_trunc('month', s.month_end_date)",
+    ),
+    fs_case(
+        "financial statement metrics by legal entity, balances at the last month end",
+        list(FS),
+        "legal_entity__entity_name",
+        "e.entity_name",
+        "join {{ ref('dim_legal_entity') }} as e on s.entity_id = e.entity_id",
+    ),
+    fs_case(
+        "balances and annualised ratios by quarter take each quarter's last month end",
+        ["total_assets", "total_equity", "net_debt", "period_days", "roe_pct", "net_debt_to_ebitda"]
+        + ["dso_days"],
+        "metric_time__quarter",
+        "date_trunc('quarter', s.month_end_date)",
     ),
 ]
 

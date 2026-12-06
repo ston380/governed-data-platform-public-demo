@@ -494,6 +494,16 @@ DEFINE
             "Net", "NET MARGIN · SUBSIDIARY",
             [_Blank Text]
         )
+    MEASURE '_Measures'[_FS Flow EUR] =
+        CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), REMOVEFILTERS ( dim_statement_line ) )
+    MEASURE '_Measures'[_FS Balance EUR] =
+        VAR _last = CALCULATE ( MAX ( fct_financial_statements[month_end_date] ), REMOVEFILTERS ( dim_statement_line ) )
+        RETURN
+            CALCULATE (
+                SUM ( fct_financial_statements[amount_eur] ),
+                REMOVEFILTERS ( dim_statement_line ),
+                fct_financial_statements[month_end_date] = _last
+            )
     MEASURE '_Measures'[Avg Daily Revenue] =
         VAR _first = [_First Sales Date]
         VAR _last = [_Last Sales Date]
@@ -814,6 +824,117 @@ DEFINE
         "Revenue share"
     MEASURE '_Measures'[Title: vs rolling avg] =
         "vs rolling avg"
+    MEASURE '_Measures'[Revenue] =
+        CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL10", "PL12" } )
+    MEASURE '_Measures'[Cost of Sales] =
+        - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL20" } )
+    MEASURE '_Measures'[Gross Profit] =
+        CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL25" } )
+    MEASURE '_Measures'[Operating Expenses] =
+        - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL30", "PL40", "PL50", "PL55" } )
+    MEASURE '_Measures'[Staff Costs] =
+        - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL30" } )
+    MEASURE '_Measures'[EBITDA] =
+        CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL60" } )
+    MEASURE '_Measures'[Depreciation] =
+        - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL70" } )
+    MEASURE '_Measures'[Operating Profit (EBIT)] =
+        CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL75" } )
+    MEASURE '_Measures'[Finance Costs] =
+        - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL80" } )
+    MEASURE '_Measures'[Profit Before Tax] =
+        CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL85" } )
+    MEASURE '_Measures'[Income Tax] =
+        - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL90" } )
+    MEASURE '_Measures'[Net Profit] =
+        CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL95" } )
+    MEASURE '_Measures'[Operating Cash Flow] =
+        CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "CD59" } )
+    MEASURE '_Measures'[Capital Expenditure] =
+        - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "CD60" } )
+    MEASURE '_Measures'[Free Cash Flow] =
+        CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "CD59", "CD60" } )
+    MEASURE '_Measures'[Total Assets] =
+        CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS50" } )
+    MEASURE '_Measures'[Current Assets] =
+        CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS49" } )
+    MEASURE '_Measures'[Cash and Equivalents] =
+        CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS40" } )
+    MEASURE '_Measures'[Inventories] =
+        CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS20" } )
+    MEASURE '_Measures'[Receivables] =
+        CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS30" } )
+    MEASURE '_Measures'[Trade Payables] =
+        CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS80" } )
+    MEASURE '_Measures'[Current Liabilities] =
+        CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS80", "BS85" } )
+    MEASURE '_Measures'[Total Liabilities] =
+        CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS89" } )
+    MEASURE '_Measures'[Borrowings] =
+        CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS70" } )
+    MEASURE '_Measures'[Total Equity] =
+        CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS69" } )
+    MEASURE '_Measures'[Net Debt] =
+        [Borrowings] - [Cash and Equivalents]
+    MEASURE '_Measures'[Working Capital] =
+        [Current Assets] - [Current Liabilities]
+    MEASURE '_Measures'[Period Days] =
+        SUMX (
+            CALCULATETABLE (
+                VALUES ( fct_financial_statements[month_end_date] ),
+                REMOVEFILTERS ( dim_statement_line ),
+                fct_financial_statements[line_code] = "PL95"
+            ),
+            CALCULATE (
+                DATEDIFF ( MIN ( fct_financial_statements[period_start_date] ), MAX ( fct_financial_statements[period_end_date] ), DAY ) + 1,
+                REMOVEFILTERS ( dim_statement_line ),
+                fct_financial_statements[line_code] = "PL95"
+            )
+        )
+    MEASURE '_Measures'[Gross Profit Margin %] =
+        DIVIDE ( [Gross Profit], [Revenue] )
+    MEASURE '_Measures'[EBITDA Margin %] =
+        DIVIDE ( [EBITDA], [Revenue] )
+    MEASURE '_Measures'[Operating Margin %] =
+        DIVIDE ( [Operating Profit (EBIT)], [Revenue] )
+    MEASURE '_Measures'[Net Profit Margin %] =
+        DIVIDE ( [Net Profit], [Revenue] )
+    MEASURE '_Measures'[Staff Cost Ratio %] =
+        DIVIDE ( [Staff Costs], [Revenue] )
+    MEASURE '_Measures'[Effective Tax Rate %] =
+        DIVIDE ( [Income Tax], [Profit Before Tax] )
+    MEASURE '_Measures'[Interest Cover] =
+        DIVIDE ( [Operating Profit (EBIT)], [Finance Costs] )
+    MEASURE '_Measures'[Cash Conversion %] =
+        DIVIDE ( [Operating Cash Flow], [EBITDA] )
+    MEASURE '_Measures'[Current Ratio] =
+        DIVIDE ( [Current Assets], [Current Liabilities] )
+    MEASURE '_Measures'[Equity Ratio %] =
+        DIVIDE ( [Total Equity], [Total Assets] )
+    MEASURE '_Measures'[Debt to Equity] =
+        DIVIDE ( [Borrowings], [Total Equity] )
+    MEASURE '_Measures'[Quick Ratio] =
+        DIVIDE ( [Current Assets] - [Inventories], [Current Liabilities] )
+    MEASURE '_Measures'[Net Debt to EBITDA] =
+        DIVIDE ( [Net Debt] * [Period Days], [EBITDA] * 365 )
+    MEASURE '_Measures'[ROE %] =
+        DIVIDE ( [Net Profit] * 365, [Period Days] * [Total Equity] )
+    MEASURE '_Measures'[ROA %] =
+        DIVIDE ( [Net Profit] * 365, [Period Days] * [Total Assets] )
+    MEASURE '_Measures'[Asset Turnover] =
+        DIVIDE ( [Revenue] * 365, [Period Days] * [Total Assets] )
+    MEASURE '_Measures'[DSO (days)] =
+        DIVIDE ( [Receivables] * [Period Days], [Revenue] )
+    MEASURE '_Measures'[DIO (days)] =
+        DIVIDE ( [Inventories] * [Period Days], [Cost of Sales] )
+    MEASURE '_Measures'[DPO (days)] =
+        DIVIDE ( [Trade Payables] * [Period Days], [Cost of Sales] )
+    MEASURE '_Measures'[Cash Conversion Cycle (days)] =
+        VAR _dso = [DSO (days)]
+        VAR _dio = [DIO (days)]
+        VAR _dpo = [DPO (days)]
+        RETURN
+            IF ( NOT ISBLANK ( _dso ) && NOT ISBLANK ( _dio ) && NOT ISBLANK ( _dpo ), _dso + _dio - _dpo )
 
 EVALUATE
 SUMMARIZECOLUMNS (

@@ -413,3 +413,455 @@ metrics:
         alias: retail_units
       denominator: units_sold
     config: { meta: { format: "0.0%" } }
+
+  # ===== Financial statements (financial_statements in _semantic.yml; group = all entities incl. ELIM)
+  # Flows (income statement, cash flows) add up over months; balances are at the last month end
+  # in each period (non-additive measure). Costs are positive. Ratios of balances to flows
+  # annualise the flow by period_days. Left out of the public chat (chat/catalog.py).
+  - name: entity_period_days
+    label: Entity Period Days
+    description: Building block of period_days, the days with data summed over the entities.
+    type: simple
+    type_params:
+      measure: fs_entity_period_days
+    config: { meta: { format: "#,0", domain: finance } }
+
+  - name: reporting_entities
+    label: Reporting Entities
+    description: Building block of period_days, the legal entities in the selection.
+    type: simple
+    type_params:
+      measure: fs_reporting_entities
+    config: { meta: { format: "#,0", domain: finance } }
+
+  - name: revenue
+    label: Revenue
+    description: "Revenue in EUR from the income statements, intercompany revenue included (the group eliminates it)."
+    type: simple
+    type_params:
+      measure: fs_flow_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL10', 'PL12')"
+    config: { meta: { power_bi_measure: "Revenue", format: "#,0.00 €", domain: finance } }
+
+  - name: cost_of_sales
+    label: Cost of Sales
+    description: "Cost of goods sold from the income statements, as a positive amount."
+    type: simple
+    type_params:
+      measure: fs_cost_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL20')"
+    config: { meta: { power_bi_measure: "Cost of Sales", format: "#,0.00 €", domain: finance } }
+
+  - name: gross_profit
+    label: Gross Profit
+    description: "Revenue less cost of sales, from the income statements."
+    type: simple
+    type_params:
+      measure: fs_flow_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL25')"
+    config: { meta: { power_bi_measure: "Gross Profit", format: "#,0.00 €", domain: finance } }
+
+  - name: operating_expenses
+    label: Operating Expenses
+    description: "Staff costs, rent, other operating expenses and intercompany fees, as a positive amount (before depreciation)."
+    type: simple
+    type_params:
+      measure: fs_cost_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL30', 'PL40', 'PL50', 'PL55')"
+    config: { meta: { power_bi_measure: "Operating Expenses", format: "#,0.00 €", domain: finance } }
+
+  - name: staff_costs
+    label: Staff Costs
+    description: "Employee benefits expense (wages and social security), as a positive amount."
+    type: simple
+    type_params:
+      measure: fs_cost_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL30')"
+    config: { meta: { power_bi_measure: "Staff Costs", format: "#,0.00 €", domain: finance } }
+
+  - name: ebitda
+    label: EBITDA
+    description: "Earnings before interest, tax, depreciation and amortisation, from the income statements."
+    type: simple
+    type_params:
+      measure: fs_flow_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL60')"
+    config: { meta: { power_bi_measure: "EBITDA", format: "#,0.00 €", domain: finance } }
+
+  - name: depreciation
+    label: Depreciation
+    description: "Depreciation of property, plant and equipment, as a positive amount."
+    type: simple
+    type_params:
+      measure: fs_cost_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL70')"
+    config: { meta: { power_bi_measure: "Depreciation", format: "#,0.00 €", domain: finance } }
+
+  - name: operating_profit
+    label: Operating Profit (EBIT)
+    description: "Earnings before interest and tax, from the income statements."
+    type: simple
+    type_params:
+      measure: fs_flow_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL75')"
+    config: { meta: { power_bi_measure: "Operating Profit (EBIT)", format: "#,0.00 €", domain: finance } }
+
+  - name: finance_costs
+    label: Finance Costs
+    description: "Interest expense, as a positive amount."
+    type: simple
+    type_params:
+      measure: fs_cost_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL80')"
+    config: { meta: { power_bi_measure: "Finance Costs", format: "#,0.00 €", domain: finance } }
+
+  - name: profit_before_tax
+    label: Profit Before Tax
+    description: "Profit before income tax, from the income statements."
+    type: simple
+    type_params:
+      measure: fs_flow_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL85')"
+    config: { meta: { power_bi_measure: "Profit Before Tax", format: "#,0.00 €", domain: finance } }
+
+  - name: income_tax
+    label: Income Tax
+    description: "Income tax expense, as a positive amount."
+    type: simple
+    type_params:
+      measure: fs_cost_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL90')"
+    config: { meta: { power_bi_measure: "Income Tax", format: "#,0.00 €", domain: finance } }
+
+  - name: net_profit
+    label: Net Profit
+    description: "Profit for the period, from the income statements."
+    type: simple
+    type_params:
+      measure: fs_flow_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('PL95')"
+    config: { meta: { power_bi_measure: "Net Profit", format: "#,0.00 €", domain: finance } }
+
+  - name: operating_cash_flow
+    label: Operating Cash Flow
+    description: "Net cash from operating activities (direct method)."
+    type: simple
+    type_params:
+      measure: fs_flow_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('CD59')"
+    config: { meta: { power_bi_measure: "Operating Cash Flow", format: "#,0.00 €", domain: finance } }
+
+  - name: capital_expenditure
+    label: Capital Expenditure
+    description: "Purchases of property, plant and equipment, as a positive amount."
+    type: simple
+    type_params:
+      measure: fs_cost_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('CD60')"
+    config: { meta: { power_bi_measure: "Capital Expenditure", format: "#,0.00 €", domain: finance } }
+
+  - name: free_cash_flow
+    label: Free Cash Flow
+    description: "Operating cash flow less capital expenditure."
+    type: simple
+    type_params:
+      measure: fs_flow_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('CD59', 'CD60')"
+    config: { meta: { power_bi_measure: "Free Cash Flow", format: "#,0.00 €", domain: finance } }
+
+  - name: total_assets
+    label: Total Assets
+    description: "Total assets. At the last month end in the selection."
+    type: simple
+    type_params:
+      measure: fs_balance_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('BS50')"
+    config: { meta: { power_bi_measure: "Total Assets", format: "#,0.00 €", domain: finance } }
+
+  - name: current_assets
+    label: Current Assets
+    description: "Inventories, receivables and cash. At the last month end in the selection."
+    type: simple
+    type_params:
+      measure: fs_balance_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('BS49')"
+    config: { meta: { power_bi_measure: "Current Assets", format: "#,0.00 €", domain: finance } }
+
+  - name: cash_and_equivalents
+    label: Cash and Equivalents
+    description: "Cash and cash equivalents. At the last month end in the selection."
+    type: simple
+    type_params:
+      measure: fs_balance_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('BS40')"
+    config: { meta: { power_bi_measure: "Cash and Equivalents", format: "#,0.00 €", domain: finance } }
+
+  - name: inventories
+    label: Inventories
+    description: "Inventories. At the last month end in the selection."
+    type: simple
+    type_params:
+      measure: fs_balance_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('BS20')"
+    config: { meta: { power_bi_measure: "Inventories", format: "#,0.00 €", domain: finance } }
+
+  - name: receivables
+    label: Receivables
+    description: "Trade and other receivables (card settlements and input VAT). At the last month end in the selection."
+    type: simple
+    type_params:
+      measure: fs_balance_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('BS30')"
+    config: { meta: { power_bi_measure: "Receivables", format: "#,0.00 €", domain: finance } }
+
+  - name: trade_payables
+    label: Trade Payables
+    description: "Trade and other payables (suppliers, VAT and payroll). At the last month end in the selection."
+    type: simple
+    type_params:
+      measure: fs_balance_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('BS80')"
+    config: { meta: { power_bi_measure: "Trade Payables", format: "#,0.00 €", domain: finance } }
+
+  - name: current_liabilities
+    label: Current Liabilities
+    description: "Trade and other payables and income tax payable (borrowings are long-term). At the last month end in the selection."
+    type: simple
+    type_params:
+      measure: fs_balance_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('BS80', 'BS85')"
+    config: { meta: { power_bi_measure: "Current Liabilities", format: "#,0.00 €", domain: finance } }
+
+  - name: total_liabilities
+    label: Total Liabilities
+    description: "Total liabilities. At the last month end in the selection."
+    type: simple
+    type_params:
+      measure: fs_balance_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('BS89')"
+    config: { meta: { power_bi_measure: "Total Liabilities", format: "#,0.00 €", domain: finance } }
+
+  - name: borrowings
+    label: Borrowings
+    description: "Loans from credit institutions. At the last month end in the selection."
+    type: simple
+    type_params:
+      measure: fs_balance_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('BS70')"
+    config: { meta: { power_bi_measure: "Borrowings", format: "#,0.00 €", domain: finance } }
+
+  - name: total_equity
+    label: Total Equity
+    description: "Total equity. At the last month end in the selection."
+    type: simple
+    type_params:
+      measure: fs_balance_eur
+    filter: "{{ Dimension('statement_row__line_code') }} in ('BS69')"
+    config: { meta: { power_bi_measure: "Total Equity", format: "#,0.00 €", domain: finance } }
+
+  - name: net_debt
+    label: Net Debt
+    description: "Borrowings less cash and cash equivalents; negative is net cash. At the last month end in the selection."
+    type: derived
+    type_params:
+      expr: borrowings - cash_and_equivalents
+      metrics: [{ name: borrowings }, { name: cash_and_equivalents }]
+    config: { meta: { power_bi_measure: "Net Debt", format: "#,0.00 €", domain: finance } }
+
+  - name: working_capital
+    label: Working Capital
+    description: "Current assets less current liabilities. At the last month end in the selection."
+    type: derived
+    type_params:
+      expr: current_assets - current_liabilities
+      metrics: [{ name: current_assets }, { name: current_liabilities }]
+    config: { meta: { power_bi_measure: "Working Capital", format: "#,0.00 €", domain: finance } }
+
+  - name: period_days
+    label: Period Days
+    description: "Days with data in the selected months (the current month counts up to the latest day with sales), for annualising and the day ratios."
+    type: ratio
+    type_params:
+      numerator: entity_period_days
+      denominator: reporting_entities
+    config: { meta: { power_bi_measure: "Period Days", format: "#,0.0", domain: finance } }
+
+  - name: gross_profit_margin_pct
+    label: Gross Profit Margin %
+    description: "Gross profit as a share of revenue, from the income statements."
+    type: ratio
+    type_params:
+      numerator: gross_profit
+      denominator: revenue
+    config: { meta: { power_bi_measure: "Gross Profit Margin %", format: "0.0%", domain: finance } }
+
+  - name: ebitda_margin_pct
+    label: EBITDA Margin %
+    description: "EBITDA as a share of revenue."
+    type: ratio
+    type_params:
+      numerator: ebitda
+      denominator: revenue
+    config: { meta: { power_bi_measure: "EBITDA Margin %", format: "0.0%", domain: finance } }
+
+  - name: operating_margin_pct
+    label: Operating Margin %
+    description: "Operating profit (EBIT) as a share of revenue."
+    type: ratio
+    type_params:
+      numerator: operating_profit
+      denominator: revenue
+    config: { meta: { power_bi_measure: "Operating Margin %", format: "0.0%", domain: finance } }
+
+  - name: net_profit_margin_pct
+    label: Net Profit Margin %
+    description: "Net profit as a share of revenue."
+    type: ratio
+    type_params:
+      numerator: net_profit
+      denominator: revenue
+    config: { meta: { power_bi_measure: "Net Profit Margin %", format: "0.0%", domain: finance } }
+
+  - name: staff_cost_ratio_pct
+    label: Staff Cost Ratio %
+    description: "Staff costs as a share of revenue."
+    type: ratio
+    type_params:
+      numerator: staff_costs
+      denominator: revenue
+    config: { meta: { power_bi_measure: "Staff Cost Ratio %", format: "0.0%", domain: finance } }
+
+  - name: effective_tax_rate_pct
+    label: Effective Tax Rate %
+    description: "Income tax as a share of profit before tax."
+    type: ratio
+    type_params:
+      numerator: income_tax
+      denominator: profit_before_tax
+    config: { meta: { power_bi_measure: "Effective Tax Rate %", format: "0.0%", domain: finance } }
+
+  - name: interest_cover
+    label: Interest Cover
+    description: "Operating profit (EBIT) divided by finance costs: how many times the interest is earned."
+    type: ratio
+    type_params:
+      numerator: operating_profit
+      denominator: finance_costs
+    config: { meta: { power_bi_measure: "Interest Cover", format: "#,0.00", domain: finance } }
+
+  - name: cash_conversion_pct
+    label: Cash Conversion %
+    description: "Operating cash flow as a share of EBITDA."
+    type: ratio
+    type_params:
+      numerator: operating_cash_flow
+      denominator: ebitda
+    config: { meta: { power_bi_measure: "Cash Conversion %", format: "0.0%", domain: finance } }
+
+  - name: current_ratio
+    label: Current Ratio
+    description: "Current assets divided by current liabilities. At the last month end in the selection."
+    type: ratio
+    type_params:
+      numerator: current_assets
+      denominator: current_liabilities
+    config: { meta: { power_bi_measure: "Current Ratio", format: "#,0.00", domain: finance } }
+
+  - name: equity_ratio_pct
+    label: Equity Ratio %
+    description: "Total equity as a share of total assets. At the last month end in the selection."
+    type: ratio
+    type_params:
+      numerator: total_equity
+      denominator: total_assets
+    config: { meta: { power_bi_measure: "Equity Ratio %", format: "0.0%", domain: finance } }
+
+  - name: debt_to_equity
+    label: Debt to Equity
+    description: "Borrowings divided by total equity. At the last month end in the selection."
+    type: ratio
+    type_params:
+      numerator: borrowings
+      denominator: total_equity
+    config: { meta: { power_bi_measure: "Debt to Equity", format: "#,0.00", domain: finance } }
+
+  - name: quick_ratio
+    label: Quick Ratio
+    description: "Current assets less inventories, divided by current liabilities. At the last month end in the selection."
+    type: derived
+    type_params:
+      expr: (current_assets - inventories) / nullif(current_liabilities, 0)
+      metrics: [{ name: current_assets }, { name: inventories }, { name: current_liabilities }]
+    config: { meta: { power_bi_measure: "Quick Ratio", format: "#,0.00", domain: finance } }
+
+  - name: net_debt_to_ebitda
+    label: Net Debt to EBITDA
+    description: "Net debt divided by annualised EBITDA: years of EBITDA to repay the net debt. Flows are annualised by the days in the period; balances at the last month end."
+    type: derived
+    type_params:
+      expr: net_debt * period_days / nullif(ebitda * 365, 0)
+      metrics: [{ name: net_debt }, { name: period_days }, { name: ebitda }]
+    config: { meta: { power_bi_measure: "Net Debt to EBITDA", format: "#,0.00", domain: finance } }
+
+  - name: roe_pct
+    label: ROE %
+    description: "Return on equity: annualised net profit divided by total equity. Flows are annualised by the days in the period; balances at the last month end."
+    type: derived
+    type_params:
+      expr: net_profit * 365 / nullif(period_days * total_equity, 0)
+      metrics: [{ name: net_profit }, { name: period_days }, { name: total_equity }]
+    config: { meta: { power_bi_measure: "ROE %", format: "0.0%", domain: finance } }
+
+  - name: roa_pct
+    label: ROA %
+    description: "Return on assets: annualised net profit divided by total assets. Flows are annualised by the days in the period; balances at the last month end."
+    type: derived
+    type_params:
+      expr: net_profit * 365 / nullif(period_days * total_assets, 0)
+      metrics: [{ name: net_profit }, { name: period_days }, { name: total_assets }]
+    config: { meta: { power_bi_measure: "ROA %", format: "0.0%", domain: finance } }
+
+  - name: asset_turnover
+    label: Asset Turnover
+    description: "Annualised revenue divided by total assets. Flows are annualised by the days in the period; balances at the last month end."
+    type: derived
+    type_params:
+      expr: revenue * 365 / nullif(period_days * total_assets, 0)
+      metrics: [{ name: revenue }, { name: period_days }, { name: total_assets }]
+    config: { meta: { power_bi_measure: "Asset Turnover", format: "#,0.00", domain: finance } }
+
+  - name: dso_days
+    label: DSO (days)
+    description: "Days sales outstanding: receivables at the last month end divided by revenue per day of the period."
+    type: derived
+    type_params:
+      expr: receivables * period_days / nullif(revenue, 0)
+      metrics: [{ name: receivables }, { name: period_days }, { name: revenue }]
+    config: { meta: { power_bi_measure: "DSO (days)", format: "#,0.0", domain: finance } }
+
+  - name: dio_days
+    label: DIO (days)
+    description: "Days inventory outstanding: inventories at the last month end divided by cost of sales per day of the period."
+    type: derived
+    type_params:
+      expr: inventories * period_days / nullif(cost_of_sales, 0)
+      metrics: [{ name: inventories }, { name: period_days }, { name: cost_of_sales }]
+    config: { meta: { power_bi_measure: "DIO (days)", format: "#,0.0", domain: finance } }
+
+  - name: dpo_days
+    label: DPO (days)
+    description: "Days payables outstanding: trade payables at the last month end divided by cost of sales per day of the period."
+    type: derived
+    type_params:
+      expr: trade_payables * period_days / nullif(cost_of_sales, 0)
+      metrics: [{ name: trade_payables }, { name: period_days }, { name: cost_of_sales }]
+    config: { meta: { power_bi_measure: "DPO (days)", format: "#,0.0", domain: finance } }
+
+  - name: cash_conversion_cycle_days
+    label: Cash Conversion Cycle (days)
+    description: "DSO plus DIO less DPO: days from paying suppliers to collecting from customers. Blank unless all three exist."
+    type: derived
+    type_params:
+      expr: dso_days + dio_days - dpo_days
+      metrics: [{ name: dso_days }, { name: dio_days }, { name: dpo_days }]
+    config: { meta: { power_bi_measure: "Cash Conversion Cycle (days)", format: "#,0.0", domain: finance } }

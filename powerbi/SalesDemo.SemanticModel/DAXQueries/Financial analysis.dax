@@ -1,0 +1,40 @@
+// Check the Financial analysis measures in DAX query view: run each EVALUATE (select it, then Run).
+// The same figures come from MetricFlow, e.g. from transform/:
+//   mf query --metrics revenue,ebitda,ebitda_margin_pct,net_profit,total_assets,total_equity,roe_pct,current_ratio,dso_days,cash_conversion_cycle_days --group-by metric_time__month
+//   mf query --metrics ... --group-by legal_entity__entity_name
+// The parity check (scripts/check_semantic_parity.py) compares MetricFlow with SQL in CI.
+
+// The group, month by month (income statement and cash flows for the month, balances at its end)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_date[month_end_date],
+    "Revenue", [Revenue],
+    "EBITDA", [EBITDA],
+    "EBITDA Margin %", [EBITDA Margin %],
+    "Net Profit", [Net Profit],
+    "Free Cash Flow", [Free Cash Flow],
+    "Total Assets", [Total Assets],
+    "Total Equity", [Total Equity],
+    "Total Liabilities", [Total Liabilities],
+    "Period Days", [Period Days],
+    "ROE %", [ROE %],
+    "Current Ratio", [Current Ratio],
+    "DSO (days)", [DSO (days)],
+    "Cash Conversion Cycle (days)", [Cash Conversion Cycle (days)]
+)
+ORDER BY dim_date[month_end_date]
+
+// Each legal entity over the whole period (balances at the last month end)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_legal_entity[entity_name],
+    "Net Profit", [Net Profit],
+    "Total Equity", [Total Equity],
+    "ROE %", [ROE %],
+    "Current Ratio", [Current Ratio],
+    "Quick Ratio", [Quick Ratio],
+    "Net Debt", [Net Debt],
+    "Net Debt to EBITDA", [Net Debt to EBITDA],
+    "Period Days", [Period Days]
+)
+ORDER BY dim_legal_entity[entity_name]

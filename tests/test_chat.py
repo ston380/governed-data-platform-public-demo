@@ -16,27 +16,41 @@ import yaml
 from botocore.exceptions import ClientError
 
 from chat import handler, llm, quota
-from chat.catalog import EXCLUDED_GROUP_BY, EXCLUDED_METRICS, EXCLUDED_PAIRS, load, value_kind, with_reach
+from chat.catalog import (
+    EXCLUDED_DOMAINS,
+    EXCLUDED_GROUP_BY,
+    EXCLUDED_METRICS,
+    EXCLUDED_MODELS,
+    EXCLUDED_PAIRS,
+    load,
+    value_kind,
+    with_reach,
+)
 from chat.query import MAX_ROWS, Query, Rejected, parse
 
 GOLD = Path(__file__).resolve().parents[1] / "transform" / "models" / "gold"
 METRICS = yaml.safe_load((GOLD / "_metrics.yml").read_text(encoding="utf-8"))["metrics"]
 SEMANTIC_MODELS = yaml.safe_load((GOLD / "_semantic.yml").read_text(encoding="utf-8"))["semantic_models"]
 CATALOG = load({"metrics": METRICS, "semantic_models": SEMANTIC_MODELS})
+EXCLUDED_BY_DOMAIN = {
+    m["name"] for m in METRICS if m.get("config", {}).get("meta", {}).get("domain") in EXCLUDED_DOMAINS
+}
 
 
 # --- catalog -------------------------------------------------------------------------------------
 
 
 def test_catalog_has_every_metric_except_the_listed_ones():
-    assert set(CATALOG.metrics) == {m["name"] for m in METRICS} - set(EXCLUDED_METRICS)
+    assert set(CATALOG.metrics) == {m["name"] for m in METRICS} - set(EXCLUDED_METRICS) - EXCLUDED_BY_DOMAIN
     stale = set(EXCLUDED_METRICS) - {m["name"] for m in METRICS}
     assert not stale, f"EXCLUDED_METRICS lists metrics that are gone: {stale}"
 
 
 def test_catalog_group_bys_are_categorical_dimensions_or_metric_time():
     expected = {f"metric_time__{g}" for g in ("day", "week", "month", "quarter", "year")}
-    for model in SEMANTIC_MODELS:
+    stale = EXCLUDED_MODELS - {m["name"] for m in SEMANTIC_MODELS}
+    assert not stale, f"EXCLUDED_MODELS lists models that are gone: {stale}"
+    for model in (m for m in SEMANTIC_MODELS if m["name"] not in EXCLUDED_MODELS):
         primary = next(e["name"] for e in model["entities"] if e["type"] == "primary")
         expected |= {f"{primary}__{d['name']}" for d in model["dimensions"] if d["type"] == "categorical"}
     assert not set(EXCLUDED_GROUP_BY) - expected, "EXCLUDED_GROUP_BY lists group-bys that are gone"
@@ -73,6 +87,14 @@ def test_system_prompt_names_the_data_range_and_every_metric():
     prompt = llm.system_prompt(CATALOG, date(2026, 8, 1), date(2026, 12, 3))
     assert "2026-08-01 to 2026-12-03" in prompt
     assert all(f"- {name}:" in prompt for name in CATALOG.metrics)
+
+
+def test_the_finance_metrics_stay_out_of_the_chat():
+    assert EXCLUDED_BY_DOMAIN, "no metric has meta.domain finance"
+    prompt = llm.system_prompt(CATALOG, date(2026, 8, 1), date(2026, 12, 3))
+    for name in EXCLUDED_BY_DOMAIN:
+        assert name not in CATALOG.metrics and f"- {name}:" not in prompt, name
+    assert not [g for g in CATALOG.group_by if g.startswith(("legal_entity__", "statement_row__"))]
 
 
 # --- query checks --------------------------------------------------------------------------------

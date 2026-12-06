@@ -1438,6 +1438,332 @@ table _Measures
 		displayFolder: Helpers\Titles
 		lineageTag: e420b8d7-4f5b-4064-9d74-4ceffe375ffb
 
+	/// Sum of the financial-statement lines in context in EUR, whatever statement the report selects. Base of the flow measures in Financial analysis (income statement and cash flows add up over months).
+	measure '_FS Flow EUR' = CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), REMOVEFILTERS ( dim_statement_line ) )
+		formatString: #,0.00 €
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 8c21688b-dcf5-4f69-8d41-4db497a4c52f
+
+	/// The financial-statement lines in context in EUR at the last month end in the selection: the base of the balance measures in Financial analysis (balances don't add up over months).
+	measure '_FS Balance EUR' =
+			VAR _last = CALCULATE ( MAX ( fct_financial_statements[month_end_date] ), REMOVEFILTERS ( dim_statement_line ) )
+			RETURN
+			    CALCULATE (
+			        SUM ( fct_financial_statements[amount_eur] ),
+			        REMOVEFILTERS ( dim_statement_line ),
+			        fct_financial_statements[month_end_date] = _last
+			    )
+		formatString: #,0.00 €
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 863ae411-7764-49d4-b4a7-a842a14672ce
+
+	/// Revenue in EUR from the income statements, intercompany revenue included (the group eliminates it).
+	measure Revenue = CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL10", "PL12" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: 1f6de10e-01fe-45e0-ae9e-dc78bf00a586
+
+	/// Cost of goods sold from the income statements, as a positive amount.
+	measure 'Cost of Sales' = - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL20" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: fd8e3bfd-410a-49bf-81d2-55e26340f030
+
+	/// Revenue less cost of sales, from the income statements.
+	measure 'Gross Profit' = CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL25" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: e7851744-35d4-479f-8f0c-e58d07c44630
+
+	/// Staff costs, rent, other operating expenses and intercompany fees, as a positive amount (before depreciation).
+	measure 'Operating Expenses' = - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL30", "PL40", "PL50", "PL55" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: eda1a173-4987-40a6-8477-435df709582e
+
+	/// Employee benefits expense (wages and social security), as a positive amount.
+	measure 'Staff Costs' = - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL30" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: d987dd0d-ea22-4f91-ab09-6b7d2242592b
+
+	/// Earnings before interest, tax, depreciation and amortisation, from the income statements.
+	measure EBITDA = CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL60" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: 13d0b49d-4cf5-4c6c-8a1e-973325ddacb0
+
+	/// Depreciation of property, plant and equipment, as a positive amount.
+	measure Depreciation = - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL70" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: 36f66f88-f34b-4494-97ba-727ad76c4ba7
+
+	/// Earnings before interest and tax, from the income statements.
+	measure 'Operating Profit (EBIT)' = CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL75" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: 22261807-c360-466d-8d07-6710d325c709
+
+	/// Interest expense, as a positive amount.
+	measure 'Finance Costs' = - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL80" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: 0cd7808c-6322-4c65-b3a3-a5c242775bd3
+
+	/// Profit before income tax, from the income statements.
+	measure 'Profit Before Tax' = CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL85" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: e96b1a1e-6e8d-45e7-89c4-1cd9290109d0
+
+	/// Income tax expense, as a positive amount.
+	measure 'Income Tax' = - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL90" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: 643c13f7-72e5-4fdd-9d15-9c92e322f675
+
+	/// Profit for the period, from the income statements.
+	measure 'Net Profit' = CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL95" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Income statement
+		lineageTag: ba53b66a-b24c-4bce-821b-7e24673ecee9
+
+	/// Net cash from operating activities (direct method).
+	measure 'Operating Cash Flow' = CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "CD59" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Cash flow
+		lineageTag: f7d09f71-a9c4-4985-8cd9-2d42e8623d5f
+
+	/// Purchases of property, plant and equipment, as a positive amount.
+	measure 'Capital Expenditure' = - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "CD60" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Cash flow
+		lineageTag: 7150383e-16ee-47f8-9cba-666860626475
+
+	/// Operating cash flow less capital expenditure.
+	measure 'Free Cash Flow' = CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "CD59", "CD60" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Cash flow
+		lineageTag: 84dd1282-3007-4c97-b6ca-7a0bc13b7832
+
+	/// Total assets. At the last month end in the selection.
+	measure 'Total Assets' = CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS50" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: a692ba5c-8122-496f-93a5-14051e2a6b6b
+
+	/// Inventories, receivables and cash. At the last month end in the selection.
+	measure 'Current Assets' = CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS49" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: cf78dbcd-6624-4e7f-b656-eaa7efbe3384
+
+	/// Cash and cash equivalents. At the last month end in the selection.
+	measure 'Cash and Equivalents' = CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS40" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: d2341f34-bb1c-4c53-8438-308ed4b09abc
+
+	/// Inventories. At the last month end in the selection.
+	measure Inventories = CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS20" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: 401b17ae-6677-45c2-b9e7-da277ee1aaf7
+
+	/// Trade and other receivables (card settlements and input VAT). At the last month end in the selection.
+	measure Receivables = CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS30" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: aebef863-173e-42a5-962d-4cb2a8a95111
+
+	/// Trade and other payables (suppliers, VAT and payroll). At the last month end in the selection.
+	measure 'Trade Payables' = CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS80" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: 9196ec33-1571-4986-a8c1-089a876dcbbe
+
+	/// Trade and other payables and income tax payable (borrowings are long-term). At the last month end in the selection.
+	measure 'Current Liabilities' = CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS80", "BS85" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: 0c04308a-385b-40ba-8e5c-8229099ce1f0
+
+	/// Total liabilities. At the last month end in the selection.
+	measure 'Total Liabilities' = CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS89" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: 93e61dea-b04f-4f02-973a-76f8cc66923e
+
+	/// Loans from credit institutions. At the last month end in the selection.
+	measure Borrowings = CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS70" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: 622ae82b-6758-455b-9f40-32f1d36cfcab
+
+	/// Total equity. At the last month end in the selection.
+	measure 'Total Equity' = CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS69" } )
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: bff4deca-a02c-4b1d-ae97-f9b067fdf0e5
+
+	/// Borrowings less cash and cash equivalents; negative is net cash. At the last month end in the selection.
+	measure 'Net Debt' = [Borrowings] - [Cash and Equivalents]
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: 5edf8bf5-09e2-43dd-9bde-7b1ae5e6a1b3
+
+	/// Current assets less current liabilities. At the last month end in the selection.
+	measure 'Working Capital' = [Current Assets] - [Current Liabilities]
+		formatString: #,0.00 €
+		displayFolder: Financial analysis\Balance sheet
+		lineageTag: 202a6305-7c76-4b4c-a8e5-a9782edff9f3
+
+	/// Days with data in the selected months (the current month counts up to the latest day with sales), for annualising and the day ratios.
+	measure 'Period Days' =
+			SUMX (
+			    CALCULATETABLE (
+			        VALUES ( fct_financial_statements[month_end_date] ),
+			        REMOVEFILTERS ( dim_statement_line ),
+			        fct_financial_statements[line_code] = "PL95"
+			    ),
+			    CALCULATE (
+			        DATEDIFF ( MIN ( fct_financial_statements[period_start_date] ), MAX ( fct_financial_statements[period_end_date] ), DAY ) + 1,
+			        REMOVEFILTERS ( dim_statement_line ),
+			        fct_financial_statements[line_code] = "PL95"
+			    )
+			)
+		formatString: #,0.0
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 27255e61-4794-451f-b0f3-92d9dc3e920c
+
+	/// Gross profit as a share of revenue, from the income statements.
+	measure 'Gross Profit Margin %' = DIVIDE ( [Gross Profit], [Revenue] )
+		formatString: 0.0%
+		displayFolder: Financial analysis\Ratios
+		lineageTag: cf25ccdb-a020-443c-b70c-41701371bcb6
+
+	/// EBITDA as a share of revenue.
+	measure 'EBITDA Margin %' = DIVIDE ( [EBITDA], [Revenue] )
+		formatString: 0.0%
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 71932030-5de6-4aed-8977-951a6d8ec1ce
+
+	/// Operating profit (EBIT) as a share of revenue.
+	measure 'Operating Margin %' = DIVIDE ( [Operating Profit (EBIT)], [Revenue] )
+		formatString: 0.0%
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 3a010da9-b8ae-4de6-aa3e-a250e833a4f5
+
+	/// Net profit as a share of revenue.
+	measure 'Net Profit Margin %' = DIVIDE ( [Net Profit], [Revenue] )
+		formatString: 0.0%
+		displayFolder: Financial analysis\Ratios
+		lineageTag: b7913f06-7773-469d-8ba4-9017ea3afe49
+
+	/// Staff costs as a share of revenue.
+	measure 'Staff Cost Ratio %' = DIVIDE ( [Staff Costs], [Revenue] )
+		formatString: 0.0%
+		displayFolder: Financial analysis\Ratios
+		lineageTag: bc6a915a-3eec-4be7-ac20-918fa8094217
+
+	/// Income tax as a share of profit before tax.
+	measure 'Effective Tax Rate %' = DIVIDE ( [Income Tax], [Profit Before Tax] )
+		formatString: 0.0%
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 3115c536-582d-4c0a-8b19-b817547ad7e7
+
+	/// Operating profit (EBIT) divided by finance costs: how many times the interest is earned.
+	measure 'Interest Cover' = DIVIDE ( [Operating Profit (EBIT)], [Finance Costs] )
+		formatString: #,0.00
+		displayFolder: Financial analysis\Ratios
+		lineageTag: ac8ab5e1-6300-4a67-b1c2-bc30342cb0c4
+
+	/// Operating cash flow as a share of EBITDA.
+	measure 'Cash Conversion %' = DIVIDE ( [Operating Cash Flow], [EBITDA] )
+		formatString: 0.0%
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 289bada9-d282-47d6-a6a5-111acc8c8110
+
+	/// Current assets divided by current liabilities. At the last month end in the selection.
+	measure 'Current Ratio' = DIVIDE ( [Current Assets], [Current Liabilities] )
+		formatString: #,0.00
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 9cf686ef-1993-4718-91f5-0c79c52c8e83
+
+	/// Total equity as a share of total assets. At the last month end in the selection.
+	measure 'Equity Ratio %' = DIVIDE ( [Total Equity], [Total Assets] )
+		formatString: 0.0%
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 1ddcb2bc-642e-439f-bcab-84644293242f
+
+	/// Borrowings divided by total equity. At the last month end in the selection.
+	measure 'Debt to Equity' = DIVIDE ( [Borrowings], [Total Equity] )
+		formatString: #,0.00
+		displayFolder: Financial analysis\Ratios
+		lineageTag: f55714f0-2e4a-45b7-9e0a-08ebd57599f4
+
+	/// Current assets less inventories, divided by current liabilities. At the last month end in the selection.
+	measure 'Quick Ratio' = DIVIDE ( [Current Assets] - [Inventories], [Current Liabilities] )
+		formatString: #,0.00
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 4a2fefa3-e1c8-4c59-9bcc-5ceab4723c71
+
+	/// Net debt divided by annualised EBITDA: years of EBITDA to repay the net debt. Flows are annualised by the days in the period; balances at the last month end.
+	measure 'Net Debt to EBITDA' = DIVIDE ( [Net Debt] * [Period Days], [EBITDA] * 365 )
+		formatString: #,0.00
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 3308b7a9-0365-4d7e-9ced-fc2db7952485
+
+	/// Return on equity: annualised net profit divided by total equity. Flows are annualised by the days in the period; balances at the last month end.
+	measure 'ROE %' = DIVIDE ( [Net Profit] * 365, [Period Days] * [Total Equity] )
+		formatString: 0.0%
+		displayFolder: Financial analysis\Ratios
+		lineageTag: b292c491-e9e1-4010-9b65-7ede345ca790
+
+	/// Return on assets: annualised net profit divided by total assets. Flows are annualised by the days in the period; balances at the last month end.
+	measure 'ROA %' = DIVIDE ( [Net Profit] * 365, [Period Days] * [Total Assets] )
+		formatString: 0.0%
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 9a39d4fb-80bd-4347-9c00-62beb719d1c9
+
+	/// Annualised revenue divided by total assets. Flows are annualised by the days in the period; balances at the last month end.
+	measure 'Asset Turnover' = DIVIDE ( [Revenue] * 365, [Period Days] * [Total Assets] )
+		formatString: #,0.00
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 18e79dde-6e62-442d-92f5-1b6f7220ff41
+
+	/// Days sales outstanding: receivables at the last month end divided by revenue per day of the period.
+	measure 'DSO (days)' = DIVIDE ( [Receivables] * [Period Days], [Revenue] )
+		formatString: #,0.0
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 391198af-b572-496e-8d3b-b56160c75cc2
+
+	/// Days inventory outstanding: inventories at the last month end divided by cost of sales per day of the period.
+	measure 'DIO (days)' = DIVIDE ( [Inventories] * [Period Days], [Cost of Sales] )
+		formatString: #,0.0
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 5008f402-b79c-4951-bcda-d6899389d764
+
+	/// Days payables outstanding: trade payables at the last month end divided by cost of sales per day of the period.
+	measure 'DPO (days)' = DIVIDE ( [Trade Payables] * [Period Days], [Cost of Sales] )
+		formatString: #,0.0
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 9efddab2-ebba-4429-8f87-27cae7004739
+
+	/// DSO plus DIO less DPO: days from paying suppliers to collecting from customers. Blank unless all three exist.
+	measure 'Cash Conversion Cycle (days)' =
+			VAR _dso = [DSO (days)]
+			VAR _dio = [DIO (days)]
+			VAR _dpo = [DPO (days)]
+			RETURN
+			    IF ( NOT ISBLANK ( _dso ) && NOT ISBLANK ( _dio ) && NOT ISBLANK ( _dpo ), _dso + _dio - _dpo )
+		formatString: #,0.0
+		displayFolder: Financial analysis\Ratios
+		lineageTag: 08f5abdc-bb41-4ee8-ade0-28d8ef72e11d
+
 	column Column
 		isHidden
 		formatString: 0

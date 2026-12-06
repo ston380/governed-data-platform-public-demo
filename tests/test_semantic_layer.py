@@ -28,7 +28,9 @@ GOLD_MODELS = {
 DAX = {name: props for name, _, _, props in parse_measures(TMDL.read_text(encoding="utf-8"))}
 
 # DAX folders whose measures are business definitions: each one is mirrored by a metric or listed here.
-MIRRORED_FOLDERS = {"Core", "Time intelligence", "Time intelligence\\Rolling", "Weather"}
+MIRRORED_FOLDERS = {"Core", "Time intelligence", "Time intelligence\\Rolling", "Weather"} | {
+    f"Financial analysis\\{sub}" for sub in ("Income statement", "Cash flow", "Balance sheet", "Ratios")
+}
 NOT_MIRRORED = {
     "Country Revenue Share %": "share of a grand total (REMOVEFILTERS): not expressible in MetricFlow",
     "Category Revenue Share %": "share of a grand total (REMOVEFILTERS): not expressible in MetricFlow",

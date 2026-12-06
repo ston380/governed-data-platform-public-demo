@@ -84,8 +84,8 @@ build on them); the finance posting rules are `private` to the finance group.
 ## Semantic layer
 
 The core business metrics (net revenue, margin, orders, active customers, rolling 7- and 30-day
-figures and more) are defined once on the gold models, in MetricFlow semantic models and metrics,
-and can be queried by any dimension with `mf query`. 29 of the 43 metrics mirror a measure of the
+figures, and financial-statement analysis such as EBITDA margin, ROE, current ratio and DSO) are defined once on the gold models, in MetricFlow semantic models and metrics,
+and can be queried by any dimension with `mf query`. 77 of the 93 metrics mirror a measure of the
 Power BI report; CI checks that every one of them matches SQL written from the report's definition.
 The time spine `metricflow_time_spine` ends on the last sales date. No personal data is exposed.
 

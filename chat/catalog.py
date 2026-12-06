@@ -26,6 +26,10 @@ EXCLUDED_PAIRS = {
     for share in ("beverages_unit_share", "food_unit_share", "retail_unit_share")
     for product in ("product__category", "product__product_group", "product__product_name")
 }
+# The financial-statement metrics (meta.domain finance) and their semantic models stay out of the
+# public chat for now: a longer prompt costs more per question, and the chat is about the sales.
+EXCLUDED_DOMAINS = {"finance"}
+EXCLUDED_MODELS = {"financial_statements", "legal_entities"}
 TIME_GRAINS = ("day", "week", "month", "quarter", "year")
 
 
@@ -101,9 +105,9 @@ def _label(entity: str, dimension: str) -> str:
 def load(manifest: dict) -> Catalog:
     metrics = {}
     for m in manifest["metrics"]:
-        if m["name"] in EXCLUDED_METRICS:
-            continue
         meta = (m.get("config") or {}).get("meta") or {}
+        if m["name"] in EXCLUDED_METRICS or meta.get("domain") in EXCLUDED_DOMAINS:
+            continue
         metrics[m["name"]] = Metric(
             name=m["name"],
             label=m.get("label") or m["name"],
@@ -116,6 +120,8 @@ def load(manifest: dict) -> Catalog:
         for grain in TIME_GRAINS
     }
     for model in manifest["semantic_models"]:
+        if model["name"] in EXCLUDED_MODELS:
+            continue
         primary = next(e["name"] for e in model["entities"] if e["type"] == "primary")
         for d in model["dimensions"]:
             if d["type"] != "categorical":

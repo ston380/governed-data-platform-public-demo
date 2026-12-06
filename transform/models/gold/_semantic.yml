@@ -197,3 +197,73 @@ semantic_models:
       - name: precipitation_mm
         description: Total precipitation in mm.
         agg: sum
+
+  # ===== Financial statements: the financial-analysis metrics (finance section of _metrics.yml)
+  - name: financial_statements
+    description: >
+      Monthly financial statements per legal entity in EUR (fct_financial_statements), with the ELIM
+      entity holding the consolidation eliminations, so the sum over all entities is the group.
+      Signs as presented (income, assets, equity, liabilities and cash inflows positive). Metrics
+      pick their lines with a filter on statement_row__line_code.
+    model: ref('fct_financial_statements')
+    defaults:
+      agg_time_dimension: month_end_date
+    entities:
+      - name: statement_row
+        type: primary
+        expr: entity_id || '-' || line_code || '-' || cast(date_key as varchar)
+      - name: legal_entity
+        type: foreign
+        expr: entity_id
+    dimensions:
+      - name: month_end_date
+        description: The month end (balance sheet date); the month for income statement and cash flow lines.
+        type: time
+        type_params:
+          time_granularity: day
+      - name: line_code
+        description: Statement line (seeds/statement_lines.csv), e.g. PL60 EBITDA or BS50 total assets.
+        type: categorical
+    measures:
+      - name: fs_flow_eur
+        description: Income statement and cash flow lines in EUR; they add up over months.
+        agg: sum
+        expr: amount_eur
+      - name: fs_cost_eur
+        description: The same lines with the sign turned, for costs shown as positive amounts.
+        agg: sum
+        expr: -amount_eur
+      - name: fs_balance_eur
+        description: Balance sheet lines in EUR at the last month end in each period (they don't add up over months).
+        agg: sum
+        expr: amount_eur
+        non_additive_dimension:
+          name: month_end_date
+          window_choice: max
+      - name: fs_entity_period_days
+        description: Days with data in each month (the current month up to the latest day with sales), summed over the entities.
+        agg: sum
+        expr: case when line_code = 'PL95' then date_diff('day', period_start_date, period_end_date) + 1 end
+      - name: fs_reporting_entities
+        description: Distinct legal entities with an income statement in the selection.
+        agg: count_distinct
+        expr: case when line_code = 'PL95' then entity_id end
+
+  - name: legal_entities
+    description: Legal entities (dim_legal_entity), the parent, its subsidiaries and ELIM for the eliminations.
+    model: ref('dim_legal_entity')
+    entities:
+      - name: legal_entity
+        type: primary
+        expr: entity_id
+    dimensions:
+      - name: entity_name
+        type: categorical
+      - name: country_code
+        description: Country of registration.
+        type: categorical
+      - name: currency_code
+        description: Functional currency the entity keeps its books in.
+        type: categorical
+      - name: is_parent
+        type: categorical

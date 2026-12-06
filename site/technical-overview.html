@@ -381,7 +381,7 @@
         <p>12 tables: the sales star schema and the financial statements, rebuilt in full each run.</p><div class="by">dbt-athena CTAS</div></div>
       <div class="chev">›</div>
       <div class="lay" style="--lc:var(--pc);--ls:var(--pc-soft)"><div class="name">Power BI</div><div class="what">SalesDemo.pbip</div>
-        <p>Import mode. 9 tables, 9 relationships, 136 measures, 3 pages, 6 tooltips.</p><div class="by">Athena ODBC 2.x</div></div>
+        <p>Import mode. 9 tables, 9 relationships, 186 measures, 3 pages, 6 tooltips.</p><div class="by">Athena ODBC 2.x</div></div>
     </div>
     <div class="g4">
       <div class="card" style="--c:var(--aws);--r:#3BBCE6"><div class="role">Storage and compute</div><div class="tool">S3 · Glue · Athena v3</div>
@@ -871,7 +871,7 @@ silver:
       <text class="tm" x="960" y="234">fct_daily_store_weather</text>
       <line x1="960" y1="252" x2="1136" y2="252" stroke="#7FC0DA"/>
       <text class="tm" x="960" y="276">Granularity</text><text class="tms" x="1048" y="276">field param</text>
-      <text class="tm" x="960" y="298">_Measures</text><text class="tms" x="1048" y="298">136 DAX</text>
+      <text class="tm" x="960" y="298">_Measures</text><text class="tms" x="1048" y="298">186 DAX</text>
       <text class="t2" x="960" y="330">3 report pages,</text>
       <text class="t2" x="960" y="348">6 tooltip pages</text>
       <text class="t2" x="960" y="380">Source: Athena ODBC,</text>
@@ -1000,7 +1000,7 @@ silver:
       <div style="display:flex; flex-direction:column; gap:12px;">
         <div class="g2">
           <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Semantic model · TMDL</div>
-            <ul><li>9 gold tables, 9 single-direction relationships</li><li><code>dim_date</code> marked as date table; auto date/time off</li><li>136 measures in 13 display folders</li><li><code>Granularity</code> field parameter: Daily, Weekly, Monthly</li><li><code>Zero Sales Days</code> toggle: bands over all days or sales days only</li></ul></div>
+            <ul><li>9 gold tables, 9 single-direction relationships</li><li><code>dim_date</code> marked as date table; auto date/time off</li><li>186 measures in 17 display folders</li><li><code>Granularity</code> field parameter: Daily, Weekly, Monthly</li><li><code>Zero Sales Days</code> toggle: bands over all days or sales days only</li></ul></div>
           <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Report · PBIR JSON</div>
             <ul><li>Overview, Trends and Financial statements pages</li><li>6 hidden tooltip pages; three show a margin calculation</li><li>Westport Coffee theme and logo</li><li>Rules tested in CI: natural names, no (Blank) cards, real subtitles</li></ul></div>
         </div>
@@ -1017,14 +1017,14 @@ silver:
   <div class="head">
     <div class="eyebrow">Part 2 · Consumption</div>
     <h2>Semantic layer: one definition per metric, and a governed chat</h2>
-    <p class="lead">MetricFlow defines 43 metrics on gold once. Power BI's measures must agree with it, and the showcase chat answers questions through it: the model only picks names, MetricFlow writes the SQL.</p>
+    <p class="lead">MetricFlow defines 93 metrics on gold once. Power BI's measures must agree with it, and the showcase chat answers questions through it: the model only picks names, MetricFlow writes the SQL.</p>
   </div>
   <div class="body">
     <div class="g3">
       <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Semantic models · _semantic.yml</div>
-        <ul><li><code>sales</code>, <code>customers</code> (SCD2: the segment at order time), <code>products</code>, <code>stores</code>, <code>store_weather</code></li><li>22 dimensions on sales, addressed through entities, e.g. <code>store__region</code>; a <code>store_day</code> entity joins each sale to its day's weather</li><li>No personal, confidential or quasi-identifier column</li><li><code>metricflow_time_spine</code>: a view on <code>dim_date</code> that ends on the last sales day</li></ul></div>
+        <ul><li><code>sales</code>, <code>customers</code> (SCD2: the segment at order time), <code>products</code>, <code>stores</code>, <code>store_weather</code>; for finance <code>financial_statements</code> and <code>legal_entities</code></li><li>22 dimensions on sales, addressed through entities, e.g. <code>store__region</code>; a <code>store_day</code> entity joins each sale to its day's weather</li><li>No personal, confidential or quasi-identifier column</li><li><code>metricflow_time_spine</code>: a view on <code>dim_date</code> that ends on the last sales day</li></ul></div>
       <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Metrics · _metrics.yml</div>
-        <ul><li>29 mirror a Power BI measure: 13 core, PY, YoY % and MTD, 10 rolling, 3 weather</li><li>6 semantic-layer only: per selling day and product-mix shares, to compare weather conditions</li><li>8 building blocks for ratios and windows</li><li>Not mirrored: shares of a grand total, the slicer-driven rolling average, presentation measures</li><li>Open-source MetricFlow, no dbt Cloud</li></ul></div>
+        <ul><li>77 mirror a Power BI measure: 13 core, PY, YoY % and MTD, 10 rolling, 3 weather, 48 financial analysis (margins, returns, liquidity, working-capital days)</li><li>6 semantic-layer only: per selling day and product-mix shares, to compare weather conditions</li><li>10 building blocks for ratios, windows and day counts</li><li>Not mirrored: shares of a grand total, the slicer-driven rolling average, presentation measures</li><li>Open-source MetricFlow, no dbt Cloud</li></ul></div>
       <div class="card" style="--c:var(--accent-2);--r:#4A6572"><div class="role">Checks in CI</div>
         <ul><li>lint-test: labels and descriptions, each mirrored measure exists, gold only, no personal data</li><li>dbt-build: <code>mf validate-configs</code> against Athena</li><li>Parity: each mirrored metric equals SQL written from its DAX, to 1e-9</li></ul></div>
     </div>

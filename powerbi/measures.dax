@@ -691,6 +691,22 @@ Tooltip Margin Heading =
         [_Blank Text]
     )
 
+// Sum of the financial-statement lines in context in EUR, whatever statement the report selects. Base of the flow measures in Financial analysis (income statement and cash flows add up over months).
+// format: #,0.00 €
+_FS Flow EUR =
+    CALCULATE ( SUM ( fct_financial_statements[amount_eur] ), REMOVEFILTERS ( dim_statement_line ) )
+
+// The financial-statement lines in context in EUR at the last month end in the selection: the base of the balance measures in Financial analysis (balances don't add up over months).
+// format: #,0.00 €
+_FS Balance EUR =
+    VAR _last = CALCULATE ( MAX ( fct_financial_statements[month_end_date] ), REMOVEFILTERS ( dim_statement_line ) )
+    RETURN
+        CALCULATE (
+            SUM ( fct_financial_statements[amount_eur] ),
+            REMOVEFILTERS ( dim_statement_line ),
+            fct_financial_statements[month_end_date] = _last
+        )
+
 // ===== Statistics\Daily revenue
 
 // Mean net revenue per calendar day in the selected period (days without sales count as 0).
@@ -1157,3 +1173,266 @@ Title: Revenue share =
 // Tooltip card title (field value for the visual title).
 Title: vs rolling avg =
     "vs rolling avg"
+
+// ===== Financial analysis\Income statement
+
+// Revenue in EUR from the income statements, intercompany revenue included (the group eliminates it).
+// format: #,0.00 €
+Revenue =
+    CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL10", "PL12" } )
+
+// Cost of goods sold from the income statements, as a positive amount.
+// format: #,0.00 €
+Cost of Sales =
+    - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL20" } )
+
+// Revenue less cost of sales, from the income statements.
+// format: #,0.00 €
+Gross Profit =
+    CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL25" } )
+
+// Staff costs, rent, other operating expenses and intercompany fees, as a positive amount (before depreciation).
+// format: #,0.00 €
+Operating Expenses =
+    - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL30", "PL40", "PL50", "PL55" } )
+
+// Employee benefits expense (wages and social security), as a positive amount.
+// format: #,0.00 €
+Staff Costs =
+    - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL30" } )
+
+// Earnings before interest, tax, depreciation and amortisation, from the income statements.
+// format: #,0.00 €
+EBITDA =
+    CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL60" } )
+
+// Depreciation of property, plant and equipment, as a positive amount.
+// format: #,0.00 €
+Depreciation =
+    - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL70" } )
+
+// Earnings before interest and tax, from the income statements.
+// format: #,0.00 €
+Operating Profit (EBIT) =
+    CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL75" } )
+
+// Interest expense, as a positive amount.
+// format: #,0.00 €
+Finance Costs =
+    - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL80" } )
+
+// Profit before income tax, from the income statements.
+// format: #,0.00 €
+Profit Before Tax =
+    CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL85" } )
+
+// Income tax expense, as a positive amount.
+// format: #,0.00 €
+Income Tax =
+    - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL90" } )
+
+// Profit for the period, from the income statements.
+// format: #,0.00 €
+Net Profit =
+    CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "PL95" } )
+
+// ===== Financial analysis\Cash flow
+
+// Net cash from operating activities (direct method).
+// format: #,0.00 €
+Operating Cash Flow =
+    CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "CD59" } )
+
+// Purchases of property, plant and equipment, as a positive amount.
+// format: #,0.00 €
+Capital Expenditure =
+    - CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "CD60" } )
+
+// Operating cash flow less capital expenditure.
+// format: #,0.00 €
+Free Cash Flow =
+    CALCULATE ( [_FS Flow EUR], fct_financial_statements[line_code] IN { "CD59", "CD60" } )
+
+// ===== Financial analysis\Balance sheet
+
+// Total assets. At the last month end in the selection.
+// format: #,0.00 €
+Total Assets =
+    CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS50" } )
+
+// Inventories, receivables and cash. At the last month end in the selection.
+// format: #,0.00 €
+Current Assets =
+    CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS49" } )
+
+// Cash and cash equivalents. At the last month end in the selection.
+// format: #,0.00 €
+Cash and Equivalents =
+    CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS40" } )
+
+// Inventories. At the last month end in the selection.
+// format: #,0.00 €
+Inventories =
+    CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS20" } )
+
+// Trade and other receivables (card settlements and input VAT). At the last month end in the selection.
+// format: #,0.00 €
+Receivables =
+    CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS30" } )
+
+// Trade and other payables (suppliers, VAT and payroll). At the last month end in the selection.
+// format: #,0.00 €
+Trade Payables =
+    CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS80" } )
+
+// Trade and other payables and income tax payable (borrowings are long-term). At the last month end in the selection.
+// format: #,0.00 €
+Current Liabilities =
+    CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS80", "BS85" } )
+
+// Total liabilities. At the last month end in the selection.
+// format: #,0.00 €
+Total Liabilities =
+    CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS89" } )
+
+// Loans from credit institutions. At the last month end in the selection.
+// format: #,0.00 €
+Borrowings =
+    CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS70" } )
+
+// Total equity. At the last month end in the selection.
+// format: #,0.00 €
+Total Equity =
+    CALCULATE ( [_FS Balance EUR], fct_financial_statements[line_code] IN { "BS69" } )
+
+// Borrowings less cash and cash equivalents; negative is net cash. At the last month end in the selection.
+// format: #,0.00 €
+Net Debt =
+    [Borrowings] - [Cash and Equivalents]
+
+// Current assets less current liabilities. At the last month end in the selection.
+// format: #,0.00 €
+Working Capital =
+    [Current Assets] - [Current Liabilities]
+
+// ===== Financial analysis\Ratios
+
+// Days with data in the selected months (the current month counts up to the latest day with sales), for annualising and the day ratios.
+// format: #,0.0
+Period Days =
+    SUMX (
+        CALCULATETABLE (
+            VALUES ( fct_financial_statements[month_end_date] ),
+            REMOVEFILTERS ( dim_statement_line ),
+            fct_financial_statements[line_code] = "PL95"
+        ),
+        CALCULATE (
+            DATEDIFF ( MIN ( fct_financial_statements[period_start_date] ), MAX ( fct_financial_statements[period_end_date] ), DAY ) + 1,
+            REMOVEFILTERS ( dim_statement_line ),
+            fct_financial_statements[line_code] = "PL95"
+        )
+    )
+
+// Gross profit as a share of revenue, from the income statements.
+// format: 0.0%
+Gross Profit Margin % =
+    DIVIDE ( [Gross Profit], [Revenue] )
+
+// EBITDA as a share of revenue.
+// format: 0.0%
+EBITDA Margin % =
+    DIVIDE ( [EBITDA], [Revenue] )
+
+// Operating profit (EBIT) as a share of revenue.
+// format: 0.0%
+Operating Margin % =
+    DIVIDE ( [Operating Profit (EBIT)], [Revenue] )
+
+// Net profit as a share of revenue.
+// format: 0.0%
+Net Profit Margin % =
+    DIVIDE ( [Net Profit], [Revenue] )
+
+// Staff costs as a share of revenue.
+// format: 0.0%
+Staff Cost Ratio % =
+    DIVIDE ( [Staff Costs], [Revenue] )
+
+// Income tax as a share of profit before tax.
+// format: 0.0%
+Effective Tax Rate % =
+    DIVIDE ( [Income Tax], [Profit Before Tax] )
+
+// Operating profit (EBIT) divided by finance costs: how many times the interest is earned.
+// format: #,0.00
+Interest Cover =
+    DIVIDE ( [Operating Profit (EBIT)], [Finance Costs] )
+
+// Operating cash flow as a share of EBITDA.
+// format: 0.0%
+Cash Conversion % =
+    DIVIDE ( [Operating Cash Flow], [EBITDA] )
+
+// Current assets divided by current liabilities. At the last month end in the selection.
+// format: #,0.00
+Current Ratio =
+    DIVIDE ( [Current Assets], [Current Liabilities] )
+
+// Total equity as a share of total assets. At the last month end in the selection.
+// format: 0.0%
+Equity Ratio % =
+    DIVIDE ( [Total Equity], [Total Assets] )
+
+// Borrowings divided by total equity. At the last month end in the selection.
+// format: #,0.00
+Debt to Equity =
+    DIVIDE ( [Borrowings], [Total Equity] )
+
+// Current assets less inventories, divided by current liabilities. At the last month end in the selection.
+// format: #,0.00
+Quick Ratio =
+    DIVIDE ( [Current Assets] - [Inventories], [Current Liabilities] )
+
+// Net debt divided by annualised EBITDA: years of EBITDA to repay the net debt. Flows are annualised by the days in the period; balances at the last month end.
+// format: #,0.00
+Net Debt to EBITDA =
+    DIVIDE ( [Net Debt] * [Period Days], [EBITDA] * 365 )
+
+// Return on equity: annualised net profit divided by total equity. Flows are annualised by the days in the period; balances at the last month end.
+// format: 0.0%
+ROE % =
+    DIVIDE ( [Net Profit] * 365, [Period Days] * [Total Equity] )
+
+// Return on assets: annualised net profit divided by total assets. Flows are annualised by the days in the period; balances at the last month end.
+// format: 0.0%
+ROA % =
+    DIVIDE ( [Net Profit] * 365, [Period Days] * [Total Assets] )
+
+// Annualised revenue divided by total assets. Flows are annualised by the days in the period; balances at the last month end.
+// format: #,0.00
+Asset Turnover =
+    DIVIDE ( [Revenue] * 365, [Period Days] * [Total Assets] )
+
+// Days sales outstanding: receivables at the last month end divided by revenue per day of the period.
+// format: #,0.0
+DSO (days) =
+    DIVIDE ( [Receivables] * [Period Days], [Revenue] )
+
+// Days inventory outstanding: inventories at the last month end divided by cost of sales per day of the period.
+// format: #,0.0
+DIO (days) =
+    DIVIDE ( [Inventories] * [Period Days], [Cost of Sales] )
+
+// Days payables outstanding: trade payables at the last month end divided by cost of sales per day of the period.
+// format: #,0.0
+DPO (days) =
+    DIVIDE ( [Trade Payables] * [Period Days], [Cost of Sales] )
+
+// DSO plus DIO less DPO: days from paying suppliers to collecting from customers. Blank unless all three exist.
+// format: #,0.0
+Cash Conversion Cycle (days) =
+    VAR _dso = [DSO (days)]
+    VAR _dio = [DIO (days)]
+    VAR _dpo = [DPO (days)]
+    RETURN
+        IF ( NOT ISBLANK ( _dso ) && NOT ISBLANK ( _dio ) && NOT ISBLANK ( _dpo ), _dso + _dio - _dpo )
