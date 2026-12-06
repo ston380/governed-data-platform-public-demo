@@ -41,6 +41,10 @@ class Compiler:
         manifest = parse_manifest_from_dbt_generated_manifest(manifest_json_string=manifest_json)
         self._engine = MetricFlowEngine(SemanticManifestLookup(manifest), _CompileOnly())
 
+    def reach(self, metric: str) -> frozenset[str]:
+        """The group-bys MetricFlow can join to the metric (metric_time at day grain among them)."""
+        return frozenset(d.dunder_name for d in self._engine.simple_dimensions_for_metrics([metric]))
+
     def sql(self, q: Query) -> str:
         """Athena SQL for the query. Raises MetricFlow's errors for combinations it can't join."""
         request = MetricFlowQueryRequest.create(

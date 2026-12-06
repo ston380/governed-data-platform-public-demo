@@ -1017,14 +1017,14 @@ silver:
   <div class="head">
     <div class="eyebrow">Part 2 · Consumption</div>
     <h2>Semantic layer: one definition per metric, and a governed chat</h2>
-    <p class="lead">MetricFlow defines 36 metrics on gold once. Power BI's measures must agree with it, and the showcase chat answers questions through it: the model only picks names, MetricFlow writes the SQL.</p>
+    <p class="lead">MetricFlow defines 43 metrics on gold once. Power BI's measures must agree with it, and the showcase chat answers questions through it: the model only picks names, MetricFlow writes the SQL.</p>
   </div>
   <div class="body">
     <div class="g3">
       <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Semantic models · _semantic.yml</div>
-        <ul><li><code>sales</code>, <code>customers</code> (SCD2: the segment at order time), <code>products</code>, <code>stores</code>, <code>store_weather</code></li><li>20 dimensions on sales, addressed through entities, e.g. <code>store__region</code></li><li>No personal, confidential or quasi-identifier column</li><li><code>metricflow_time_spine</code>: a view on <code>dim_date</code> that ends on the last sales day</li></ul></div>
+        <ul><li><code>sales</code>, <code>customers</code> (SCD2: the segment at order time), <code>products</code>, <code>stores</code>, <code>store_weather</code></li><li>22 dimensions on sales, addressed through entities, e.g. <code>store__region</code>; a <code>store_day</code> entity joins each sale to its day's weather</li><li>No personal, confidential or quasi-identifier column</li><li><code>metricflow_time_spine</code>: a view on <code>dim_date</code> that ends on the last sales day</li></ul></div>
       <div class="card" style="--c:var(--gold);--r:#C9A04A"><div class="role">Metrics · _metrics.yml</div>
-        <ul><li>29 mirror a Power BI measure: 13 core, PY, YoY % and MTD, 10 rolling, 3 weather</li><li>7 building blocks for ratios and windows</li><li>Not mirrored: shares of a grand total, the slicer-driven rolling average, presentation measures</li><li>Open-source MetricFlow, no dbt Cloud</li></ul></div>
+        <ul><li>29 mirror a Power BI measure: 13 core, PY, YoY % and MTD, 10 rolling, 3 weather</li><li>6 semantic-layer only: per selling day and product-mix shares, to compare weather conditions</li><li>8 building blocks for ratios and windows</li><li>Not mirrored: shares of a grand total, the slicer-driven rolling average, presentation measures</li><li>Open-source MetricFlow, no dbt Cloud</li></ul></div>
       <div class="card" style="--c:var(--accent-2);--r:#4A6572"><div class="role">Checks in CI</div>
         <ul><li>lint-test: labels and descriptions, each mirrored measure exists, gold only, no personal data</li><li>dbt-build: <code>mf validate-configs</code> against Athena</li><li>Parity: each mirrored metric equals SQL written from its DAX, to 1e-9</li></ul></div>
     </div>
@@ -1039,12 +1039,12 @@ silver:
         <p>One forced tool call: <code>query_metrics</code> with catalog names, or <code>decline</code>. No SQL, no shown text.</p><div class="by">EU inference profile</div></div>
       <div class="chev">›</div>
       <div class="lay" style="--lc:var(--accent-2);--ls:var(--silver-soft)"><div class="name">Compile</div><div class="what">MetricFlow, no dbt</div>
-        <p>The choice is checked again: catalog names, up to 4 metrics and 2 group-bys, one grain.</p><div class="by">milliseconds per question</div></div>
+        <p>The choice is checked again: catalog names, group-bys each metric reaches, up to 4 metrics. A failure goes back to the model once.</p><div class="by">milliseconds per question</div></div>
       <div class="chev">›</div>
       <div class="lay" style="--lc:var(--gold);--ls:var(--gold-soft)"><div class="name">Query</div><div class="what">Athena · own workgroup</div>
         <p>A role that reads gold only, 100 MB scan cap. The reply is a template: names, rows, SQL.</p><div class="by">up to 50 rows</div></div>
     </div>
-    <div class="banner"><b>Cost and privacy:</b><span>about $0.004 a question (about 3,000 tokens in, 150 out), so under $3.50 a month at the cap. Questions are never logged or stored; logs keep status, names, tokens and timings for 7 days.</span></div>
+    <div class="banner"><b>Cost and privacy:</b><span>about $0.005 a question (about 3,700 tokens in, 150 out), $0.009 with a retry, so about $4.50 a month at the cap. Questions are never logged or stored; logs keep status, names, tokens and timings for 7 days.</span></div>
   </div>
   <div class="sfoot"><span><span class="co">Westport Horizon LLC</span><span class="sep">|</span>Simple Data Environment · technical overview</span><span class="pg"></span></div>
 </section>

@@ -6,7 +6,8 @@ format in meta.format), so a metric added to _metrics.yml reaches the chat witho
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
 
 # Metrics the chat leaves out, with the reason.
 EXCLUDED_METRICS = {
@@ -16,6 +17,14 @@ EXCLUDED_METRICS = {
 # Group-bys the chat leaves out: the model picked the code where the name reads better.
 EXCLUDED_GROUP_BY = {
     "store__country_code": "store__country_name says the same in words",
+}
+# Metric and group-by pairs MetricFlow can join but that give no answer.
+EXCLUDED_PAIRS = {
+    ("rainy_day_revenue_uplift_pct", "store_day__is_rainy_day"): "it already compares rainy and dry days",
+} | {
+    (share, product): "a product group's share by product is only 0 or 100 %"
+    for share in ("beverages_unit_share", "food_unit_share", "retail_unit_share")
+    for product in ("product__category", "product__product_group", "product__product_name")
 }
 TIME_GRAINS = ("day", "week", "month", "quarter", "year")
 
@@ -39,6 +48,36 @@ class GroupBy:
 class Catalog:
     metrics: dict[str, Metric]
     group_by: dict[str, GroupBy]
+    # metric -> the group-bys it can be grouped by; empty until with_reach() fills it from MetricFlow
+    reach: dict[str, frozenset[str]] = field(default_factory=dict)
+
+    def can_group(self, metric: str, group_by: str) -> bool:
+        if group_by.startswith("metric_time__") or metric not in self.reach:
+            return True
+        return group_by in self.reach[metric]
+
+    def families(self) -> list[tuple[list[str], list[str]]]:
+        """Metrics that share the same group-bys, in catalog order: [(metrics, non-time group-bys)]."""
+        groups: dict[frozenset[str], list[str]] = {}
+        everything = frozenset(g for g in self.group_by if not g.startswith("metric_time__"))
+        for m in self.metrics:
+            groups.setdefault(self.reach.get(m, everything) & everything, []).append(m)
+        return [(names, sorted(gb)) for gb, names in groups.items()]
+
+
+def with_reach(catalog: Catalog, reach: Callable[[str], frozenset[str]]) -> Catalog:
+    """The catalog with each metric's group-bys, from MetricFlow (Compiler.reach)."""
+    return replace(
+        catalog,
+        reach={
+            m: frozenset(
+                g
+                for g in catalog.group_by
+                if (g.startswith("metric_time__") or g in reach(m)) and (m, g) not in EXCLUDED_PAIRS
+            )
+            for m in catalog.metrics
+        },
+    )
 
 
 def value_kind(fmt: str | None) -> str:

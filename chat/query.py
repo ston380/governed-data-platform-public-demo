@@ -59,6 +59,12 @@ def parse(tool_input: dict, catalog: Catalog) -> Query:
     group_by = _names(tool_input.get("group_by"), catalog.group_by, "group_by", MAX_GROUP_BY)
     if sum(g.startswith("metric_time__") for g in group_by) > 1:
         raise Rejected("group_by: more than one time grain")
+    for g in group_by:
+        if cannot := [m for m in metrics if not catalog.can_group(m, g)]:
+            raise Rejected(
+                f"group_by: {g} can't group {', '.join(cannot)}. Choose metrics from a group that "
+                f"allows {g}, or group-bys that every chosen metric's group allows."
+            )
 
     date_from, date_to = (
         _date(tool_input.get("date_from"), "date_from"),
@@ -68,10 +74,10 @@ def parse(tool_input: dict, catalog: Catalog) -> Query:
         raise Rejected("dates: date_from is after date_to")
 
     order_by = ()
-    if order := tool_input.get("order_by"):
-        if not isinstance(order, str) or order.lstrip("-") not in metrics + group_by:
-            raise Rejected("order_by: not one of the chosen metrics or group-bys")
+    order = tool_input.get("order_by")
+    if isinstance(order, str) and order.removeprefix("-") in metrics + group_by:
         order_by = (order,)
+    # an order on anything else is ignored: the defaults below read well enough
     elif time := [g for g in group_by if g.startswith("metric_time__")]:
         order_by = (time[0],)  # a time series reads in time order
     elif group_by:

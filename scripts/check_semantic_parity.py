@@ -84,6 +84,11 @@ RETURN_RATE = (
     "count(distinct case when f.order_status = 'returned' then f.order_id end)"
     " / cast(count(distinct f.order_id) as double)"
 )
+# a product group's share of the units sold (f = fct_sales, p = dim_product)
+SHARE = (
+    "sum(case when f.is_completed and p.product_group = '{group}' then f.quantity else 0 end)"
+    " / cast(sum(case when f.is_completed then f.quantity else 0 end) as double)"
+)
 GUEST_SHARE = (
     "count(distinct case when f.is_completed and f.customer_key = '-1' then f.order_id end)"
     f" / cast({COMPLETED} as double)"
@@ -195,6 +200,55 @@ CASES = [
         join {{ ref('dim_product') }} as p on f.product_key = p.product_key
         group by 1, 2
         """.replace("RETURN_RATE", RETURN_RATE).replace("GUEST_SHARE", GUEST_SHARE),
+    ),
+    Case(
+        "sales by the weather of the store and day",
+        ["net_revenue", "orders", "average_order_value"],
+        ["store_day__temperature_band", "product__product_group"],
+        """
+        select
+            w.temperature_band, p.product_group, sum(f.net_revenue_eur), COMPLETED,
+            sum(f.net_revenue_eur) / cast(COMPLETED as double)
+        from {{ ref('fct_sales') }} as f
+        left join {{ ref('fct_daily_store_weather') }} as w
+            on f.store_key = w.store_key and f.date_key = w.date_key
+        join {{ ref('dim_product') }} as p on f.product_key = p.product_key
+        group by 1, 2
+        """.replace("COMPLETED", COMPLETED),
+    ),
+    Case(
+        "per-day and product-mix metrics by the weather of the store and day",
+        [
+            "units_per_selling_day",
+            "net_revenue_per_selling_day",
+            "orders_per_selling_day",
+            "beverages_unit_share",
+            "food_unit_share",
+            "retail_unit_share",
+        ],
+        ["store_day__temperature_band"],
+        """
+        select
+            w.temperature_band,
+            UNITS / cast(DAYS as double),
+            sum(f.net_revenue_eur) / cast(DAYS as double),
+            COMPLETED / cast(DAYS as double),
+            SHARE('Beverages'), SHARE('Food'), SHARE('Retail')
+        from {{ ref('fct_sales') }} as f
+        left join {{ ref('fct_daily_store_weather') }} as w
+            on f.store_key = w.store_key and f.date_key = w.date_key
+        join {{ ref('dim_product') }} as p on f.product_key = p.product_key
+        group by 1
+        """.replace("UNITS", UNITS)
+        .replace("COMPLETED", COMPLETED)
+        .replace(
+            "DAYS",
+            "count(distinct case when f.is_completed"
+            " then f.store_key || '-' || cast(f.date_key as varchar) end)",
+        )
+        .replace("SHARE('Beverages')", SHARE.format(group="Beverages"))
+        .replace("SHARE('Food')", SHARE.format(group="Food"))
+        .replace("SHARE('Retail')", SHARE.format(group="Retail")),
     ),
 ]
 

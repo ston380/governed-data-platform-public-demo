@@ -22,11 +22,12 @@ from datetime import date
 from pathlib import Path
 
 from chat import athena, llm, quota
-from chat.catalog import Catalog, load
+from chat.catalog import Catalog, load, with_reach
 from chat.query import MAX_ROWS, Rejected, parse
 
 MAX_QUESTION_CHARS = 300
 RANGE_TTL_SECONDS = 3600
+RETRIES = 1  # a failed choice goes back to the model once, with the reason
 MANIFEST = Path(__file__).with_name("semantic_manifest.json")
 
 
@@ -34,8 +35,8 @@ class App:
     def __init__(self, manifest_json: str, env: dict, bedrock, athena_client, quota_table):
         from chat.compiler import Compiler  # MetricFlow: the slow import, once per container
 
-        self.catalog: Catalog = load(json.loads(manifest_json))
         self.compiler = Compiler(manifest_json)
+        self.catalog: Catalog = with_reach(load(json.loads(manifest_json)), self.compiler.reach)
         self.tools = llm.tools(self.catalog)
         self.env = env
         self.bedrock, self.athena, self.table = bedrock, athena_client, quota_table
@@ -63,24 +64,30 @@ class App:
             return 429, {"status": "limit", "cap": cap}, {"cap": cap}
 
         first, last = self.data_range()
-        t = llm.translate(
-            self.bedrock,
-            self.env["MODEL_ID"],
-            llm.system_prompt(self.catalog, first, last),
-            self.tools,
-            question,
-        )
-        log = {"tool": t.tool, "input_tokens": t.input_tokens, "output_tokens": t.output_tokens}
-        if t.tool != "query_metrics":
-            return 200, {"status": "declined"}, log
-        try:
-            q = parse(t.input, self.catalog)
-            log |= {"metrics": q.metrics, "group_by": q.group_by}
-            sql = self.compiler.sql(q)
-        except Rejected as e:
-            return 200, {"status": "unsupported"}, log | {"reason": str(e)}
-        except Exception as e:  # MetricFlow: e.g. a dimension the metric can't reach
-            return 200, {"status": "unsupported"}, log | {"reason": type(e).__name__}
+        system = llm.system_prompt(self.catalog, first, last)
+        log: dict = {"input_tokens": 0, "output_tokens": 0}
+        retry = None
+        for attempt in range(1 + RETRIES):
+            t = llm.translate(self.bedrock, self.env["MODEL_ID"], system, self.tools, question, retry)
+            log["tool"] = t.tool
+            log["input_tokens"] += t.input_tokens
+            log["output_tokens"] += t.output_tokens
+            if t.tool != "query_metrics":
+                return 200, {"status": "declined"}, log
+            try:
+                q = parse(t.input, self.catalog)
+                log |= {"metrics": q.metrics, "group_by": q.group_by}
+                sql = self.compiler.sql(q)
+                break
+            except Rejected as e:
+                why, reason = str(e), str(e)
+            except Exception as e:  # MetricFlow: e.g. a dimension the metric can't reach
+                why, reason = f"The semantic layer can't answer this choice: {str(e)[:500]}", type(e).__name__
+            log[f"reason_{attempt + 1}"] = reason
+            retry = (t, why)  # the model sees why and chooses once more
+        else:
+            return 200, {"status": "unsupported"}, log
+        log["attempts"] = attempt + 1
 
         result = athena.run(self.athena, sql, self.env["ATHENA_WORKGROUP"], MAX_ROWS)
         reply = {

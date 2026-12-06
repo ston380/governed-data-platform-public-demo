@@ -124,7 +124,7 @@ variable "chat_model_id" {
 }
 
 variable "chat_questions_per_day" {
-  description = "Questions the chat answers per day for the whole site (cost cap, about $0.004 each)."
+  description = "Questions the chat answers per day for the whole site (cost cap, about $0.005 each)."
   type        = number
   default     = 30
 }

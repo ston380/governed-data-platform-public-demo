@@ -330,3 +330,86 @@ metrics:
     type: simple
     type_params:
       measure: store_day_net_revenue_eur
+
+  - name: selling_store_days
+    label: Selling Store Days
+    description: Store-days (one per store and day) with a completed sale in the selection.
+    type: simple
+    type_params:
+      measure: selling_store_days
+
+  # ===== Per day and product mix (semantic layer only, no Power BI measure)
+  # Comparable across conditions that cover different numbers of days (rainy or dry, temperature
+  # bands), where totals mostly count the days. They work with every sales group-by.
+  - name: units_per_selling_day
+    label: Units per Selling Day
+    description: >
+      Units sold per store and day with sales of the selection. Use it to compare rainy and dry days
+      or temperature bands, also by product.
+    type: ratio
+    type_params:
+      numerator: units_sold
+      denominator: selling_store_days
+    config: { meta: { format: "#,0.0" } }
+
+  - name: net_revenue_per_selling_day
+    label: Net Revenue per Selling Day
+    description: >
+      Net revenue in EUR per store and day with sales of the selection. Like Revenue per Store Day,
+      but it also works by product, channel or customer.
+    type: ratio
+    type_params:
+      numerator: net_revenue
+      denominator: selling_store_days
+    config: { meta: { format: "#,0.00 €" } }
+
+  - name: orders_per_selling_day
+    label: Orders per Selling Day
+    description: Completed orders per store and day with sales of the selection.
+    type: ratio
+    type_params:
+      numerator: orders
+      denominator: selling_store_days
+    config: { meta: { format: "#,0.0" } }
+
+  - name: beverages_unit_share
+    label: Beverages Share of Units
+    description: >
+      Coffee and tea as a share of the units sold: the product mix, e.g. on rainy against dry days.
+      Not meaningful grouped by product.
+    type: ratio
+    type_params:
+      numerator:
+        name: units_sold
+        filter: "{{ Dimension('product__product_group') }} = 'Beverages'"
+        alias: beverage_units
+      denominator: units_sold
+    config: { meta: { format: "0.0%" } }
+
+  - name: food_unit_share
+    label: Food Share of Units
+    description: >
+      Bakery and food as a share of the units sold: the product mix. Not meaningful grouped by
+      product.
+    type: ratio
+    type_params:
+      numerator:
+        name: units_sold
+        filter: "{{ Dimension('product__product_group') }} = 'Food'"
+        alias: food_units
+      denominator: units_sold
+    config: { meta: { format: "0.0%" } }
+
+  - name: retail_unit_share
+    label: Retail Share of Units
+    description: >
+      Retail products (beans, mugs and the like) as a share of the units sold: the product mix. Not
+      meaningful grouped by product.
+    type: ratio
+    type_params:
+      numerator:
+        name: units_sold
+        filter: "{{ Dimension('product__product_group') }} = 'Retail'"
+        alias: retail_units
+      denominator: units_sold
+    config: { meta: { format: "0.0%" } }

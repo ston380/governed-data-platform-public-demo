@@ -29,6 +29,11 @@ semantic_models:
       - name: store
         type: foreign
         expr: store_key
+      # the store and day of the order, so sales can be grouped by that day's weather
+      # (store_day__is_rainy_day, store_day__temperature_band); same key as store_weather
+      - name: store_day
+        type: foreign
+        expr: store_key || '-' || cast(date_key as varchar)
     dimensions:
       - name: order_date
         type: time
@@ -84,6 +89,12 @@ semantic_models:
         description: Distinct completed guest-checkout orders.
         agg: count_distinct
         expr: case when is_completed and customer_key = '-1' then order_id end
+      - name: selling_store_days
+        description: >
+          Distinct store-days (store and order date) with a completed order line in the selection,
+          the denominator of the per-day metrics.
+        agg: count_distinct
+        expr: case when is_completed then store_key || '-' || cast(date_key as varchar) end
 
   - name: customers
     description: >
@@ -186,4 +197,3 @@ semantic_models:
       - name: precipitation_mm
         description: Total precipitation in mm.
         agg: sum
-
