@@ -1,0 +1,147 @@
+/* Westport Horizon: site header and footer of the landing page (index.html, fi/index.html).
+   A copy of the company site's header, language switch and footer, so the demo reads as part of
+   that site. Copy changes from there; don't restyle here. Load after westport-editorial.css. */
+
+:root {
+  --chrome-bg: #F7F6F4;                       /* main site --bg (sand-100) */
+  --chrome-fg: var(--wph-navy);
+  --chrome-fg-muted: #4F595F;                 /* navy-600, 6.6:1 */
+  --chrome-fg-faint: #8A9095;                 /* navy-400, decorative only */
+  --chrome-accent: #C38966;                   /* copper: rules and large marks */
+  --chrome-accent-text: #8F5A3B;              /* copper for small text on light */
+  --chrome-border: rgba(20, 33, 42, 0.10);
+  --chrome-band-fg: #E8E0D8;                  /* text on the navy footer, 12.6:1 */
+  --chrome-band-muted: #B5AFB7;               /* dusk-400, 7.6:1 */
+  --chrome-shadow: 0 1px 3px rgba(20, 33, 42, 0.06), 0 4px 16px rgba(20, 33, 42, 0.05);
+  --chrome-ease-out: cubic-bezier(0.16, 0.84, 0.44, 1);
+  --nav-h: 64px;
+}
+
+html { scroll-padding-top: calc(var(--nav-h) + 1rem); }
+
+.wph-sr-only, .vh {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* ================================================================== header */
+.wph-nav {
+  position: sticky; top: 0; z-index: 100;
+  background-color: rgba(247, 246, 244, 0.92);
+  backdrop-filter: saturate(1.4) blur(10px);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--chrome-border);
+}
+
+.wph-nav-inner {
+  max-width: 1120px; height: var(--nav-h); margin: 0 auto;
+  /* Same side padding as the page's .wrap, so the logo lines up with the content. */
+  padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px));
+  display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+}
+
+.wph-nav-logo { display: flex; align-items: center; gap: 0.625rem; text-decoration: none; flex-shrink: 0; }
+.wph-nav-logo img { height: 30px; width: 30px; display: block; }
+
+/* Live text in Daniel: the brand's nav wordmark spec (logo use only). */
+.wph-nav-wordmark {
+  font-family: var(--font-display); font-weight: 400; font-size: 1.625rem; line-height: 1;
+  color: var(--chrome-fg); white-space: nowrap; margin-top: 8px;
+}
+
+.wph-nav-menu { display: flex; align-items: center; gap: 1.5rem; }
+
+.wph-nav-links { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.25rem; }
+
+.wph-nav-link {
+  display: inline-flex; align-items: center; padding: 0.5rem 0.65rem;
+  font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--chrome-fg-muted); text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: color .15s ease, border-color .15s ease;
+}
+.wph-nav-link:hover { color: var(--chrome-fg); }
+.wph-nav-link.active { color: var(--chrome-fg); border-bottom-color: var(--chrome-accent); }
+
+.wph-nav-toggle {
+  display: none; width: 44px; height: 44px; padding: 0;
+  background: none; border: none; cursor: pointer;
+  flex-direction: column; justify-content: center; align-items: center; gap: 6px;
+}
+.wph-nav-toggle-bar {
+  display: block; width: 22px; height: 2px; background-color: var(--chrome-fg);
+  transition: transform .3s var(--chrome-ease-out);
+}
+.wph-nav.is-open .wph-nav-toggle-bar:first-of-type { transform: translateY(4px) rotate(45deg); }
+.wph-nav.is-open .wph-nav-toggle-bar:last-of-type { transform: translateY(-4px) rotate(-45deg); }
+
+/* EN | FI switcher */
+.wph-lang {
+  list-style: none; margin: 0; padding: 0; display: flex; align-items: center;
+  font-family: var(--font-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.1em;
+}
+.wph-lang li + li::before { content: '|'; color: var(--chrome-fg-faint); margin: 0 0.4rem; }
+.wph-lang a { color: var(--chrome-fg-muted); text-decoration: none; padding: 0.4rem 0.1rem; }
+.wph-lang a:hover { color: var(--chrome-fg); }
+.wph-lang a[aria-current='true'] { color: var(--chrome-accent-text); }
+
+/* The main site collapses at 1024px; this page has six section links, and the Finnish ones
+   are longer, so it collapses a little earlier, before EN | FI gets pushed off. */
+@media (max-width: 1140px) {
+  .wph-nav-toggle { display: inline-flex; }
+  .wph-nav-menu {
+    display: none; position: absolute; top: var(--nav-h); left: 0; right: 0;
+    flex-direction: column; align-items: stretch; gap: 1rem;
+    padding: 1rem 20px 1.5rem;
+    background-color: var(--chrome-bg);
+    border-bottom: 1px solid var(--chrome-border);
+    box-shadow: var(--chrome-shadow);
+  }
+  .wph-nav.is-open .wph-nav-menu { display: flex; }
+  .wph-nav-links { flex-direction: column; }
+  .wph-nav-link { width: 100%; padding: 0.85rem 0; font-size: 0.9rem; border-bottom: 1px solid var(--chrome-border); }
+  .wph-nav-link.active { border-bottom-color: var(--chrome-accent); }
+}
+
+@media (max-width: 380px) { .wph-nav-wordmark { font-size: 1.4rem; } }
+
+/* ================================================================== footer */
+.site-footer {
+  background-color: var(--wph-navy); color: var(--chrome-band-fg);
+  padding: 3.5rem 0 1.5rem; border-top: 2.5px solid var(--chrome-accent);
+}
+.site-footer-inner { display: flex; justify-content: space-between; gap: 2.5rem; flex-wrap: wrap; }
+
+.site-footer-logo {
+  display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none;
+  color: var(--wph-white); font-family: var(--font-display); font-size: 1.5rem; line-height: 1;
+}
+.site-footer-logo:hover { color: var(--wph-white); }
+.site-footer-logo img { width: 28px; height: 28px; display: block; }
+.site-footer-logo span { margin-top: 6px; }
+
+.site-footer-tagline {
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 300;
+  letter-spacing: 0.15em; text-transform: uppercase; color: var(--chrome-accent); margin: 1rem 0 0;
+}
+
+.site-footer-nav { display: flex; gap: 3rem; flex-wrap: wrap; }
+.site-footer-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.site-footer-nav a {
+  font-family: var(--font-mono); font-size: 0.8rem; color: var(--chrome-band-fg);
+  text-decoration: none; transition: color .15s ease;
+}
+.site-footer-nav a:hover { color: var(--chrome-accent); }
+
+/* The demo's own note: what is synthetic and what is real. */
+.site-footer-note { margin-top: 2.5rem; font-size: 0.8rem; line-height: 1.6; color: var(--chrome-band-muted); max-width: 80ch; }
+
+.site-footer-legal {
+  margin-top: 1.5rem; padding-top: 1.25rem;
+  border-top: 1px solid rgba(195, 137, 102, 0.15);
+  font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.08em;
+  color: var(--chrome-band-muted); line-height: 1.8;
+}
+/* Segments wrap as units at the middots, never mid-word. */
+.site-footer-legal span { white-space: nowrap; }

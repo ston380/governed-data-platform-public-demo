@@ -1,5 +1,6 @@
 /* Westport Horizon: editorial look for the public site (landing page and both decks).
-   Load last, after a page's own <style>: it restyles without touching content.
+   Load after a page's own <style>: it restyles without touching content. The landing page's
+   header and footer are in westport-site-chrome.css.
    Cool grey grounds, flat square panels, bold geometric headings, one saturated accent block
    (horizon blue), short accent bars instead of coloured borders, big light numerals. */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Montserrat:wght@300;400;600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap');
@@ -151,13 +152,6 @@ main .lead { color: var(--ed-ink-2); }
 main .eyebrow { font-family: var(--ed-label); font-weight: 600; font-size: 15px; letter-spacing: .12em; color: var(--ed-ink-3); display: flex; align-items: center; }
 main .eyebrow::before { content: ""; width: 32px; height: 3px; background: var(--ed-copper); margin-right: 14px; flex: none; }
 
-/* top bar */
-.top { background: rgba(241, 242, 244, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--ed-line); }
-.top .wph-mark .wm { color: var(--ed-ink); }
-.top nav { font-family: var(--ed-label); font-weight: 600; font-size: 14px; letter-spacing: .12em; }
-.top nav a { color: var(--ed-ink-2); }
-.top nav a:hover { color: var(--ed-blue); }
-
 /* hero: grey gradient, a pale block on the right and the blue accent square */
 main .hero { background: var(--ed-grad); position: relative; overflow: hidden; isolation: isolate; }
 main .hero::before { content: ""; position: absolute; z-index: -1; top: 0; right: 0; width: 36%; height: 100%; background: rgba(255, 255, 255, .6); }
@@ -218,17 +212,6 @@ main .contact .eyebrow { color: var(--wph-copper); }
 main .contact .eyebrow::before { background: var(--wph-copper); }
 main .contact h2 { color: #FFFFFF; max-width: calc(100% - 120px); }
 main .contact .way { border-radius: 0; font-family: var(--ed-body); font-weight: 600; }
-body:has(> main) footer { color: var(--ed-ink-3); }
 
-/* language switch: flags only, the current language framed, the other one a link */
-.top .wrap { gap: 22px; }
-.top nav { margin-left: auto; }
-.lang { display: flex; align-items: center; gap: 8px; flex: none; }
-.lang a { display: block; line-height: 0; padding: 4px; border: 1px solid transparent; opacity: .55; transition: opacity .15s ease, border-color .15s ease; }
-.lang a:hover, .lang a:focus-visible { opacity: 1; border-color: var(--ed-line); }
-.lang a[aria-current="page"] { opacity: 1; border-color: var(--ed-ink-3); pointer-events: none; }
-.lang svg { display: block; height: 14px; width: auto; box-shadow: 0 0 0 1px rgba(20, 33, 42, .12); }
-.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (max-width: 760px) { .lang { margin-left: auto; } }
 /* Finnish words run longer: the hero figures get a little less room per character */
 html[lang="fi"] main .stat .v { font-size: clamp(20px, 2.05vw, 27px); }
