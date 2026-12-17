@@ -20,6 +20,7 @@ from ingestion.sources.frankfurter import frankfurter_source
 from ingestion.sources.mock_erp import mock_erp_source
 from ingestion.sources.mock_retail import mock_retail_source
 from ingestion.sources.open_meteo import open_meteo_source
+from ingestion.staging import drop_expired_staging_tables
 
 SOURCES = ("mock", "erp", "fx", "weather")
 
@@ -39,6 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     settings = load_settings()
+    # the lifecycle rule on the staging prefix can expire an Iceberg staging table's metadata
+    drop_expired_staging_tables(settings.region, settings.bronze_dataset)
     builders = {
         "mock": lambda: mock_retail_source(
             start_date=settings.start_date,

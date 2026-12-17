@@ -1,6 +1,7 @@
 # Data lake bucket. Prefixes match the Glue database names:
 #   sde_bronze/          Iceberg tables written by dlt
-#   sde_bronze_staging/  transient parquet staging files (dlt), expired
+#   sde_bronze_staging/  transient parquet staging files (dlt), expired; this also expires dlt's
+#                        Iceberg _dlt_version staging table, which ingestion/staging.py drops and dlt recreates
 #   sde_silver/ sde_gold/  Iceberg tables written by dbt-athena
 #   sde_governance/      the customer erasure list (scripts/privacy.py); pipeline and data admin only
 #   athena-results/<workgroup>/  query results, one prefix per workgroup, expired
