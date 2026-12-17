@@ -422,7 +422,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Top 5 products by revenue growth, last 30 days vs the 30 days before.'"
+                  "Value": "'Up to 5 products with the fastest revenue growth, last 30 days vs the 30 days before.'"
                 }
               }
             },
@@ -712,6 +712,56 @@
           ]
         },
         "displayName": "Top 5 products by 30-day growth"
+      },
+      {
+        "name": "growthPositive",
+        "displayName": "Growing products only",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Net Revenue 30d Growth %"
+          }
+        },
+        "type": "Advanced",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "m",
+              "Entity": "_Measures",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "Comparison": {
+                  "ComparisonKind": 1,
+                  "Left": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "m"
+                        }
+                      },
+                      "Property": "Net Revenue 30d Growth %"
+                    }
+                  },
+                  "Right": {
+                    "Literal": {
+                      "Value": "0D"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "howCreated": "User"
       }
     ]
   }
