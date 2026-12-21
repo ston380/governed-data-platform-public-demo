@@ -19,4 +19,4 @@ github_connection_ready = false
 
 # Showcase chat (chat.tf): build the package first with `uv run python scripts/build_chat.py`
 chat_enabled         = false
-chat_allowed_origins = ["https://example.com"]
+chat_allowed_origins = ["https://www.example.com", "https://test.example.com"] # every origin that serves the chat page
